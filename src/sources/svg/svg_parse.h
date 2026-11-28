@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_PARSE_H
+#define NOVASVG_INTERNAL_SVG_PARSE_H
 #pragma once
 
 // Parsing of property values, CSS values and names (svg_parse.cpp).
@@ -42,3 +44,5 @@ line_join parse_line_join(std::string_view input);
 element_id elementid(std::string_view name);
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_PARSE_H

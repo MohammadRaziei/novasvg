@@ -1,3 +1,5 @@
+#ifndef NOVAVG_INTERNAL_PDF_CANVAS_H
+#define NOVAVG_INTERNAL_PDF_CANVAS_H
 #pragma once
 
 // pdf_canvas: the second backend of the abstract `canvas` (ADR-0008, step F). It writes one PDF page of vector
@@ -184,3 +186,5 @@ private:
 };
 
 } // namespace nova::vg
+
+#endif // NOVAVG_INTERNAL_PDF_CANVAS_H

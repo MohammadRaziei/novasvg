@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_ELEMENT_HELPERS_H
+#define NOVASVG_INTERNAL_SVG_ELEMENT_HELPERS_H
 #pragma once
 
 // switch conditional processing and the geometry element cast.
@@ -57,3 +59,5 @@ inline const svg_geometry_element* to_svg_geometry_element(const svg_node* nd)
 // ---- svgfilterelement (impl) ----
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_ELEMENT_HELPERS_H

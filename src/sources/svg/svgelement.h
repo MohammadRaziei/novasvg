@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVGELEMENT_H
+#define NOVASVG_INTERNAL_SVGELEMENT_H
 #pragma once
 
 // The svg DOM and its renderer, one header per layer; each includes the one before it:
@@ -6,3 +8,5 @@
 // This umbrella keeps `#include "svgelement.h"` working.
 #include "svg_element_helpers.h"
 #include "svg_parse.h"
+
+#endif // NOVASVG_INTERNAL_SVGELEMENT_H

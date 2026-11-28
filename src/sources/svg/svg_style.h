@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_STYLE_H
+#define NOVASVG_INTERNAL_SVG_STYLE_H
 #pragma once
 
 // The CSS side of the svg reader: selectors, rules and the style-sheet parser. Bodies live in svg_style.cpp.
@@ -165,3 +167,5 @@ private:
 };
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_STYLE_H

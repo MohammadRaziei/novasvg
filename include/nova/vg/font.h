@@ -1,3 +1,5 @@
+#ifndef NOVAVG_FONT_H
+#define NOVAVG_FONT_H
 #pragma once
 
 // Fonts: registering a font file so text can use it. Nothing here knows SVG.
@@ -21,3 +23,5 @@ namespace nova::vg {
 NOVA_API int add_font_file(const std::string& path);
 
 } // namespace nova::vg
+
+#endif // NOVAVG_FONT_H

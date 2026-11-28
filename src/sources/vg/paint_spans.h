@@ -1,3 +1,5 @@
+#ifndef NOVAVG_INTERNAL_PAINT_SPANS_H
+#define NOVAVG_INTERNAL_PAINT_SPANS_H
 #pragma once
 
 #include "internal.h"
@@ -103,3 +105,5 @@ void paint_texture(canvas_t* canvas, const texture_paint& texture, const span_se
 
 } // namespace vg
 } // namespace nova
+
+#endif // NOVAVG_INTERNAL_PAINT_SPANS_H

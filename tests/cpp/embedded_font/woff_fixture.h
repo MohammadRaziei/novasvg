@@ -1,3 +1,5 @@
+#ifndef NOVASVG_TESTS_WOFF_FIXTURE_H
+#define NOVASVG_TESTS_WOFF_FIXTURE_H
 #pragma once
 
 // DejaVu Sans Oblique, subset to the glyphs of "Woff Test 123" (pyftsubset), once as TrueType and once as WOFF 1.0,
@@ -150,3 +152,5 @@ constexpr const char* woff_base64 =
     "9i9mNDKjAAA=";
 
 } // namespace woff_fixture
+
+#endif // NOVASVG_TESTS_WOFF_FIXTURE_H

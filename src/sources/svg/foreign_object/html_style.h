@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_FOREIGN_OBJECT_HTML_STYLE_H
+#define NOVASVG_INTERNAL_FOREIGN_OBJECT_HTML_STYLE_H
 #pragma once
 
 #include <optional>
@@ -19,3 +21,5 @@ struct html_style {
 html_style resolve_html_style(std::string_view markup, const css_query& css);
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_FOREIGN_OBJECT_HTML_STYLE_H

@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_IMPL_H
+#define NOVASVG_INTERNAL_SVG_IMPL_H
 #pragma once
 
 // Inline and template definitions of the classes declared above, and the CSS variable substitution.
@@ -313,3 +315,5 @@ inline bool is_disallowed_element(const svg_element* el)
 pixmap load_image_resource(const std::string& href);
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_IMPL_H

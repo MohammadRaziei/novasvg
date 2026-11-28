@@ -1,3 +1,5 @@
+#ifndef NOVAVG_GEOMETRY_H
+#define NOVAVG_GEOMETRY_H
 #pragma once
 
 // Box: the axis-aligned bounding box the svg API returns. Nothing here knows SVG.
@@ -51,3 +53,5 @@ public:
 
 
 } // namespace nova::vg
+
+#endif // NOVAVG_GEOMETRY_H

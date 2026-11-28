@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_NODE_H
+#define NOVASVG_INTERNAL_SVG_NODE_H
 #pragma once
 
 // svg_node, attributes, ElementID and the svg_element base class.
@@ -313,3 +315,5 @@ inline void svg_element::transverse(T callback)
 }
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_NODE_H

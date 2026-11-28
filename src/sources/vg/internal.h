@@ -1,3 +1,5 @@
+#ifndef NOVAVG_INTERNAL_INTERNAL_H
+#define NOVAVG_INTERNAL_INTERNAL_H
 #pragma once
 
 #include <stb/outline.hpp>
@@ -6,9 +8,6 @@
 #include <memory>
 #include <variant>
 #include <vector>
-
-#ifndef NOVA_PRIVATE_H
-#define NOVA_PRIVATE_H
 
 #include "render.h"
 #include "font.h"
@@ -78,4 +77,4 @@ void blend(canvas_t* canvas, const span_set* span_buffer);
 } // namespace vg
 } // namespace nova
 
-#endif // NOVA_PRIVATE_H
+#endif // NOVAVG_INTERNAL_INTERNAL_H

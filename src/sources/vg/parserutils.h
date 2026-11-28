@@ -1,5 +1,6 @@
-#ifndef NOVA_SVGPARSERUTILS_H
-#define NOVA_SVGPARSERUTILS_H
+#ifndef NOVAVG_INTERNAL_PARSERUTILS_H
+#define NOVAVG_INTERNAL_PARSERUTILS_H
+#pragma once
 
 #include <cmath>
 #include <string_view>
@@ -229,4 +230,4 @@ inline bool parse_number(std::string_view& input, T& number)
 
 } // namespace nova::vg
 
-#endif // NOVA_SVGPARSERUTILS_H
+#endif // NOVAVG_INTERNAL_PARSERUTILS_H

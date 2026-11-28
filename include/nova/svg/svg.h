@@ -23,8 +23,8 @@
 */
 
 
-#ifndef NOVA_H
-#define NOVA_H
+#ifndef NOVASVG_SVG_H
+#define NOVASVG_SVG_H
 #pragma once
 
 #include <cstdint>
@@ -541,4 +541,4 @@ NOVA_API text_metrics measure_text(const std::string& utf8_text, const std::stri
 
 } // namespace nova::svg
 
-#endif // NOVA_H
+#endif // NOVASVG_SVG_H

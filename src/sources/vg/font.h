@@ -1,3 +1,5 @@
+#ifndef NOVAVG_INTERNAL_FONT_H
+#define NOVAVG_INTERNAL_FONT_H
 #pragma once
 
 // Font: TrueType font loading, face caching, and text measurement.
@@ -271,3 +273,5 @@ bool add_font_face_from_file(const char* family, bool bold, bool italic, const c
 bool add_font_face_from_data(const char* family, bool bold, bool italic, const void* data, size_t length_);
 
 } // namespace nova::vg
+
+#endif // NOVAVG_INTERNAL_FONT_H

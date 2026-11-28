@@ -1,7 +1,7 @@
-#pragma once
 
-#ifndef NOVA_UTILS_H
-#define NOVA_UTILS_H
+#ifndef NOVAVG_INTERNAL_UTILS_H
+#define NOVAVG_INTERNAL_UTILS_H
+#pragma once
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -33,4 +33,4 @@ namespace vg {
 } // namespace vg
 } // namespace nova
 
-#endif // NOVA_UTILS_H
+#endif // NOVAVG_INTERNAL_UTILS_H

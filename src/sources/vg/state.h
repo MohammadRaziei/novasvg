@@ -1,3 +1,5 @@
+#ifndef NOVAVG_INTERNAL_STATE_H
+#define NOVAVG_INTERNAL_STATE_H
 #pragma once
 
 #include "internal.h"
@@ -16,3 +18,5 @@ inline stb::stroke_style default_stroke_style()
 
 } // namespace vg
 } // namespace nova
+
+#endif // NOVAVG_INTERNAL_STATE_H

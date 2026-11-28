@@ -1,5 +1,6 @@
-#ifndef NOVA_FOREIGN_OBJECT_H
-#define NOVA_FOREIGN_OBJECT_H
+#ifndef NOVASVG_FOREIGN_OBJECT_H
+#define NOVASVG_FOREIGN_OBJECT_H
+#pragma once
 
 // The extension point for <foreignObject> (ADR-0010).
 //
@@ -134,4 +135,4 @@ NOVA_API std::shared_ptr<foreign_object_renderer> default_foreign_object_rendere
 
 } // namespace nova::svg
 
-#endif // NOVA_FOREIGN_OBJECT_H
+#endif // NOVASVG_FOREIGN_OBJECT_H

@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_PROPERTY_H
+#define NOVASVG_INTERNAL_SVG_PROPERTY_H
 #pragma once
 
 // PropertyID, the property classes (length, number, path, transform, ...) and the enums they carry.
@@ -662,3 +664,5 @@ private:
 };
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_PROPERTY_H

@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_FOREIGN_OBJECT_HTML_TEXT_H
+#define NOVASVG_INTERNAL_FOREIGN_OBJECT_HTML_TEXT_H
 #pragma once
 
 // The HTML subset a <foreignObject> understands: parser, wrapping, measuring. Part of the built-in simple
@@ -825,3 +827,5 @@ inline foreign_object_metrics measure_foreign_object_content(std::string_view ra
 // (requiredFeatures was removed in svg 2 and browsers treat it as always true.)
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_FOREIGN_OBJECT_HTML_TEXT_H

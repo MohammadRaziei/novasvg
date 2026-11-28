@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_SHAPES_H
+#define NOVASVG_INTERNAL_SVG_SHAPES_H
 #pragma once
 
 // Geometry elements: line, rect, ellipse, circle, polyline/polygon, path.
@@ -116,3 +118,5 @@ private:
 };
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_SHAPES_H

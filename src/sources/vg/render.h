@@ -20,8 +20,9 @@
  * SOFTWARE.
 */
 
-#ifndef NOVA_RENDER_H
-#define NOVA_RENDER_H
+#ifndef NOVAVG_INTERNAL_RENDER_H
+#define NOVAVG_INTERNAL_RENDER_H
+#pragma once
 
 #include <stdbool.h>
 #include <stb/outline.hpp>
@@ -1090,4 +1091,4 @@ NOVA_API float canvas_stroke_text(canvas_t* canvas, std::u32string_view text, fl
 } // namespace vg
 } // namespace nova
 
-#endif // NOVA_RENDER_H
+#endif // NOVAVG_INTERNAL_RENDER_H

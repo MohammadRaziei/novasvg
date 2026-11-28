@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_PAINT_H
+#define NOVASVG_INTERNAL_SVG_PAINT_H
 #pragma once
 
 // Render state, blend info, paint elements: stop, gradients, pattern, marker position.
@@ -379,3 +381,5 @@ private:
 using svg_marker_position_list = std::vector<svg_marker_position>;
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_PAINT_H

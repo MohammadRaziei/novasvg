@@ -1,3 +1,5 @@
+#ifndef NOVA_CONFIG_H
+#define NOVA_CONFIG_H
 #pragma once
 
 #include <stb/export.hpp> // STB_MIN / STB_MAX
@@ -39,3 +41,4 @@
 // stb/export.hpp), just
 // under this project's own prefix for general-purpose call sites.
 
+#endif // NOVA_CONFIG_H

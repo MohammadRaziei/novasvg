@@ -1,3 +1,5 @@
+#ifndef NOVAVG_INTERNAL_RASTERIZE_H
+#define NOVAVG_INTERNAL_RASTERIZE_H
 #pragma once
 
 #include "internal.h"
@@ -10,3 +12,5 @@ namespace vg {
 
 } // namespace vg
 } // namespace nova
+
+#endif // NOVAVG_INTERNAL_RASTERIZE_H

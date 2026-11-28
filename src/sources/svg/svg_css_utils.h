@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_CSS_UTILS_H
+#define NOVASVG_INTERNAL_SVG_CSS_UTILS_H
 #pragma once
 
 // Small CSS/text helpers shared by the core and the built-in foreignObject renderer: scanning a
@@ -180,3 +182,5 @@ inline std::optional<numeric_declaration> parse_numeric_declaration(std::string_
 
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_CSS_UTILS_H

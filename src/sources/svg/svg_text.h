@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_TEXT_H
+#define NOVASVG_INTERNAL_SVG_TEXT_H
 #pragma once
 
 // Text elements and the fragment builder.
@@ -166,3 +168,5 @@ private:
 };
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_TEXT_H

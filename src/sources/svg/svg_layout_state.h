@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_LAYOUT_STATE_H
+#define NOVASVG_INTERNAL_SVG_LAYOUT_STATE_H
 #pragma once
 
 // svg_layout_state: the inherited presentation properties.
@@ -133,3 +135,5 @@ private:
 };
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_LAYOUT_STATE_H

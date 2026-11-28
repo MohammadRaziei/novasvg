@@ -1,3 +1,5 @@
+#ifndef NOVASVG_INTERNAL_SVG_ELEMENTS_H
+#define NOVASVG_INTERNAL_SVG_ELEMENTS_H
 #pragma once
 
 // The structural elements: svg/g/use/image/foreignObject/symbol/switch/defs, marker, clipPath, mask, filter + fe*.
@@ -574,3 +576,5 @@ public:
 // ---- svgrenderstate ----
 
 } // namespace nova::svg
+
+#endif // NOVASVG_INTERNAL_SVG_ELEMENTS_H

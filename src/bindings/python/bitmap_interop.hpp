@@ -1,3 +1,5 @@
+#ifndef NOVASVG_PY_BITMAP_INTEROP_H
+#define NOVASVG_PY_BITMAP_INTEROP_H
 #pragma once
 
 // pixmap <-> Python array interop: buffer protocol (memoryview), NumPy, DLPack
@@ -462,3 +464,5 @@ inline void bind_bitmap_interop(nb::class_<pixmap>& cls) {
 }
 
 }  // namespace novasvg_py_interop
+
+#endif // NOVASVG_PY_BITMAP_INTEROP_H

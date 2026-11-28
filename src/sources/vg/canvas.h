@@ -1,5 +1,6 @@
-#ifndef NOVA_CANVAS_H
-#define NOVA_CANVAS_H
+#ifndef NOVAVG_INTERNAL_CANVAS_H
+#define NOVAVG_INTERNAL_CANVAS_H
+#pragma once
 
 #include <cstdint>
 #include <cstring>
@@ -749,4 +750,4 @@ static int gaussian_radius_for_sigma(float sigma)
 
 } // namespace nova::vg
 
-#endif // NOVA_CANVAS_H
+#endif // NOVAVG_INTERNAL_CANVAS_H

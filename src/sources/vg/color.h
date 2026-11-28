@@ -1,6 +1,8 @@
 // Colours are stb::color (libstb, <stb/color.hpp>): RGBA, 8 bits per channel, hex / CSS-name parsing, the `_c` literal in
 // stb::color_literals, stb::invalid_color_error. Only what the drawing code needs on top of that lives here, as free
 // functions, because stb::color is not ours to extend.
+#ifndef NOVAVG_INTERNAL_COLOR_H
+#define NOVAVG_INTERNAL_COLOR_H
 #pragma once
 
 #include <stb/color.hpp>
@@ -29,3 +31,5 @@ inline color with_alpha(const color& c, float opacity)
 }
 
 }  // namespace nova::vg
+
+#endif // NOVAVG_INTERNAL_COLOR_H

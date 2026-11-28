@@ -1,3 +1,5 @@
+#ifndef NOVAVG_INTERNAL_PIXMAP_H
+#define NOVAVG_INTERNAL_PIXMAP_H
 #pragma once
 
 // pixmap (INTERNAL; the public pixel type is stb::image): a premultiplied-ARGB32 pixel buffer -- novasvg's
@@ -183,3 +185,5 @@ pixmap pixmap_from_image(const image& image);
 image pixmap_release_to_image(pixmap&& bitmap);
 
 } // namespace nova::vg
+
+#endif // NOVAVG_INTERNAL_PIXMAP_H

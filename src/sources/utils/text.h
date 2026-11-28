@@ -1,3 +1,5 @@
+#ifndef NOVA_INTERNAL_UTILS_TEXT_H
+#define NOVA_INTERNAL_UTILS_TEXT_H
 #pragma once
 
 // Small text helpers shared by the svg and vg layers (ASCII, locale independent).
@@ -64,3 +66,5 @@ inline bool iequals(std::string_view a, std::string_view b) noexcept
 }
 
 } // namespace nova::utils
+
+#endif // NOVA_INTERNAL_UTILS_TEXT_H
