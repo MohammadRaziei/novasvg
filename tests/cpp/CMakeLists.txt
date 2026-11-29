@@ -21,7 +21,6 @@ add_executable(test_novasvg_embedded_font embedded_font/check_embedded_font.cpp)
 target_include_directories(test_novasvg_embedded_font PRIVATE "${NOVA_TEST_INCLUDE_DIR}" "${PROJECT_SOURCE_DIR}/src/sources")
 target_link_libraries(test_novasvg_embedded_font PRIVATE novasvg::noflag)
 target_compile_definitions(test_novasvg_embedded_font PRIVATE
-    NOVA_DISABLE_LOAD_SYSTEM_FONTS
     NOVA_TEST_FONT_PATH="${PROJECT_SOURCE_DIR}/data/fonts/DejaVuSans.ttf")
 add_test(NAME test_novasvg_embedded_font COMMAND $<TARGET_FILE:test_novasvg_embedded_font>)
 

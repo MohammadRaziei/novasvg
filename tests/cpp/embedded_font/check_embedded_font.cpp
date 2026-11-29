@@ -1,5 +1,5 @@
-// Built with NOVA_DISABLE_LOAD_SYSTEM_FONTS and no font registered: the machine has no fonts at all
-// as far as novasvg can tell, which is the situation the embedded fallback font exists for.
+// No font registered and the fonts of the machine forgotten: the machine has no fonts at all as far as novasvg can tell,
+// which is the situation the embedded fallback font exists for.
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "../doctest.h"
 
@@ -11,11 +11,15 @@
 #include <cstring>
 #include <string>
 
-#ifndef NOVA_DISABLE_LOAD_SYSTEM_FONTS
-#error "this test must be built with NOVA_DISABLE_LOAD_SYSTEM_FONTS"
-#endif
-
 namespace {
+// The library loads the fonts of the machine the first time the global cache is used. NOVA_DISABLE_LOAD_SYSTEM_FONTS
+// would stop that, but only for a library compiled with it: a definition on this executable does not reach the library.
+// So the cache is emptied before any test runs; what this machine has (Arial and Times New Roman on macOS and Windows,
+// DejaVu on Linux) must not decide what the embedded fonts are compared with.
+const struct forget_system_fonts {
+    forget_system_fonts() { nova::vg::global_font_face_cache()->reset(); }
+} forgotten;
+
 size_t inked_pixels(const std::string& svg)
 {
     auto dom = nova::svg::document::load_data(svg);
@@ -245,4 +249,11 @@ TEST_CASE("a WOFF cut off in the middle is dropped, and the text falls back")
     const std::string unknown = pixels_of("<svg xmlns='http://www.w3.org/2000/svg' width='300' height='80'><text x='10' y='50' font-size='36' "
                                           "font-family='Probe'>Woff Test 123</text></svg>");
     CHECK(cut == unknown);
+}
+
+TEST_CASE("the fonts of the machine are not in the cache")
+{
+    auto* cache = nova::vg::global_font_face_cache();
+    for(const char* family : {"Arial", "Times New Roman", "Courier New", "Helvetica", "DejaVu Sans", "DejaVu Serif", "Liberation Sans"})
+        CHECK(cache->get_font_face_local(family, 400, false).is_null());
 }
