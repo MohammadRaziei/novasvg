@@ -1,7 +1,7 @@
 <div class="footer">
   <div class="footer-content">
     <p>
-      <strong>$projectname v$projectnumber</strong> - A header-only SVG library
+      <strong>$projectname v$projectnumber</strong> - An SVG library
     </p>
     <p>
       &copy; 2023-present Mohammad Raziei -

@@ -9,7 +9,7 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "novasvg"
 dynamic = ["version", "dependencies"]
-description = "NovaSVG is a header-only SVG library with Python bindings"
+description = "NovaSVG is a C++17 SVG library with Python bindings"
 readme = "README.md"
 requires-python = ">=3.9"
 license = {text = "MIT"}

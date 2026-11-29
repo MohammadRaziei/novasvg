@@ -36,7 +36,7 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#include "nova/config.h"   // NOVA_API, STB_MAX/MIN (one definition, shared with novasvg.h)
+#include "nova/config.h"   // NOVA_API, STB_MAX/MIN (one definition, shared by the public headers)
 
 // STB_MAX/STB_MIN are defined in detail/config.h, which #includes
 // (transitively, via canvas.h) this header -- always available by the

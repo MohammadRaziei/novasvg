@@ -34,8 +34,8 @@
 // `std::min` call genuinely can: <windows.h> (pulled in transitively by
 // Python.h and friends on a Windows build) `#define`s `max`/`min` as
 // object-like macros unless NOMINMAX is defined first, and since that's
-// a build-system concern novasvg can't force on every consumer of a
-// header-only library, this codebase calls these instead of std::max/
+// a build-system concern novasvg can't force on every consumer of the
+// library, this codebase calls these instead of std::max/
 // std::min directly wherever it needs a two-argument max/min. Same
 // pattern libstb uses for its own internals (STB_MIN/STB_MAX in
 // stb/export.hpp), just

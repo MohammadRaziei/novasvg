@@ -6,7 +6,7 @@
 DOXYFILE_ENCODING      = UTF-8
 PROJECT_NAME           = "NovaSVG"
 PROJECT_NUMBER         = @PROJECT_VERSION@
-PROJECT_BRIEF          = "A header-only SVG library"
+PROJECT_BRIEF          = "An SVG library"
 OUTPUT_DIRECTORY       = @CMAKE_CURRENT_BINARY_DIR@/docs
 OUTPUT_LANGUAGE        = English
 

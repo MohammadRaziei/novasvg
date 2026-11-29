@@ -64,7 +64,7 @@ foreach(_html IN LISTS _HTML_FILES)
     file(READ "${_html}" _CONTENT)
 
     # Idempotent — skip if already injected
-    string(FIND "${_CONTENT}" "NovaSVG — a header-only C++17 SVG library" _ALREADY)
+    string(FIND "${_CONTENT}" "NovaSVG — a C++17 SVG library" _ALREADY)
     if(NOT _ALREADY EQUAL -1)
         continue()
     endif()

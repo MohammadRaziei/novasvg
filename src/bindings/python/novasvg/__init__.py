@@ -1,5 +1,5 @@
 """
-novasvg -- a header-only SVG library, with Python bindings.
+novasvg -- an SVG library, with Python bindings.
 
 Core document/rendering classes (Document, Element, Node, Matrix, Box,
 Bitmap, Color) live at the top level, alongside svg2png() for the common

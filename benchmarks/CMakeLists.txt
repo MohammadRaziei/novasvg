@@ -7,7 +7,7 @@ project(NovaSVGBenchmarks LANGUAGES CXX)
 # driven directly through their own C/C++ API, each in one process
 # (native/*_native_bench.cpp): novasvg is pulled in by
 # cmake/FetchNovasvg.cmake (FetchContent; point it at a local tree with
-# -DFETCHCONTENT_SOURCE_DIR_NOVA_SRC=...);
+# -DFETCHCONTENT_SOURCE_DIR_NOVASVG_SRC=...);
 # lunasvg is a real CMake project (FetchContent); nanosvg is a single-header
 # C library compiled straight in; thorvg ships only a meson build, so
 # cmake/FetchThorvg.cmake drives meson+ninja itself; resvg is Rust, so

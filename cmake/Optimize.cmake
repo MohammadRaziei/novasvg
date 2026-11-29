@@ -1,16 +1,17 @@
 # Optimize.cmake -- cross-platform optimisation flags for NovaSVG.
 #
 #   include(Optimize)                 # once, AFTER project()
-#   novasvg_optimize(novasvg)         # the header-only INTERFACE target: its consumers inherit the flags
+#   novasvg_optimize(novasvg)         # the INTERFACE target: its consumers inherit the flags
 #   novasvg_optimize(<target>)        # an executable/library: flags + LTO on that one target
 #
-# NovaSVG is header-only: `novasvg::novasvg` is an INTERFACE target and the code is
-# compiled inside whatever links it (the CLI, examples, benchmarks, the Python module...).
+# NovaSVG is a compiled library (nova_vg and novasvg_core, static): each of them is optimised with
+# novasvg_optimize(<target>). `novasvg::novasvg` is an INTERFACE target in front of them, and the code of
+# whatever links it (the CLI, examples, benchmarks, the Python module...) is compiled by the consumer.
 # Applying the flags to the INTERFACE target therefore optimises every consumer just by
 # linking `novasvg::novasvg` -- also through an installed package (find_package(novasvg)),
 # because they are ordinary usage requirements. They are config-specific
 # ($<CONFIG:Release> ...), so a consumer whose build type is empty or "None" is left alone.
-# Opting out: link `novasvg::noflag` instead of `novasvg::novasvg` (same headers and
+# Opting out: link `novasvg::noflag` instead of `novasvg::novasvg` (same library, headers and
 # definitions, no flags; works from the build tree and from an installed package), or
 # build novasvg itself with -DNOVA_OPTIMIZE=OFF.
 # LTO is a per-target property that cannot travel through an INTERFACE target; call

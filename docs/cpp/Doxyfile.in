@@ -3,7 +3,7 @@
 DOXYFILE_ENCODING      = UTF-8
 PROJECT_NAME           = "NovaSVG"
 PROJECT_NUMBER         = @PROJECT_VERSION@
-PROJECT_BRIEF          = "A header-only SVG library"
+PROJECT_BRIEF          = "An SVG library"
 OUTPUT_DIRECTORY       = @NOVA_DOCS_CPP_OUT@
 OUTPUT_LANGUAGE        = English
 

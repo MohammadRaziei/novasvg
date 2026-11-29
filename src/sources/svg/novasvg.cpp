@@ -12,8 +12,8 @@
 // did nothing except forward this exact list of includes to the one
 // place (here) that used it, so it's inlined directly instead.
 //
-// The render/ layer's own extern "C" wrapper is gone too: it's pure,
-// header-only C++ (/ internal-linkage everywhere), nothing
+// The render/ layer's own extern "C" wrapper is gone too: it's pure
+// C++ (/ internal-linkage everywhere), nothing
 // in this project links against it from actual C code, and the
 // STB headers already manage their own extern "C" internally when
 // compiled as C++.

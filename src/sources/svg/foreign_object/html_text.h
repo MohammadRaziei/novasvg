@@ -802,8 +802,8 @@ inline foreign_object_metrics measure_foreign_object_segments(std::string_view r
     metrics.line_height = foreign_object_line_height(raw_html, font_.size()).value_or(font_.height() * 1.2f);
     metrics.height = metrics.line_height * float(metrics.line_count);
     for(const auto& line : lines)
-        // STB_MAX(), not std::max(): see novasvg.h's own
-        // comment on why this codebase avoids std::max/std::min entirely
+        // STB_MAX(), not std::max(): see the comment in
+        // nova/config.h on why this codebase avoids std::max/std::min entirely
         // rather than special-casing each call site against the
         // Windows.h max/min macro collision.
         metrics.width = STB_MAX(metrics.width, measure_foreign_object_line(line, fonts));

@@ -1,7 +1,7 @@
 NovaSVG Python API
 ==================
 
-**NovaSVG** is a lightweight, header-only C++17 library for parsing, manipulating
+**NovaSVG** is a lightweight C++17 library for parsing, manipulating
 and rasterizing SVG files. The Python bindings are built with nanobind and expose
 the same document, element and bitmap model, plus NumPy access to the rendered
 pixels.

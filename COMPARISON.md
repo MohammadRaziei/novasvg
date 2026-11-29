@@ -32,7 +32,7 @@ see `data/mermaid/COVERAGE.md`) is `mmdc` (real Chrome, mermaid.js).
 
 - **Plain vector SVG** (shapes, gradients, clip, mask, use/symbol, raster
   embeds, *simple* CSS classes): novasvg, resvg, lunasvg and cairosvg are
-  all equivalent. Expected — novasvg is a from-scratch header-only
+  all equivalent. Expected — novasvg is a from-scratch
   restructure of lunasvg's own architecture (same plutovg/FreeType-derived
   rasterizer, see `docs/about.md`), so parity with lunasvg specifically is
   by design, not coincidence.

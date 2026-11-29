@@ -5,17 +5,17 @@
 #
 # Which novasvg gets built:
 #   default                   : NOVA_BENCH_GIT_URL @ NOVA_BENCH_GIT_TAG
-#   to benchmark a local tree : -DFETCHCONTENT_SOURCE_DIR_NOVA_SRC=/path/to/novasvg
+#   to benchmark a local tree : -DFETCHCONTENT_SOURCE_DIR_NOVASVG_SRC=/path/to/novasvg
 #                               (standard FetchContent override; also what to use
 #                               to measure uncommitted changes)
 #
-# novasvg is header-only and carries its optimisation flags on the novasvg::novasvg
-# INTERFACE target, so linking it (native/CMakeLists.txt) is enough. Those flags are
+# novasvg is built here with its own flags (nova_vg and novasvg_core) and also carries them on the
+# novasvg::novasvg INTERFACE target, so linking it (native/CMakeLists.txt) is enough. Those flags are
 # config-specific, so cmake/DefaultBuildType.cmake guarantees a Release build.
 
 include(FetchContent)
 
-# Keep the build minimal: just the header-only lib + novasvg_cli.
+# Keep the build minimal: just the library + novasvg_cli.
 set(NOVA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(NOVA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(NOVA_BUILD_PYTHON OFF CACHE BOOL "" FORCE)
@@ -33,4 +33,4 @@ FetchContent_Declare(
     GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(novasvg_src)
-# Target `novasvg::novasvg` (header-only) and `novasvg_cli` now exist.
+# Target `novasvg::novasvg` and `novasvg_cli` now exist.

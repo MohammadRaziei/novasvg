@@ -250,7 +250,7 @@ body::after {
 <section class="lp lp-hero">
     <div class="lp-copy">
         <h1 class="lp-title"><span>SVG in.</span><span class="ink">Pixels out.</span></h1>
-        <p class="lp-sub">A header-only C++17 library that parses, queries, restyles and rasterizes SVG. Use it from @LANG_LIST@, or the shell.</p>
+        <p class="lp-sub">A C++17 library that parses, queries, restyles and rasterizes SVG. Use it from @LANG_LIST@, or the shell.</p>
         <div class="lp-cta">
             <a class="btn btn-primary" href="#start">Get started <i class="fa-solid fa-arrow-right"></i></a>
             <a class="btn btn-ghost" href="#reference">API reference</a>
@@ -368,7 +368,7 @@ doc.render_to_bitmap(720, 720, 0).write_to_png("star-gold.png")</code></pre>
                 <span class="footer-name">NovaSVG</span>
             </div>
             <div class="footer-tagline">
-                A lightweight, header-only C++17 SVG library,
+                A lightweight C++17 SVG library,
                 with a command-line tool and a @BINDING_LIST@ binding.
             </div>
             <div class="footer-copy">

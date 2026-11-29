@@ -30,8 +30,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Optimization flags (default build type, LTO, per-compiler -O flags).
-# Must come after project(). The library is header-only, so novasvg_optimize(novasvg)
-# below puts the flags on the INTERFACE target and every consumer inherits them.
+# Must come after project(). The library is compiled (nova_vg, novasvg_core), each of them gets the flags with
+# novasvg_optimize(); novasvg_optimize(novasvg) below also puts them on the INTERFACE target, so that the code of
+# every consumer inherits them.
 include(Optimize)
 
 # Project options
@@ -82,9 +83,12 @@ if(NOT _novasvg_polybind_rc EQUAL 0)
                         "pip install polybind (or pass -DPython_EXECUTABLE=<an interpreter that has it>)")
 endif()
 include("${_novasvg_polybind_dir}/PolybindDeps.cmake")
-polybind_deps_load()
+# ROOT: the settings are novasvg's own, also when it is embedded (FetchContent, add_subdirectory) in another project.
+polybind_deps_load(ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
 polybind_resolve_dep(libstb)
-polybind_deps_record_target()
+if(PROJECT_IS_TOP_LEVEL)
+    polybind_deps_record_target()   # no `polybind_deps_record` target in the parent's build when embedded
+endif()
 
 get_target_property(_novasvg_libstb_type libstb::libstb TYPE)
 if(NOT _novasvg_libstb_type STREQUAL "SHARED_LIBRARY")
@@ -155,7 +159,7 @@ target_include_directories(novasvg_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src
 target_link_libraries(novasvg_core PUBLIC nova_vg)
 novasvg_optimize(novasvg_core)
 
-# Two consumer-facing targets (kept while the library is still partly header-only):
+# Two consumer-facing targets:
 #   novasvg::noflag   the core, no optimisation flags on the consumer
 #   novasvg::novasvg  noflag + optimisation flags (-O3 / /O2 ...): what nearly everybody wants.
 #                     Link novasvg::noflag instead to opt out of the flags.
@@ -181,9 +185,6 @@ elseif(UNIX)
     set_target_properties(novasvg_cli PROPERTIES INSTALL_RPATH "$ORIGIN/../lib")
 endif()
 novasvg_optimize(novasvg_cli)
-
-
-# target_compile_features(novasvg INTERFACE cxx_std_17)
 
 
 if(NOVA_BUILD_PYTHON OR DEFINED SKBUILD)

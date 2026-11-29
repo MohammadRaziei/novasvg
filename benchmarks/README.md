@@ -92,11 +92,11 @@ the same fontconfig, e.g. `FONTCONFIG_FILE` pointing at a config that exposes on
   This directory is self-contained: it never reads the directory it sits in
   (only `data/` is shared). To benchmark a local tree, including uncommitted
   changes, pass the standard FetchContent override
-  `-DFETCHCONTENT_SOURCE_DIR_NOVA_SRC=/path/to/novasvg` — **without it you
+  `-DFETCHCONTENT_SOURCE_DIR_NOVASVG_SRC=/path/to/novasvg` — **without it you
   measure the fetched ref, not your working copy.**
-  novasvg is header-only, so the code is compiled inside the benchmark's own
-  target. novasvg puts its optimisation flags on the `novasvg::novasvg`
-  INTERFACE target, so linking it is enough. Those flags are config-specific
+  novasvg itself is built here as a static library with its own optimisation
+  flags, and it also puts them on the `novasvg::novasvg` INTERFACE target, so
+  the benchmark's own code gets them by linking it. Those flags are config-specific
   (they only apply to Release & co), so `cmake/DefaultBuildType.cmake` defaults
   the whole benchmark to a Release build (an empty build type means no `-O`
   flags at all) -- which also gives every other engine the same fair flags.
@@ -214,7 +214,7 @@ costs that were getting conflated:
 
 ```
 cmake -S . -B build -DNOVA_BENCH_RUNS=10 -DNOVA_BENCH_WIDTH=512 -DNOVA_BENCH_HEIGHT=512
-# build different checkouts (novasvg: NOVA_BENCH_GIT_TAG, or FETCHCONTENT_SOURCE_DIR_NOVA_SRC for a local tree):
+# build different checkouts (novasvg: NOVA_BENCH_GIT_TAG, or FETCHCONTENT_SOURCE_DIR_NOVASVG_SRC for a local tree):
 cmake -S . -B build -DNOVA_BENCH_LUNASVG_GIT_TAG=v3.5.0     # lunasvg
 cmake -S . -B build -DNOVA_BENCH_THORVG_GIT_TAG=v1.0.1      # thorvg
 cmake -S . -B build -DNOVA_BENCH_RESVG_GIT_TAG=v0.45.1      # resvg (rust-version bound, see above)
