@@ -1,7 +1,29 @@
+import importlib.util
+import os
 import sys
 import stat
 import subprocess
 from pathlib import Path
+
+def _libstb_lib_dir():
+    """Directory with the shared library of the installed libstb package (<package>/sdk/lib), or None."""
+    spec = importlib.util.find_spec("libstb")
+    if spec is None or not spec.submodule_search_locations:
+        return None
+    lib = Path(next(iter(spec.submodule_search_locations))) / "sdk" / "lib"
+    return lib if lib.is_dir() else None
+
+def _cli_environment(platform=sys.platform):
+    """
+    Environment for the binary. Windows has no rpath: the binary finds stb.dll only next to itself or on PATH, so the
+    directory of the libstb package goes in front of PATH there. Elsewhere the binary's runpath finds libstb.
+    """
+    env = os.environ.copy()
+    if platform == "win32":
+        lib = _libstb_lib_dir()
+        if lib is not None:
+            env["PATH"] = str(lib) + os.pathsep + env.get("PATH", "")
+    return env
 
 def novasvg_cli_path():
     """
@@ -48,7 +70,7 @@ def run(args: list = sys.argv[1:]):
     # Execute the binary using subprocess
     try:
         # Pass the remaining arguments from sys.argv to the binary
-        result = subprocess.run([str(binary_path)] + args, check=False)
+        result = subprocess.run([str(binary_path)] + args, check=False, env=_cli_environment())
         # Exit with the same code as the binary
         sys.exit(result.returncode)
     except OSError as e:

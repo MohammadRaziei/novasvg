@@ -83,7 +83,7 @@ Notes:
 
 #### Interop: memoryview, NumPy, DLPack, Pillow
 
-NumPy and Pillow are optional extras (`pip install "novasvg[numpy]"`, `"novasvg[pillow]"`); `import novasvg` never loads them. [libstb](https://github.com/MohammadRaziei/libstb) is a dependency of the wheel (novasvg loads its shared library), but its Python module is imported only by `to_stb()` / `from_stb()`.
+NumPy and Pillow are optional extras (`pip install "novasvg[numpy]"`, `"novasvg[pillow]"`); `import novasvg` never loads them. [libstb](https://github.com/MohammadRaziei/libstb) is a dependency of the wheel (novasvg loads its shared library), but its Python module is imported only by `to_stb()` / `from_stb()`, and on Windows once by `import novasvg` itself, to register the directory of `stb.dll`.
 
 ```python
 import numpy as np

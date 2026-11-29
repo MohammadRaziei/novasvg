@@ -1,6 +1,8 @@
 """The native CLI as the Python package ships it: it is found, and its JSON output is JSON."""
 import json
+import os
 import subprocess
+import sys
 
 import pytest
 
@@ -77,3 +79,25 @@ def test_entry_point_passes_the_exit_code_of_the_binary_on(capfd):
         native_cli.run(["--no-such-option"])
     assert bad.value.code != 0
     capfd.readouterr()  # the binary wrote its help and its complaint to the real stdout and stderr
+
+
+def test_cli_environment_puts_libstb_on_path_on_windows_only():
+    pytest.importorskip("libstb")
+    lib = native_cli._libstb_lib_dir()
+    assert lib is not None and lib.is_dir()
+    windows = native_cli._cli_environment("win32")
+    assert windows["PATH"].split(os.pathsep)[0] == str(lib)
+    assert windows["PATH"].split(os.pathsep)[1:] == os.environ.get("PATH", "").split(os.pathsep)
+    assert native_cli._cli_environment("linux") == os.environ
+
+
+@pytest.mark.parametrize("has_add_dll_directory, libstb_imported", [(True, True), (False, False)])
+def test_import_registers_the_libstb_dll_directory_only_where_there_is_one(has_add_dll_directory, libstb_imported):
+    pytest.importorskip("libstb")
+    code = ("import os, sys\n"
+            + ("os.add_dll_directory = lambda path: None\n" if has_add_dll_directory else "assert not hasattr(os, 'add_dll_directory')\n")
+            + "import novasvg\n"
+            + "print('libstb' in sys.modules)")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == str(libstb_imported)
+

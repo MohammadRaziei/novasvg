@@ -47,6 +47,16 @@ if(DEFINED SKBUILD)
         set_target_properties(novasvg_py PROPERTIES INSTALL_RPATH "$ORIGIN/../libstb/sdk/lib")
     endif()
 
+    # Windows has no rpath: the extension finds stb.dll only next to itself, or in a directory registered with
+    # os.add_dll_directory (what the installed package does, see novasvg/__init__.py). The stub generator below imports
+    # the module straight from the build directory, so stb.dll is copied there first (this command comes before it).
+    if(WIN32)
+        add_custom_command(TARGET novasvg_py POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:libstb::libstb> $<TARGET_FILE_DIR:novasvg_py>
+            COMMENT "Copying stb.dll next to novasvg_py..."
+        )
+    endif()
+
     # Generate Python stubs
     # Run stubgen from the directory that actually contains the built module.
     # On multi-config generators (Visual Studio, Xcode) the .pyd/.so lands in a
