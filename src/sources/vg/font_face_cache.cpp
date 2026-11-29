@@ -24,6 +24,10 @@
 #include <vector>
 
 #if defined(_WIN32)
+// <windows.h> defines min and max as macros unless NOMINMAX comes first (see nova/config.h).
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && defined(HAVE_THREADS_H) && !defined(__STDC_NO_THREADS__)
 #include <threads.h>
@@ -74,7 +78,7 @@ bool font_face_cache::add_font_face(const std::string& family, bool bold, bool i
         e.variable = true;
         e.weight_min = lo;
         e.weight_max = hi;
-        e.weight = std::min(std::max(e.weight, lo), hi);
+        e.weight = STB_MIN(STB_MAX(e.weight, lo), hi);
     }
     add_entry(family, std::move(e));
     return true;
@@ -84,8 +88,8 @@ bool font_face_cache::add_font_face(const std::string& family, int weight_min, i
 {
     if(face.is_null())
         return false;
-    weight_min = std::min(std::max(weight_min, 1), 1000);
-    weight_max = std::min(std::max(weight_max, 1), 1000);
+    weight_min = STB_MIN(STB_MAX(weight_min, 1), 1000);
+    weight_max = STB_MIN(STB_MAX(weight_max, 1), 1000);
     if(weight_min > weight_max)
         std::swap(weight_min, weight_max);
 
@@ -100,10 +104,10 @@ bool font_face_cache::add_font_face(const std::string& family, int weight_min, i
     if(int lo, hi; weight_axis_of(face, lo, hi)) {
         e.variable = true;
         // a variable font serves the declared range as far as its axis goes (nothing in common: all of its axis)
-        const int from = std::max(weight_min, lo), to = std::min(weight_max, hi);
+        const int from = STB_MAX(weight_min, lo), to = STB_MIN(weight_max, hi);
         e.weight_min = from <= to ? from : lo;
         e.weight_max = from <= to ? to : hi;
-        e.weight = std::min(std::max(400, e.weight_min), e.weight_max);
+        e.weight = STB_MIN(STB_MAX(400, e.weight_min), e.weight_max);
     }
     add_entry(family, std::move(e));
     return true;
@@ -181,7 +185,7 @@ font_face font_face_cache::get_font_face_local(const std::string& family, int we
     // A variable font is one face for every weight it has: set the weight the request asks for.
     // (a weight the axis does not reach gets the nearest one it has, as for a family of static faces)
     const bool variable = selected->variable;
-    const int target = variable ? std::min(std::max(weight, selected->weight_min), selected->weight_max) : weight;
+    const int target = variable ? STB_MIN(STB_MAX(weight, selected->weight_min), selected->weight_max) : weight;
     if(!s.face.is_null() && variable && target != s.face.get()->weight()) {
         auto [at, made] = s.weighted.try_emplace(target);
         if(made)

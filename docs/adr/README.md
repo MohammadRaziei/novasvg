@@ -24,7 +24,7 @@ decision; each records the context, the options that were weighed, what was chos
 | [0018](0018-pdf-text-layer-and-title.md) | The text of a PDF is selectable (an invisible text layer) and `<title>` is its /Title | Accepted |
 | [0019](0019-pdf-embedded-fonts.md) | PDF text can be real text in an embedded font subset, chosen per call (`pdf_text`: outlines, embed, embed_ignore_license) | Accepted |
 
-The step numbers refer to [`REFACTOR_CHECKLIST.md`](../../REFACTOR_CHECKLIST.md) at the repository root.
+The step numbers are those of the refactor checklist, a working file that was kept at the repository root while the refactor ran and removed when it ended (it is in the git history).
 
 ## Adding a record
 

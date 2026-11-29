@@ -47,7 +47,7 @@ def test_samples_are_numbered_in_order_without_gaps_or_leftovers():
 
 def test_no_issue_numbers_or_other_project_names_in_the_samples_and_their_docs():
     banned = re.compile(r"mermaidx|\bissues?\s*#?\d+|\(#\d+\)", re.I)
-    texts = [*MERMAID_DIR.glob("*"), ROOT / "benchmarks" / "README.md", ROOT / "COMPARISON.md", ROOT / "checklist.md"]
+    texts = [*MERMAID_DIR.glob("*"), ROOT / "benchmarks" / "README.md", ROOT / "COMPARISON.md"]
     offenders = [f"{p.name}: {m.group(0)}" for p in texts if p.is_file()
                  for m in [banned.search(p.read_text(encoding="utf-8"))] if m]
     assert not offenders, offenders

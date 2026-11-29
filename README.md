@@ -150,7 +150,7 @@ You can also rebuild all of it yourself; see [`benchmarks/README.md`](benchmarks
 | Images | `<image>` with base64 data URIs |
 | Text | system fonts, built-in fallback font, `@font-face` with embedded TTF/OTF, `<foreignObject>` text with word-wrap |
 
-Not implemented yet: per-primitive filter regions, `feColorMatrix` / `feTurbulence` / `feDisplacementMap`, WOFF/WOFF2 fonts, and full HTML/CSS layout inside `<foreignObject>`. See [`checklist.md`](checklist.md) and [`COMPARISON.md`](COMPARISON.md) for details.
+Not implemented yet: per-primitive filter regions, `feColorMatrix` / `feTurbulence` / `feDisplacementMap`, WOFF/WOFF2 fonts, and full HTML/CSS layout inside `<foreignObject>`. See [`COMPARISON.md`](COMPARISON.md) for details.
 
 ### Fonts
 

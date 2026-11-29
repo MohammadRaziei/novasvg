@@ -87,6 +87,8 @@
 
 ### Removed
 
+- **Working files at the repository root:** `REFACTOR_CHECKLIST.md`, `checklist.md`, `playwright_render.py` and the unused
+  `requirements.txt` (it said novasvg has no runtime dependencies; libstb is one). They are in the git history.
 - **The C API `path_t`** (`path.cpp`, `path.h`, about 900 lines) and the bridges to it. The canvas builds and the
   rasterizer takes an `stb::outline` directly; SVG path data, arcs and the rounded-rect/ellipse shapes live in
   `outline_util.cpp` (same geometry as before: the 67 golden images are bit-identical).

@@ -36,7 +36,7 @@ if(DEFINED SKBUILD)
 
     # Link against the novasvg library
     target_link_libraries(novasvg_py PRIVATE novasvg::novasvg)
-    # The binding reaches into the private SVG layer (foreignObject text measurement); see REFACTOR_CHECKLIST.md.
+    # The binding reaches into the private SVG layer (foreignObject text measurement).
     target_include_directories(novasvg_py PRIVATE "${PROJECT_SOURCE_DIR}/src/sources")
 
     # libstb is a shared library and the wheel puts it in site-packages/libstb/sdk/lib (next to the `novasvg`

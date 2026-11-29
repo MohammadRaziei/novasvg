@@ -84,8 +84,7 @@ see `data/mermaid/COVERAGE.md`) is `mmdc` (real Chrome, mermaid.js).
     text) — and goes further than any of the other four on filters,
     since none of them expose a working primitive chain either.
   - **Possible speed-up, not yet done:** `Canvas::boxBlur`'s per-pixel
-    loop (`Canvas::compositeWith` too) is scalar and branch-y; see
-    `checklist.md` for concrete SIMD/algorithmic notes if this ever
+    loop (`Canvas::compositeWith` too) is scalar and branch-y; worth a look if this ever
     shows up as a bottleneck.
 
 - **CSS `transform:` property support added.** Two independent bugs,

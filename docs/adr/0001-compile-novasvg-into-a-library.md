@@ -1,6 +1,6 @@
 # ADR-0001: Compile novasvg into a library instead of shipping it header-only
 
-**Status:** Accepted. Step 4 is in progress: the `render/` layer is compiled into `novasvg_core` (see `REFACTOR_CHECKLIST.md`)
+**Status:** Accepted. Step 4 is in progress: the `render/` layer is compiled into `novasvg_core`
 **Date:** 2026-11-01
 **Deciders:** Mohammad Raziei (maintainer)
 

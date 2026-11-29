@@ -386,7 +386,7 @@ public:
     // A blank transparent canvas matching SourceGraphic's position/size --
     // every primitive's output shares this geometry (ponytail: real UAs
     // allow per-primitive filter regions; one shared region for the whole
-    // chain is a deliberate simplification, see checklist.md).
+    // chain is a deliberate simplification).
     std::shared_ptr<raster_canvas> new_canvas() const
     {
         return raster_canvas::create(float(m_source_graphic->x()), float(m_source_graphic->y()), float(m_source_graphic->width()), float(m_source_graphic->height()));

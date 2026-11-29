@@ -125,7 +125,7 @@ the same fontconfig, e.g. `FONTCONFIG_FILE` pointing at a config that exposes on
 - **cairosvg** — the one Python binding. `python/CMakeLists.txt` creates an
   isolated venv and installs it; `python/engines.py` wraps `cairosvg.svg2png`.
 - **Chromium (ground truth)** — `python/ground_truth.py` drives it through
-  Playwright, the same approach as this repo's own `../playwright_render.py`:
+  Playwright:
   navigate straight to the SVG as a document (its `<svg>` root becomes
   `documentElement`, there's no `<body>`) and screenshot it, Chrome's own
   engine doing the rendering. One shared browser instance covers the whole

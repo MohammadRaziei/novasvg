@@ -22,7 +22,7 @@ Work in small steps. A step counts as done only when all of the following hold:
    since), `test_novasvg_embedded_font` 5 / 71, and `test_novasvg_libstb`.
 3. The golden diff against the golden renders reports **zero differing pixels** (tolerance 0), or each
    difference is explained in the checklist.
-4. `REFACTOR_CHECKLIST.md` is updated with what was verified and what was found.
+4. What was verified and what was found is written down (in a checklist file at the repository root while the refactor ran; it was removed when the refactor ended and is in the git history).
 5. A zip of the project is delivered.
 
 The golden renders are the 62 PNGs produced by the baseline CLI (commit `85ebfc7`, version 0.11.4) from every

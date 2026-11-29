@@ -1,7 +1,6 @@
 """Chromium (via Playwright) as visual ground truth -- not a "competing"
 renderer, the reference every other engine's output gets checked against.
-Same approach as ../../playwright_render.py (this repo's own SVG-to-PNG
-script): navigate straight to the SVG as a document and screenshot it,
+It navigates straight to the SVG as a document and screenshots it,
 Chrome's own SVG engine doing the rendering. Forces each render to the
 exact width/height corpus.py's fit_box() computed, matching every other
 engine's output geometry so the gallery is a fair side-by-side.
