@@ -67,3 +67,13 @@ def test_query_rejects_a_selector_that_is_not_one(cli, svg):
     # ... and one that is valid but matches nothing still succeeds.
     assert json.loads(run(cli, "query", "circle", svg, "--json"))["count"] == 0
 
+
+def test_entry_point_passes_the_exit_code_of_the_binary_on(capfd):
+    # `novasvg-cli` is native_cli.run: it runs the binary and exits with its status.
+    with pytest.raises(SystemExit) as ok:
+        native_cli.run(["--help"])
+    assert ok.value.code == 0
+    with pytest.raises(SystemExit) as bad:
+        native_cli.run(["--no-such-option"])
+    assert bad.value.code != 0
+    capfd.readouterr()  # the binary wrote its help and its complaint to the real stdout and stderr

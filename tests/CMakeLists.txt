@@ -31,9 +31,13 @@ if(TARGET novasvg_coverage_cpp AND TARGET novasvg_coverage_python)
 
         # Build the list of --add-tracefile arguments dynamically so more
         # languages can be added later by appending to these lists.
+        # coverage.py writes `FNDA:0,<fn>` for a function that is defined but never called, and also counts its first line
+        # (the `def`, executed at import) as hit. lcov >= 2.x refuses such a tracefile as "inconsistent"; the merge fixes
+        # the record, so only that class of error is ignored (nothing else in the files is).
         set(LCOV_MERGE_ARGS
             --add-tracefile ${NOVA_COVERAGE_CPP_BINARY_DIR}/coverage.lcov
             --add-tracefile ${NOVA_COVERAGE_PYTHON_BINARY_DIR}/coverage.lcov
+            --ignore-errors inconsistent
         )
         set(LCOV_MERGE_DEPS novasvg_coverage_cpp novasvg_coverage_python)
         set(LCOV_MERGE_ECHO "-- Merging C++ and Python coverage...")
