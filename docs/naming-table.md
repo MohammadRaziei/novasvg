@@ -31,3 +31,20 @@ the generated list of identifiers is gone, the code is the source). Python names
 
 ## Internal identifiers
 Renamed with their modules (`nova::vg`, `nova::svg`, ADR-0009); every identifier follows the snake_case rule, see ADR-0004.
+
+## Header guards
+Every header has both a guard and `#pragma once`, in this shape, and nothing else of the kind:
+
+```cpp
+#ifndef NOVASVG_SVG_H
+#define NOVASVG_SVG_H
+#pragma once
+...
+#endif // NOVASVG_SVG_H
+```
+
+The name follows the place of the file: public `include/nova/svg/<name>.h` is `NOVASVG_<NAME>_H`, public `include/nova/vg/<name>.h` is
+`NOVAVG_<NAME>_H`, `include/nova/config.h` is `NOVA_CONFIG_H`. The internal headers carry `INTERNAL`
+(`src/sources/svg/` is `NOVASVG_INTERNAL_<NAME>_H`, `src/sources/svg/foreign_object/` is `NOVASVG_INTERNAL_FOREIGN_OBJECT_<NAME>_H`,
+`src/sources/vg/` is `NOVAVG_INTERNAL_<NAME>_H`, `src/sources/utils/` is `NOVA_INTERNAL_UTILS_<NAME>_H`), because a public and an
+internal header may share a file name (`font.h`). Nothing checks this automatically: follow the neighbouring headers.

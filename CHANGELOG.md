@@ -2,7 +2,7 @@
 
 ### Changed
 
-- **One standard for header guards.** Every header under `include/nova` and `src/sources` (and two helper headers) has `#ifndef` / `#define` / `#pragma once` / `#endif // NAME`, with a name that follows its place in the tree (`NOVASVG_SVG_H`, `NOVAVG_FONT_H`, `NOVAVG_INTERNAL_FONT_H`, ...). `svg.h` had the generic `NOVA_H`, and a public and an internal `font.h` could not have had distinct guards under the old names. The test `nova_header_guards` keeps it that way. `src/sources/vg/internal.h` lost a second, older guard.
+- **One standard for header guards.** Every header under `include/nova` and `src/sources` (and two helper headers) has `#ifndef` / `#define` / `#pragma once` / `#endif // NAME`, with a name that follows its place in the tree (`NOVASVG_SVG_H`, `NOVAVG_FONT_H`, `NOVAVG_INTERNAL_FONT_H`, ...). `svg.h` had the generic `NOVA_H`, and a public and an internal `font.h` could not have had distinct guards under the old names. `src/sources/vg/internal.h` lost a second, older guard.
 
 - **libstb is a declared dependency, resolved by polybind.** `[tool.polybind.deps.libstb]` in `pyproject.toml` (`~=0.11.0`) replaces the `FetchContent` block, `NOVA_LIBSTB_GIT_REPOSITORY` and `NOVA_LIBSTB_GIT_TAG`. The wheel now requires the `libstb` wheel (the `stb` extra is gone) and is built against that same libstb, instead of master fetched at build time and then loaded from a different libstb at run time. A CMake configure needs Python with polybind; `-DPOLYBIND_DEPS_PROVIDER_LIBSTB=fetch` builds libstb from git (the tag is recorded in `polybind.lock`), `NOVA_SANITIZE` does that on its own. The CLI in the wheel finds libstb (its runpath pointed at a directory that does not exist in a wheel).
 

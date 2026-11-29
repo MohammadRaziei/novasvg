@@ -69,12 +69,6 @@ jobs:
           path: dist
           merge-multiple: true
 
-      - name: Download single-header artifact
-        uses: actions/download-artifact@v8
-        with:
-          name: cmake-single-header
-          path: artifacts
-
       - name: List dist directory
         run: tree --du -shaC .
 
@@ -88,7 +82,6 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           files: |
             dist/*
-            artifacts/*
 
       - name: Publishing to PyPi
         uses: pypa/gh-action-pypi-publish@release/v1

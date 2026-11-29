@@ -147,36 +147,3 @@ jobs:
         name: cmake-coverage-report
         path: build/coverage/
         retention-days: 5
-
-  build-single-header:
-    runs-on: ubuntu-latest
-
-    steps:
-    - name: Checkout repository
-      uses: actions/checkout@v6
-
-    - name: Setup cmake
-      uses: jwlawson/actions-setup-cmake@v2
-      with:
-        cmake-version: '3.28.x'
-
-
-    - name: Configure CMake with DIST_DIR
-      run: |
-        cmake -B build \
-          -DCMAKE_BUILD_TYPE=Release \
-          -DNOVA_BUILD_EXAMPLES=OFF \
-          -DNOVA_BUILD_PYTHON=OFF \
-          -DNOVA_BUILD_TESTS=OFF \
-          -DNOVA_BUILD_DOCS=OFF \
-          -DNOVA_DIST_DIR=build/dist
-
-    - name: Build single-header
-      run: cmake --build build --target novasvg_dist_header
-
-    - name: Upload single-header artifact
-      uses: actions/upload-artifact@v7
-      with:
-        name: cmake-single-header
-        path: build/dist/novasvg/*
-        retention-days: 5
