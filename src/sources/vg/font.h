@@ -11,6 +11,8 @@
 #include "render.h"  // path_move_to/line_to/cubic_to, used to extract glyph outlines
 #include <stb/font.hpp>
 
+#include <atomic>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -108,11 +110,16 @@ private:
 enum class fallback_family { sans, serif, mono };
 font_face embedded_fallback_font(bool bold = false, bool italic = false, fallback_family family = fallback_family::sans);
 
-// The faces a family name can be asked for: installed ones (known by their file, loaded on first use) and added ones.
+// The faces a family name can be asked for. They come from two places: faces that were added (add_*, load_file, load_dir:
+// the application's own, always there) and the fonts installed on the machine (load_system). The installed ones can be
+// switched off at any time (use_system_fonts), which leaves the added ones and the embedded fallback fonts, so that text is
+// laid out the same on every machine. A face is known by its file and loaded on first use.
 // Thread-safe. A request is answered by the face of that family that fits bold and italic best (see get_font_face_local).
 class font_face_cache {
 public:
-    font_face_cache() = default;
+    /// `system_dirs`: where the installed fonts are, instead of the system's own font directories.
+    explicit font_face_cache(std::vector<std::filesystem::path> system_dirs = {});
+
     font_face_cache(const font_face_cache&) = delete;
     font_face_cache& operator=(const font_face_cache&) = delete;
 
@@ -125,15 +132,26 @@ public:
     /// Loads face `ttcindex` of a font file and adds it; false (and a warning) when that is not a font.
     bool add_file(const std::string& family, bool bold, bool italic, const char* filename, int ttcindex = 0);
 
-    /// The installed faces libstb finds: one file, every font under a directory, the system's fonts. Each returns the
-    /// number of families added (0 when there is none), or -1 when this build has no font loading
-    /// (NOVA_DISABLE_FONT_FACE_CACHE_LOAD). A face is known by its file and loaded on first use; it is listed under its
-    /// typographic family (name id 16) and, when that differs, under the one a regular/bold program uses (id 1).
+    /// The faces libstb finds in one font file, or in every font under a directory: added like any other face. Each returns
+    /// the number of families added (0 when there is none), or -1 when this build has no font loading
+    /// (NOVA_DISABLE_FONT_FACE_CACHE_LOAD). A face is listed under its typographic family (name id 16) and, when that
+    /// differs, under the one a regular/bold program uses (id 1).
     int load_file(const char* filename);
     int load_dir(const char* dirname);
-    int load_system();
 
-    /// Forgets every face.
+    /// The fonts installed on the machine, found the same way: in the system's font directories, or in `system_dirs` when
+    /// the cache was given some (what the tests do). They are kept apart from the added faces: use_system_fonts(false)
+    /// hides them. Call it once; ensure_system_fonts() does that on demand.
+    int load_system();
+    /// Whether the faces of load_system() are used (they are, by default). Takes effect on the next lookup, whatever
+    /// the order of the calls, and can be undone.
+    void use_system_fonts(bool enabled);
+    bool uses_system_fonts() const;
+    /// load_system() when system fonts are used and have not been loaded since the last reset(): the first call does the
+    /// work, a later one is a flag check. The global cache calls it before it is handed out.
+    void ensure_system_fonts();
+
+    /// Forgets every face, the installed ones too (ensure_system_fonts() loads them again).
     void reset();
 
     // Local-only lookup: just this cache's literal-name scan (system fonts by their own internal name, plus anything
@@ -179,6 +197,7 @@ private:
     };
     struct entry {
         std::shared_ptr<slot> slot_;
+        bool installed = false; // found on the machine by load_system(): hidden by use_system_fonts(false)
         bool bold = false;
         bool italic = false;
         int weight = 400;       // OS/2 usWeightClass
@@ -189,12 +208,19 @@ private:
     };
     void add_entry(const std::string& family, entry e);
     int add_found(const std::string& path, int index, bool bold, bool italic, int weight, int width,
-                  const std::string& family_name, const std::string& legacy_family_name, int weight_min, int weight_max);
+                  const std::string& family_name, const std::string& legacy_family_name, int weight_min, int weight_max,
+                  bool installed);
 
     mutable std::mutex m_mutex;
     std::map<std::string, std::vector<entry>> m_families;   // the faces of a family, oldest first
+    const std::vector<std::filesystem::path> m_system_dirs;  // empty: the system's own
+    std::atomic<bool> m_use_system{true};
+    std::atomic<bool> m_system_loaded{false};
+    std::mutex m_system_mutex;                               // one thread loads the installed fonts, the others wait
 };
 
+// The cache text rendering uses. The installed fonts are loaded the first time it is handed out (unless they are
+// switched off, see set_system_fonts_enabled() in nova/vg/font.h).
 font_face_cache* global_font_face_cache();
 
 class sized_font {

@@ -1,8 +1,11 @@
 #include "doctest.h"
 
 #include <filesystem>
+#include <atomic>
 #include <set>
 #include <string>
+#include <thread>
+#include <vector>
 
 #include "vg/render.h"
 #include "vg/font.h"
@@ -175,4 +178,94 @@ TEST_CASE("Font face cache: any weight of a variable font, and the range of one 
     CHECK(added.get_font_face_local("Mine", false, false).get()->weight() == 400);
     CHECK(added.get_font_face_local("Mine", true, false).get()->weight() == 700);
     CHECK(added.get_font_face_local("Mine", 300, false).get()->weight() == 300);
+}
+
+TEST_CASE("Font face cache: the installed fonts can be switched off, the added ones stay")
+{
+    using namespace nova::vg;
+    // data/fonts stands for the fonts of the machine: the cache is told to look for the installed fonts there.
+    font_face_cache cache({std::filesystem::path(fonts_dir())});
+    REQUIRE(cache.load_system() == 4);
+    const std::string bold_file = fonts_dir() + "/DejaVuSans-Bold.ttf";
+    REQUIRE(cache.add_file("Mine", false, false, bold_file.c_str(), 0));
+
+    CHECK(cache.uses_system_fonts());
+    CHECK_FALSE(cache.get_font_face_local("DejaVu Sans", false, false).is_null());
+    CHECK_FALSE(cache.get_font_face_local("Mine", false, false).is_null());
+
+    cache.use_system_fonts(false);
+    CHECK_FALSE(cache.uses_system_fonts());
+    CHECK(cache.get_font_face_local("DejaVu Sans", false, false).is_null());      // installed: left out
+    CHECK(cache.get_font_face_local("DejaVu Sans", true, true).is_null());
+    CHECK_FALSE(cache.get_font_face_local("Mine", false, false).is_null());       // added: still there
+
+    cache.use_system_fonts(true);                                                  // nothing was forgotten
+    CHECK_FALSE(cache.get_font_face_local("DejaVu Sans", false, false).is_null());
+}
+
+TEST_CASE("Font face cache: a family with added and installed faces answers from the added ones when the installed are off")
+{
+    using namespace nova::vg;
+    font_face_cache cache({std::filesystem::path(fonts_dir())});
+    REQUIRE(cache.load_system() == 4);                                              // DejaVu Sans: regular, bold, oblique, bold oblique
+    const std::string extra = fonts_dir() + "/DejaVuSans-Oblique.ttf";
+    REQUIRE(cache.add_file("DejaVu Sans", false, true, extra.c_str(), 0));          // one added face of the same family
+
+    const stb::font* added = cache.get_font_face_local("DejaVu Sans", false, true).get();
+    cache.use_system_fonts(false);
+    // The regular face is installed only: the family now has the one added face, which answers every request.
+    CHECK(cache.get_font_face_local("DejaVu Sans", false, false).get() == added);
+    CHECK(cache.get_font_face_local("DejaVu Sans", true, true).get() == added);
+}
+
+TEST_CASE("Font face cache: the installed fonts are loaded on demand, once, and not while they are off")
+{
+    using namespace nova::vg;
+    font_face_cache cache({std::filesystem::path(fonts_dir())});
+
+    CHECK(cache.get_font_face_local("DejaVu Sans", false, false).is_null());        // a lookup never loads them itself
+
+    cache.use_system_fonts(false);
+    cache.ensure_system_fonts();                                                     // off: nothing is read
+    cache.use_system_fonts(true);
+    CHECK(cache.get_font_face_local("DejaVu Sans", false, false).is_null());
+
+    cache.ensure_system_fonts();                                                     // on: loaded
+    const stb::font* first = cache.get_font_face_local("DejaVu Sans", false, false).get();
+    REQUIRE(first);
+    cache.ensure_system_fonts();                                                     // once: a second load would add faces,
+    CHECK(cache.get_font_face_local("DejaVu Sans", false, false).get() == first);    // and the newest would answer instead
+
+    cache.reset();                                                                   // forgotten, and loaded again on demand
+    CHECK(cache.get_font_face_local("DejaVu Sans", false, false).is_null());
+    cache.ensure_system_fonts();
+    CHECK_FALSE(cache.get_font_face_local("DejaVu Sans", false, false).is_null());
+}
+
+TEST_CASE("Font face cache: reset leaves the setting alone")
+{
+    using namespace nova::vg;
+    font_face_cache cache;
+    cache.use_system_fonts(false);
+    cache.reset();
+    CHECK_FALSE(cache.uses_system_fonts());
+}
+
+TEST_CASE("Font face cache: threads that ask first at the same moment all find the installed fonts")
+{
+    using namespace nova::vg;
+    for(int round = 0; round < 20; ++round) {
+        font_face_cache cache({std::filesystem::path(fonts_dir())});
+        std::atomic<int> found{0};
+        std::vector<std::thread> threads;
+        for(int i = 0; i < 8; ++i)
+            threads.emplace_back([&] {
+                cache.ensure_system_fonts();          // one thread loads, the others wait for it
+                if(!cache.get_font_face_local("DejaVu Sans", false, false).is_null())
+                    ++found;
+            });
+        for(auto& t : threads)
+            t.join();
+        CHECK(found == 8);
+    }
 }

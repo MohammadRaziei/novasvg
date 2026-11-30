@@ -22,6 +22,23 @@ namespace nova::vg {
  */
 NOVA_API int add_font_file(const std::string& path);
 
+/**
+ * @brief Whether the fonts installed on the machine are used for text. They are by default.
+ *
+ * Fonts you added yourself (add_font_file(), `@font-face`) are always used, and so are the fonts built into the library,
+ * which draw text for a family nothing else provides. With the installed fonts switched off, a document is laid out and
+ * drawn the same on every machine, whatever it has installed.
+ *
+ * It may be called at any time, from any thread; it takes effect on the next lookup and can be undone. Switched off before
+ * the first text is drawn, the installed fonts are never even read.
+ *
+ * @param enabled false to leave the installed fonts out.
+ */
+NOVA_API void set_system_fonts_enabled(bool enabled);
+
+/// The setting of set_system_fonts_enabled().
+NOVA_API bool system_fonts_enabled();
+
 } // namespace nova::vg
 
 #endif // NOVAVG_FONT_H

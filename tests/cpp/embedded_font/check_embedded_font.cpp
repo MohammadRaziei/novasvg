@@ -1,9 +1,10 @@
-// No font registered and the fonts of the machine forgotten: the machine has no fonts at all as far as novasvg can tell,
+// The installed fonts switched off and no font registered: the machine has no fonts at all as far as novasvg can tell,
 // which is the situation the embedded fallback font exists for.
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "../doctest.h"
 
 #include <nova/svg/svg.h>
+#include <nova/vg/font.h>
 #include "woff_fixture.h"
 #include <vg/canvas.h>
 #include <vg/font.h>
@@ -12,13 +13,11 @@
 #include <string>
 
 namespace {
-// The library loads the fonts of the machine the first time the global cache is used. NOVA_DISABLE_LOAD_SYSTEM_FONTS
-// would stop that, but only for a library compiled with it: a definition on this executable does not reach the library.
-// So the cache is emptied before any test runs; what this machine has (Arial and Times New Roman on macOS and Windows,
-// DejaVu on Linux) must not decide what the embedded fonts are compared with.
-const struct forget_system_fonts {
-    forget_system_fonts() { nova::vg::global_font_face_cache()->reset(); }
-} forgotten;
+// Before main(), so before any text is looked up: what this machine has installed (Arial and Times New Roman on macOS
+// and Windows, DejaVu on Linux) must not decide what the embedded fonts are compared with, and is not even read.
+const struct without_system_fonts {
+    without_system_fonts() { nova::vg::set_system_fonts_enabled(false); }
+} switched_off;
 
 size_t inked_pixels(const std::string& svg)
 {
@@ -251,8 +250,9 @@ TEST_CASE("a WOFF cut off in the middle is dropped, and the text falls back")
     CHECK(cut == unknown);
 }
 
-TEST_CASE("the fonts of the machine are not in the cache")
+TEST_CASE("the installed fonts are switched off: only added and built-in fonts answer")
 {
+    CHECK_FALSE(nova::vg::system_fonts_enabled());
     auto* cache = nova::vg::global_font_face_cache();
     for(const char* family : {"Arial", "Times New Roman", "Courier New", "Helvetica", "DejaVu Sans", "DejaVu Serif", "Liberation Sans"})
         CHECK(cache->get_font_face_local(family, 400, false).is_null());

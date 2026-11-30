@@ -191,14 +191,29 @@ font_face font_face_cache::get_font_face_for_family_stack(const std::string& fam
     return font_face();
 }
 
-font_face_cache* global_font_face_cache()
+namespace {
+font_face_cache& the_font_face_cache()
 {
     static font_face_cache cache;
-#ifndef NOVA_DISABLE_LOAD_SYSTEM_FONTS
-    static const int loaded = cache.load_system();  // once, before the first lookup
-    (void)loaded;
-#endif
+    return cache;
+}
+}  // namespace
+
+font_face_cache* global_font_face_cache()
+{
+    font_face_cache& cache = the_font_face_cache();
+    cache.ensure_system_fonts();  // loads the installed fonts the first time (unless they are off), a flag check after
     return &cache;
+}
+
+void set_system_fonts_enabled(bool enabled)
+{
+    the_font_face_cache().use_system_fonts(enabled);
+}
+
+bool system_fonts_enabled()
+{
+    return the_font_face_cache().uses_system_fonts();
 }
 
 sized_font::sized_font(const font_face& face, float size_)

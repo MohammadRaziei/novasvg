@@ -123,10 +123,37 @@ bool font_face_cache::add_file(const std::string& family, bool bold, bool italic
     return add_font_face(family, bold, italic, face);
 }
 
+font_face_cache::font_face_cache(std::vector<std::filesystem::path> system_dirs)
+    : m_system_dirs(std::move(system_dirs))
+{
+}
+
 void font_face_cache::reset()
 {
     std::lock_guard<std::mutex> lock(m_mutex);
     m_families.clear();
+    m_system_loaded.store(false, std::memory_order_release);
+}
+
+void font_face_cache::use_system_fonts(bool enabled)
+{
+    m_use_system.store(enabled, std::memory_order_relaxed);
+}
+
+bool font_face_cache::uses_system_fonts() const
+{
+    return m_use_system.load(std::memory_order_relaxed);
+}
+
+void font_face_cache::ensure_system_fonts()
+{
+    if(!m_use_system.load(std::memory_order_relaxed) || m_system_loaded.load(std::memory_order_acquire))
+        return;
+    std::lock_guard<std::mutex> lock(m_system_mutex);   // the thread that comes second waits for the first to finish
+    if(m_system_loaded.load(std::memory_order_relaxed))
+        return;
+    load_system();
+    m_system_loaded.store(true, std::memory_order_release);
 }
 
 namespace {
@@ -170,13 +197,19 @@ font_face font_face_cache::get_font_face_local(const std::string& family, int we
     if(found == m_families.end())
         return font_face();
 
-    // The newest face wins a tie, so walk from the newest to the oldest and replace only on a better score.
+    // The newest face wins a tie, so walk from the newest to the oldest and replace only on a better score. The installed
+    // faces take no part when the system fonts are switched off.
+    const bool installed_used = m_use_system.load(std::memory_order_relaxed);
     const std::vector<entry>& faces = found->second;
-    const entry* selected = &faces.back();
-    for(std::size_t i = faces.size() - 1; i-- > 0;) {
-        if(entry_better(faces[i], *selected, weight, italic))
+    const entry* selected = nullptr;
+    for(std::size_t i = faces.size(); i-- > 0;) {
+        if(faces[i].installed && !installed_used)
+            continue;
+        if(!selected || entry_better(faces[i], *selected, weight, italic))
             selected = &faces[i];
     }
+    if(!selected)
+        return font_face();
 
     slot& s = *selected->slot_;
     if(!s.filename.empty() && s.face.is_null())
@@ -200,9 +233,11 @@ font_face font_face_cache::get_font_face_local(const std::string& family, int we
 // A face found by libstb goes in under its family (name id 16, "DejaVu Sans") and, when that differs, under the name a
 // program that knows only regular and bold uses (id 1, "DejaVu Sans Light"): font-family can say either.
 int font_face_cache::add_found(const std::string& path, int index, bool bold, bool italic, int weight, int width,
-                               const std::string& family_name, const std::string& legacy_family_name, int weight_min, int weight_max)
+                               const std::string& family_name, const std::string& legacy_family_name, int weight_min, int weight_max,
+                               bool installed)
 {
     entry e;
+    e.installed = installed;
     e.slot_ = std::make_shared<slot>();
     e.slot_->filename = path;
     e.slot_->ttcindex = index;
@@ -232,7 +267,7 @@ int font_face_cache::load_file(const char* filename)
         const std::filesystem::path path(filename);
         int num_faces = 0;
         for(const stb::font_face_info& info : stb::font::scan(path))
-            num_faces += add_found(path.string(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max);
+            num_faces += add_found(path.string(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, false);
         return num_faces;
     } catch(const std::exception&) {
         return 0; // not a font, or not readable
@@ -243,21 +278,21 @@ int font_face_cache::load_dir(const char* dirname)
 {
     int num_faces = 0;
     for(const stb::system_font_info& info : stb::font::system_fonts({std::filesystem::path(dirname)}))
-        num_faces += add_found(info.path.string(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max);
+        num_faces += add_found(info.path.string(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, false);
     return num_faces;
 }
 
 int font_face_cache::load_system()
 {
     int num_faces = 0;
-    for(const stb::system_font_info& info : stb::font::system_fonts())
-        num_faces += add_found(info.path.string(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max);
+    for(const stb::system_font_info& info : m_system_dirs.empty() ? stb::font::system_fonts() : stb::font::system_fonts(m_system_dirs))
+        num_faces += add_found(info.path.string(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, true);
     return num_faces;
 }
 
 #else
 
-int font_face_cache::add_found(const std::string&, int, bool, bool, int, int, const std::string&, const std::string&, int, int) { return 0; }
+int font_face_cache::add_found(const std::string&, int, bool, bool, int, int, const std::string&, const std::string&, int, int, bool) { return 0; }
 int font_face_cache::load_file(const char*) { return -1; }
 int font_face_cache::load_dir(const char*) { return -1; }
 int font_face_cache::load_system() { return -1; }
