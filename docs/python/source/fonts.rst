@@ -26,6 +26,20 @@ measured the way ``<text>`` is with :func:`novasvg.fonts.measure_text`:
    fonts.measure_text("Hello", "DejaVu Sans", 16.0, True)          # bold
    fonts.measure_text("Hello", "DejaVu Sans", 16.0, 700)           # a numeric weight
 
+Installed fonts
+---------------
+
+The fonts installed on the machine are used for text. Fonts you add yourself and the fonts built into the library are used
+either way, so switching the installed ones off makes a document come out the same on every machine, whatever it has
+installed. It can be changed at any time, and undone:
+
+.. code-block:: python
+
+   fonts.set_system_fonts_enabled(False)   # only added and built-in fonts from now on
+   fonts.system_fonts_enabled()            # False
+
+The command line has the same switch, ``novasvg --no-system-fonts input.svg``.
+
 Reference
 ---------
 
@@ -39,6 +53,8 @@ Reference
    :members:
 
 .. autofunction:: novasvg.fonts.add_font_file
+.. autofunction:: novasvg.fonts.set_system_fonts_enabled
+.. autofunction:: novasvg.fonts.system_fonts_enabled
 .. autofunction:: novasvg.fonts.measure_text
 .. autofunction:: novasvg.fonts.add_font_face_from_file
 .. autofunction:: novasvg.fonts.add_font_face_from_data

@@ -164,6 +164,14 @@ nova::vg::add_font_file("Inter-Regular.ttf");   // every face of the file, under
 
 Disable the embedded font with `-DNOVA_EMBED_DEFAULT_FONT=OFF` or by defining `NOVA_DISABLE_EMBEDDED_FONT`.
 
+The installed fonts are used by default. To make the output independent of the machine, leave them out: only the fonts you added and the embedded ones answer. It is a setting, not a build option, so it can be changed at any time and undone:
+
+```cpp
+nova::vg::set_system_fonts_enabled(false);   // before the first text is drawn, the installed fonts are never read
+```
+
+In Python it is `novasvg.fonts.set_system_fonts_enabled(False)`, and on the command line `novasvg --no-system-fonts input.svg`.
+
 ## API overview
 
 | Class | Main members |
@@ -172,7 +180,7 @@ Disable the embedded font with `-DNOVA_EMBED_DEFAULT_FONT=OFF` or by defining `N
 | `nova::svg::document` (PDF) | `render_to_pdf()` · `save_pdf()`: a one-page vector PDF (C++, Python and the CLI); masks and clip masks stay vector, text can be selected and searched, or embedded as real text in a font subset (`pdf_text`, `--pdf-text`), `title()` is the PDF's title |
 | `nova::svg::element` | `attribute()` / `set_attribute()` / `has_attribute()` · `render()` · `local_bounding_box()` / `global_bounding_box()` · `local_matrix()` / `global_matrix()` |
 | `nova::svg` (free functions) | `measure_text()` size a text without building a document · `is_valid_selector()` tell a wrong selector from one that matches nothing |
-| `nova::vg` | `add_font_file()` register a font file (`nova/vg/font.h`) |
+| `nova::vg` | `add_font_file()` register a font file · `set_system_fonts_enabled()` / `system_fonts_enabled()` use the installed fonts or not (`nova/vg/font.h`) |
 | `stb::image` (libstb) | `write_png()` / `write_jpg()` / `write_bmp()` / `write_tga()` · `data()` · `width()` / `height()` / `stride()` |
 | `nova::vg::pixmap` | the drawing layer's surface (ARGB32 premultiplied), for `nova::vg` users |
 | `stb::matrix` (libstb) | `translate()` · `scale()` · `rotate()` · `shear()` · `inverse()` · `then()` |

@@ -1,5 +1,13 @@
 ## [Unreleased]
 
+### Added
+
+- **`nova::vg::set_system_fonts_enabled()` / `system_fonts_enabled()`: the installed fonts are a setting.** With them off, only the fonts you added and the built-in ones answer, so text comes out the same on every machine. It can be changed at any time, from any thread, takes effect on the next lookup and can be undone; switched off before the first text is drawn, the installed fonts are never read. Python: `novasvg.fonts.set_system_fonts_enabled()` / `system_fonts_enabled()`. Command line: `--no-system-fonts`. The cache keeps the installed faces apart from the added ones (`font_face_cache::load_system()`, `use_system_fonts()`), so switching them off never hides a font the application added.
+
+### Removed
+
+- **The build macro `NOVA_DISABLE_LOAD_SYSTEM_FONTS`.** It was read where the global font cache is defined, which is in the compiled library: a definition on the executable that wanted it (a test) never reached it, so the installed fonts were loaded anyway (the embedded-font test failed on macOS, where Arial and Times New Roman are installed, and passed on Linux only because the installed DejaVu is the embedded font). The runtime setting replaces it.
+
 ### Changed
 
 - **No more "header-only" / "single-header" claims.** novasvg is a compiled library on top of libstb: the package description, the Python docstring, the documentation pages and footers, the Doxygen brief, the coverage dashboards, the install note and the CMake comments say so now. The install note no longer suggests copying `include/novasvg/` or downloading a `novasvg.h`.

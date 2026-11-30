@@ -162,6 +162,7 @@ import novasvg.fonts as fonts
 
 fonts.add_font_face_from_file("Inter", False, False, "Inter-Regular.ttf")   # family, bold, italic, path
 face = fonts.get_font_face("Inter", False, False)
+fonts.set_system_fonts_enabled(False)   # leave the installed fonts out: the same output on every machine
 ```
 
 ## Example: edit, then render
@@ -196,7 +197,7 @@ The native `novasvg` command-line tool (convert, info, query, batch) is document
 
 **`ImportError` from `numpy()` or `to_pil()`.** Install NumPy (`pip install numpy`) or Pillow (`pip install pillow`). Nothing else needs them.
 
-**Text looks wrong.** Install a metric-compatible font family such as `fonts-liberation`, or register your own with `fonts.add_font_face_from_file`. See the [Fonts section](README.md#fonts) of the main README.
+**Text looks wrong.** Install a metric-compatible font family such as `fonts-liberation`, or register your own with `fonts.add_font_face_from_file`. If it differs from one machine to another, `fonts.set_system_fonts_enabled(False)` (`--no-system-fonts` on the command line) leaves the installed fonts out. See the [Fonts section](README.md#fonts) of the main README.
 
 ## License
 
