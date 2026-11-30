@@ -1,5 +1,5 @@
-"""measure_text, is_valid_selector, add_font_file and render_to_pdf / save_pdf: what the C++ API and the CLI had
-and the Python module did not."""
+"""measure_text, is_valid_selector, add_font_file, the installed-fonts setting and render_to_pdf / save_pdf: what the C++ API
+and the CLI had and the Python module did not."""
 
 from pathlib import Path
 
@@ -13,6 +13,31 @@ SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="40">'
     '<rect width="80" height="40" fill="#fc0"/><circle cx="40" cy="20" r="12" fill="#06c"/></svg>'
 )
+
+
+class TestSystemFonts:
+    @pytest.fixture(autouse=True)
+    def restore(self):
+        before = fonts.system_fonts_enabled()
+        yield
+        fonts.set_system_fonts_enabled(before)
+
+    def test_on_by_default_and_can_be_switched_off_and_back(self):
+        assert fonts.system_fonts_enabled() is True
+        fonts.set_system_fonts_enabled(False)
+        assert fonts.system_fonts_enabled() is False
+        fonts.set_system_fonts_enabled(True)
+        assert fonts.system_fonts_enabled() is True
+
+    def test_without_them_a_generic_family_is_the_built_in_font(self):
+        # sans-serif is DejaVu Sans without the installed fonts: its "i" advances 569 of 2048 units, on any machine
+        fonts.set_system_fonts_enabled(False)
+        assert fonts.measure_text("iiiii", "sans-serif", 20.0).width == pytest.approx(5 * 569 * 20 / 2048, rel=1e-3)
+
+    def test_added_fonts_are_used_either_way(self):
+        fonts.set_system_fonts_enabled(False)
+        assert fonts.add_font_file(str(FONT_DIR / "DejaVuSans-Bold.ttf")) >= 1
+        assert fonts.measure_text("Hello", "DejaVu Sans", 16.0, True).width > 0
 
 
 class TestAddFontFile:

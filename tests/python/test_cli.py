@@ -101,3 +101,11 @@ def test_import_registers_the_libstb_dll_directory_only_where_there_is_one(has_a
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == str(libstb_imported)
 
+
+def test_no_system_fonts_is_a_global_option(cli, svg, tmp_path):
+    assert "--no-system-fonts" in run(cli, "--help")
+    out = tmp_path / "out.png"
+    run(cli, "--no-system-fonts", svg, "-o", out)           # the implicit convert
+    assert out.stat().st_size > 0
+    assert json.loads(run(cli, "--no-system-fonts", "info", svg, "--json"))["width"] == 40   # ahead of a subcommand
+

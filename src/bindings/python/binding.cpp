@@ -233,6 +233,12 @@ NB_MODULE(novasvg_py, m) {
         "Per-glyph (pen_x, ink_left, ink_right, ink_top, ink_bottom) in pixels (top/bottom relative to the baseline, y down) for every glyph that has an outline "
         "(spaces are skipped), shaped by libstb, like measure_text().");
 
+    m.def("set_system_fonts_enabled", &nova::vg::set_system_fonts_enabled, "enabled"_a,
+          "Whether the fonts installed on the machine are used for text (True by default). Fonts you added yourself and the "
+          "fonts built into the library are always used, so with this off a document is laid out and drawn the same on every "
+          "machine. It can be changed at any time and takes effect on the next lookup.");
+    m.def("system_fonts_enabled", &nova::vg::system_fonts_enabled, "The setting of set_system_fonts_enabled().");
+
     m.def("add_font_file", &nova::vg::add_font_file, "path"_a,
           "Register every face of a font file (.ttf, .otf, .ttc) with the font cache, under the family names the "
           "file declares. Returns how many faces were added; 0 when the file cannot be read.");

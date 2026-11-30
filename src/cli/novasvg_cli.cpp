@@ -11,6 +11,7 @@
  */
 
 #include <nova/svg/svg.h>
+#include <nova/vg/font.h>
 #include "CLI11.hpp"
 #include <stb/logging.hpp>
 #include <iostream>
@@ -19,6 +20,7 @@
 #include <string>
 #include <vector>
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <iomanip>
@@ -417,6 +419,8 @@ int main(int argc, char** argv) {
     app.add_option("--log-level", log_level, "Log level: debug, info, warning, error (default: warning)")
         ->check(CLI::IsMember({"debug", "info", "warning", "error", "critical"}, CLI::ignore_case));
     app.add_option("--log-file", log_file, "Also append log records to this file");
+    app.add_flag_function("--no-system-fonts", [](std::int64_t) { nova::vg::set_system_fonts_enabled(false); },
+                          "Leave out the fonts installed on this machine: only the built-in fonts answer, so the output is the same everywhere");
 
     // --------------------------------------------------------
     // Convert -- the default action. Its options live directly on the
