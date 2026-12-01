@@ -47,8 +47,10 @@ add_dependencies(novasvg_test novasvg_test_cpp)
 
 
 if(LCOV_EXECUTABLE AND GENHTML_EXECUTABLE)
-    # Enable coverage flags for the test executable
-    target_compile_options(test_novasvg_cpp PRIVATE -O0 -g --coverage)
+    # Enable coverage flags for the test executable.
+    # -fprofile-update=atomic: inline code from the headers (html_text.h...) is counted in this executable's own copy,
+    # and the thread tests run it from several threads; plain counters lose updates, gcov then derives negative counts.
+    target_compile_options(test_novasvg_cpp PRIVATE -O0 -g --coverage -fprofile-update=atomic)
     target_link_options(test_novasvg_cpp PRIVATE --coverage)
 
     add_custom_target(novasvg_coverage_cpp
@@ -60,6 +62,7 @@ if(LCOV_EXECUTABLE AND GENHTML_EXECUTABLE)
         COMMAND ${CMAKE_COMMAND} -E echo "-- Capturing coverage..."
         COMMAND ${LCOV_EXECUTABLE}
                 --capture
+                ${LCOV_CAPTURE_ARGS}
                 --base-directory ${PROJECT_SOURCE_DIR}
                 --directory ${CMAKE_CURRENT_BINARY_DIR}
                 --exclude "*/tests/*"

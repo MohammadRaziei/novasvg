@@ -23,14 +23,19 @@ find_package(Python3 COMPONENTS Interpreter REQUIRED)
 find_program(LCOV_EXECUTABLE lcov)
 find_program(GENHTML_EXECUTABLE genhtml)
 
-# genhtml 2.x rejects the merged C++ + Python tracefile with "unexpected category UNK for line ...", and only 2.x knows
-# the "category" error class (1.x refuses an unknown --ignore-errors argument), so pass it only there.
+# lcov/genhtml 2.x are stricter than 1.x, and only 2.x knows these --ignore-errors classes (1.x refuses an unknown
+# argument), so pass them only there:
+#  - genhtml rejects the merged C++ + Python tracefile with "unexpected category UNK for line ...";
+#  - lcov --capture stops on a "negative hit count" gcov derives from counters that lost updates (see the coverage
+#    flags of test_novasvg_cpp). -fprofile-update=atomic removes the cause, this keeps one odd count from failing CI.
 set(GENHTML_MERGED_ARGS "")
+set(LCOV_CAPTURE_ARGS "")
 if(GENHTML_EXECUTABLE)
     execute_process(COMMAND ${GENHTML_EXECUTABLE} --version
                     OUTPUT_VARIABLE _genhtml_version ERROR_VARIABLE _genhtml_version OUTPUT_STRIP_TRAILING_WHITESPACE)
     if(_genhtml_version MATCHES "version ([0-9]+)" AND CMAKE_MATCH_1 GREATER_EQUAL 2)
         set(GENHTML_MERGED_ARGS --ignore-errors category)
+        set(LCOV_CAPTURE_ARGS --ignore-errors negative)
     endif()
 endif()
 
