@@ -8,6 +8,7 @@
 #include <vector>
 
 #include <nova/svg/svg.h>
+#include <stb/parallel.hpp>
 
 // The guarantee (docs/adr/0017): documents that do not share an object may be loaded and rendered on different threads
 // at the same time (the process-wide font cache is the one thing they share, and it is locked); and one document may be
@@ -62,14 +63,12 @@ TEST_CASE("threads: separate documents load and render at the same time, each gi
     constexpr int thread_count = 8;
     constexpr int rounds = 4;
     std::vector<std::vector<output>> results(thread_count);
-    std::vector<std::thread> threads;
-    for(int t = 0; t < thread_count; ++t)
-        threads.emplace_back([&results, t] {
-            for(int r = 0; r < rounds; ++r)
-                results[size_t(t)].push_back(render_one());
-        });
-    for(auto& thread : threads)
-        thread.join();
+    // run_parallel(k, fn): fn(0)..fn(k - 1) at once, the calling thread being one of them; it joins them all, and an
+    // exception thrown in any of them is rethrown here instead of ending the process.
+    stb::utils::run_parallel(thread_count, [&](size_t t) {
+        for(int r = 0; r < rounds; ++r)
+            results[t].push_back(render_one());
+    });
 
     const output reference = render_one();
     REQUIRE(!reference.pdf.empty());
