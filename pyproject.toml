@@ -114,8 +114,10 @@ repair-wheel-command = "auditwheel repair --exclude libstb.so -w {dest_dir} {whe
 # slice) tags the wheel as macosx_10_9/10_13 while the compiled binary
 # actually needs 10.15, and delocate-wheel refuses to repair the mismatch.
 environment = { MACOSX_DEPLOYMENT_TARGET = "10.15" }
-# Same for libstb (delocate's --exclude is a substring match; not run on macOS yet).
-repair-wheel-command = "delocate-wheel --require-archs {delocate_archs} --exclude libstb -w {dest_dir} -v {wheel}"
+# libstb.dylib comes from the libstb wheel (the module's rpath points at it), so delocate must not copy it in. --exclude alone
+# is not enough: it only filters libraries delocate has located, and libstb is not beside the unpacked wheel, so the repair
+# fails with "@rpath/libstb.dylib not found". --ignore-missing-dependencies lets it carry on.
+repair-wheel-command = "delocate-wheel --require-archs {delocate_archs} --exclude libstb --ignore-missing-dependencies -w {dest_dir} -v {wheel}"
 
 
 [tool.pytest.ini_options]
