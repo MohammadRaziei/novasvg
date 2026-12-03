@@ -2,7 +2,7 @@
 requires = [
     "scikit-build-core>=1.0.0",
     "nanobind>=2.0.0",
-    "polybind>=0.7.1",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/polybind_runtime
+    "polybind>=0.7.2",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/polybind_runtime
 ]
 build-backend = "scikit_build_core.build"
 

@@ -80,7 +80,7 @@
 
 ### Fixed
 
-- **Windows wheels build and import.** `delvewheel repair` looked for `stb.dll` and failed with "Unable to find library: stb.dll", because the DLL is in the libstb wheel, not in this one: `[tool.cibuildwheel.windows]` excludes it, as Linux and macOS already did. Without a runpath `import novasvg` also needs libstb's DLL directory to be registered first, so `novasvg/__init__.py` imports `novasvg.polybind_runtime` (written into the wheel by `polybind_package()`, polybind 0.7.1), which imports libstb; it replaces the Windows-only `import libstb` that was there.
+- **Windows wheels build and import.** `delvewheel repair` looked for `stb.dll` and failed with "Unable to find library: stb.dll", because the DLL is in the libstb wheel, not in this one: `[tool.cibuildwheel.windows]` excludes it, as Linux and macOS already did. Without a runpath `import novasvg` also needs libstb's DLL directory to be registered first, so `novasvg/__init__.py` imports `novasvg.polybind_runtime` (written into the wheel by `polybind_package()`, polybind 0.7.2), which imports libstb; it replaces the Windows-only `import libstb` that was there.
 - **PDF: a gradient or a tiling pattern inside a group was drawn at three quarters of its size and mirrored in y.** In a group (`opacity`, `mix-blend-mode`, a mask) the PDF content works in pixels, but the pattern matrix still carried the page's px to pt scale and flip. Only the fade mask of ADR-0015 knew it. Gradients under group opacity now reach their far end (checked against the raster render with pdfium and poppler).
 - `Element` and `Document` shared their size-fitting and layer-blending code by copy; it is one helper now. No change in output.
 - **Fixes of 0.11.5 and 0.11.6, brought over from the header-only line.**
