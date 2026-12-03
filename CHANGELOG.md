@@ -106,6 +106,7 @@
 
 ### Internal
 
+- **Python coverage leaves out `novasvg/polybind_runtime`.** polybind writes that module into the install tree, so it has no file under `src/bindings/python`, and `genhtml` stopped `novasvg_coverage_total` with "source ... does not exist".
 - `nova::utils` (`src/sources/utils/text.h`): `is_space`, `trim`, `ltrim`, `rtrim`, `to_lower`, shared by the svg and
   vg layers instead of per-function lambdas.
 - Private C struct tags no longer share a name with a class (`font_face_impl`, `font_face_cache_impl`); a clash made

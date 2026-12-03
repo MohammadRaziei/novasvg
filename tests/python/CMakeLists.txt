@@ -56,7 +56,7 @@ if(TARGET novasvg_build_python)
             COMMAND ${CMAKE_COMMAND} -E echo "-- Capturing coverage..."
             COMMAND ${Python3_EXECUTABLE} -m coverage run 
                     --source=${NOVA_PYTHON_INSTALL_DIR} 
-                    --omit="*/tests/*" 
+                    --omit="*/tests/*,*/polybind_runtime/*" 
                     -m pytest ${CMAKE_CURRENT_SOURCE_DIR}
                     
             # Generate lcov file
