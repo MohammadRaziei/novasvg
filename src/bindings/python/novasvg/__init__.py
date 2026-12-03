@@ -15,15 +15,9 @@ for these through the top-level namespace:
     fonts.add_font_face_from_file("DejaVu Sans", False, False, "DejaVuSans.ttf")
 """
 
-import os as _os
-
-if hasattr(_os, "add_dll_directory"):
-    # Windows only: there is no rpath, and the DLLs of an extension module are not searched on PATH. libstb registers the
-    # directory of stb.dll when it is imported, which has to happen before the extension below needs the DLL.
-    try:
-        import libstb as _libstb  # noqa: F401
-    except ImportError:
-        pass  # the extension then fails with the loader's own message about the missing DLL
+# First: on Windows there is no rpath, and this imports libstb, which registers the directory of stb.dll (its wheel) before the
+# extension below needs the DLL. The module is written into the wheel by the build (polybind_package() in CMake).
+from . import polybind_runtime  # noqa: F401
 
 from .novasvg_py import Bitmap
 from .novasvg_py import Box

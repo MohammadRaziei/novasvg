@@ -2,6 +2,7 @@
 
 ### Added
 
+- **`novasvg/polybind_runtime/bundle.json`**, the report of the native dependencies the build resolved (libstb: version, provider, runtime requirement, nothing installed into the wheel); `polybind bundle --package novasvg` prints it.
 - **`nova::vg::set_system_fonts_enabled()` / `system_fonts_enabled()`: the installed fonts are a setting.** With them off, only the fonts you added and the built-in ones answer, so text comes out the same on every machine. It can be changed at any time, from any thread, takes effect on the next lookup and can be undone; switched off before the first text is drawn, the installed fonts are never read. Python: `novasvg.fonts.set_system_fonts_enabled()` / `system_fonts_enabled()`. Command line: `--no-system-fonts`. The cache keeps the installed faces apart from the added ones (`font_face_cache::load_system()`, `use_system_fonts()`), so switching them off never hides a font the application added.
 
 ### Removed
@@ -79,6 +80,7 @@
 
 ### Fixed
 
+- **Windows wheels build and import.** `delvewheel repair` looked for `stb.dll` and failed with "Unable to find library: stb.dll", because the DLL is in the libstb wheel, not in this one: `[tool.cibuildwheel.windows]` excludes it, as Linux and macOS already did. Without a runpath `import novasvg` also needs libstb's DLL directory to be registered first, so `novasvg/__init__.py` imports `novasvg.polybind_runtime` (written into the wheel by `polybind_package()`, polybind 0.7.1), which imports libstb; it replaces the Windows-only `import libstb` that was there.
 - **PDF: a gradient or a tiling pattern inside a group was drawn at three quarters of its size and mirrored in y.** In a group (`opacity`, `mix-blend-mode`, a mask) the PDF content works in pixels, but the pattern matrix still carried the page's px to pt scale and flip. Only the fade mask of ADR-0015 knew it. Gradients under group opacity now reach their far end (checked against the raster render with pdfium and poppler).
 - `Element` and `Document` shared their size-fitting and layer-blending code by copy; it is one helper now. No change in output.
 - **Fixes of 0.11.5 and 0.11.6, brought over from the header-only line.**

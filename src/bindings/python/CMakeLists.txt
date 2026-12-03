@@ -84,6 +84,11 @@ if(DEFINED SKBUILD)
         OPTIONAL
     )
 
+    # polybind_runtime/__init__.py and bundle.json (the package imports the first, `polybind bundle` reads the second). libstb is not
+    # bundled (the wheel depends on the libstb wheel): the module imports libstb, which registers its DLL directory on Windows,
+    # where a wheel has no rpath. No polybind_install_dep(libstb ...) on purpose: that would put a second stb.dll into this wheel.
+    polybind_package(novasvg)
+
     # 2. Install the Python source files (.py) into the package directory
     # We use DIRECTORY to copy the contents of the 'novasvg' folder
     install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/novasvg/

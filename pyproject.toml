@@ -2,7 +2,7 @@
 requires = [
     "scikit-build-core>=1.0.0",
     "nanobind>=2.0.0",
-    "polybind>=0.6.4",   # resolves the native dependencies below; installs the build-time ones into the build environment
+    "polybind>=0.7.1",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/polybind_runtime
 ]
 build-backend = "scikit_build_core.build"
 
@@ -107,6 +107,12 @@ environment = { SKBUILD_WHEEL_PY_API = "cp312" }
 # libstb.so comes from the libstb wheel (the module's runpath points at it): auditwheel must neither look for it nor copy it
 # in, or the repair fails with "required library libstb.so could not be located".
 repair-wheel-command = "auditwheel repair --exclude libstb.so -w {dest_dir} {wheel}"
+
+[tool.cibuildwheel.windows]
+# stb.dll comes from the libstb wheel, not from this one: delvewheel must neither look for it nor copy it in, or the repair fails
+# with "Unable to find library: stb.dll". `import novasvg` finds it because novasvg/polybind_runtime imports libstb first, which
+# registers the wheel's DLL directory (a Windows wheel has no rpath).
+repair-wheel-command = "delvewheel repair --exclude stb.dll -w {dest_dir} -v {wheel}"
 
 [tool.cibuildwheel.macos]
 # novasvg_cli.cpp uses std::filesystem, unavailable in libc++ below 10.15.
