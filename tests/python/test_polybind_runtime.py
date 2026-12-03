@@ -34,3 +34,12 @@ def test_report_lists_libstb_as_a_runtime_requirement_that_was_not_installed_int
 @pytest.mark.skipif(not hasattr(polybind_runtime, "_dll_handles"), reason="always there; guards a rename")
 def test_no_dll_directory_is_registered_off_windows():
     assert polybind_runtime._dll_handles == []
+
+
+def test_runtime_dll_dirs_say_where_the_shared_library_of_libstb_is():
+    report = json.loads((Path(polybind_runtime.__file__).parent / "bundle.json").read_text())
+    if report["dependencies"]["libstb"]["provider"] in ("pip", "uv"):
+        # taken from the libstb wheel: the module finds its library there, on Windows, without importing the package
+        assert polybind_runtime.RUNTIME_DLL_DIRS == {"libstb": "sdk/lib"}
+    else:
+        assert polybind_runtime.RUNTIME_DLL_DIRS == {}   # fetched: built into this tree, found through the runpath

@@ -27,7 +27,8 @@ def svg(tmp_path):
 
 
 def run(cli, *args):
-    return subprocess.run([cli, *map(str, args)], capture_output=True, text=True, check=True).stdout
+    # Windows has no rpath: the binary finds stb.dll only through PATH, which native_cli.run puts the libstb directory on.
+    return subprocess.run([cli, *map(str, args)], capture_output=True, text=True, check=True, env=native_cli._cli_environment()).stdout
 
 
 def test_info_json_is_valid(cli, svg):
@@ -91,15 +92,34 @@ def test_cli_environment_puts_libstb_on_path_on_windows_only():
     assert native_cli._cli_environment("linux") == os.environ
 
 
-@pytest.mark.parametrize("has_add_dll_directory, libstb_imported", [(True, True), (False, False)])
-def test_import_registers_the_libstb_dll_directory_only_where_there_is_one(has_add_dll_directory, libstb_imported):
-    pytest.importorskip("libstb")
+@pytest.mark.parametrize("has_add_dll_directory", [
+    True,
+    pytest.param(False, marks=pytest.mark.skipif(sys.platform == "win32", reason="Windows cannot find stb.dll without registering its directory")),
+])
+def test_import_registers_the_libstb_dll_directory_only_where_there_is_one(has_add_dll_directory):
+    """
+    novasvg needs the library of libstb, not its Python module: where os.add_dll_directory exists (Windows, which has no rpath)
+    `import novasvg` registers the directory of stb.dll, found on sys.path, and does not import libstb; elsewhere it does nothing.
+    """
+    lib = native_cli._libstb_lib_dir()
+    if lib is None:
+        pytest.skip("libstb is not installed")
     code = ("import os, sys\n"
-            + ("os.add_dll_directory = lambda path: None\n" if has_add_dll_directory else "assert not hasattr(os, 'add_dll_directory')\n")
+            "registered = []\n"
+            + ("real = getattr(os, 'add_dll_directory', None)\n"
+               "os.add_dll_directory = lambda path: (registered.append(path), real(path) if real else None)[1]\n"
+               if has_add_dll_directory else
+               "if hasattr(os, 'add_dll_directory'): del os.add_dll_directory\n")
             + "import novasvg\n"
-            + "print('libstb' in sys.modules)")
+            + "import json\n"
+            + "print(json.dumps([registered, 'libstb' in sys.modules]))")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
-    assert out.stdout.strip() == str(libstb_imported)
+    registered, libstb_imported = json.loads(out.stdout)
+    assert libstb_imported is False
+    if has_add_dll_directory:
+        assert [os.path.normcase(os.path.realpath(p)) for p in registered if os.path.realpath(p) == os.path.realpath(lib)] == [os.path.normcase(os.path.realpath(lib))]
+    else:
+        assert registered == []
 
 
 def test_no_system_fonts_is_a_global_option(cli, svg, tmp_path):
