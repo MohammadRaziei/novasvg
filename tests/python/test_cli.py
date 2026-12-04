@@ -64,7 +64,7 @@ def test_png_output_is_still_a_png(cli, svg, tmp_path):
 
 
 def test_query_rejects_a_selector_that_is_not_one(cli, svg):
-    result = subprocess.run([cli, "query", "[[", str(svg)], capture_output=True, text=True)
+    result = subprocess.run([cli, "query", "[[", str(svg)], capture_output=True, text=True, env=native_cli._cli_environment())
     assert result.returncode != 0
     assert "selector" in result.stderr.lower()
     # ... and one that is valid but matches nothing still succeeds.

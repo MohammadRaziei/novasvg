@@ -1,12 +1,13 @@
 """novasvg/polybind_runtime: the module polybind writes into the wheel (polybind_package() in CMake) and its report."""
 
 import json
+import os
 from pathlib import Path
 
 import pytest
 
 import novasvg
-from novasvg import polybind_runtime
+from novasvg import native_cli, polybind_runtime
 
 
 def test_the_package_imports_the_runtime_module_first():
@@ -31,9 +32,14 @@ def test_report_lists_libstb_as_a_runtime_requirement_that_was_not_installed_int
     assert libstb["installed"] == {}
 
 
-@pytest.mark.skipif(not hasattr(polybind_runtime, "_dll_handles"), reason="always there; guards a rename")
-def test_no_dll_directory_is_registered_off_windows():
-    assert polybind_runtime._dll_handles == []
+def test_dll_directories_are_registered_only_where_there_is_no_rpath():
+    expected = []
+    if hasattr(os, "add_dll_directory") and polybind_runtime.RUNTIME_DLL_DIRS:
+        # Windows, libstb taken from its wheel: its library directory, found on sys.path (libstb itself is not imported)
+        lib = native_cli._libstb_lib_dir()
+        assert lib is not None
+        expected = [os.path.normcase(os.path.realpath(lib))]
+    assert [os.path.normcase(os.path.realpath(h.path)) for h in polybind_runtime._dll_handles] == expected
 
 
 def test_runtime_dll_dirs_say_where_the_shared_library_of_libstb_is():
