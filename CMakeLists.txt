@@ -83,6 +83,11 @@ if(NOT _novasvg_polybind_rc EQUAL 0)
                         "pip install polybind (or pass -DPython_EXECUTABLE=<an interpreter that has it>)")
 endif()
 include("${_novasvg_polybind_dir}/PolybindDeps.cmake")
+# polybind reads the settings and runs its python providers with the interpreter checked above, not with the Python3_EXECUTABLE
+# that an embedding project (the benchmarks, the tests) found for itself: its default would be that one, which need not have polybind.
+if(NOT POLYBIND_DEPS_PYTHON)
+    set(POLYBIND_DEPS_PYTHON "${Python_EXECUTABLE}" CACHE FILEPATH "Python interpreter of the python providers" FORCE)
+endif()
 # ROOT: the settings are novasvg's own, also when it is embedded (FetchContent, add_subdirectory) in another project.
 polybind_deps_load(ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
 polybind_resolve_dep(libstb)
