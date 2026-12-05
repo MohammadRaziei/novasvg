@@ -29,7 +29,7 @@ FetchContent_Declare(
     GIT_TAG "${NOVA_BENCH_THORVG_GIT_TAG}"
     GIT_SHALLOW TRUE
 )
-FetchContent_Populate(thorvg_src)
+FetchContent_MakeAvailable(thorvg_src)
 
 set(THORVG_BUILD_DIR "${thorvg_src_BINARY_DIR}/mesonbuild")
 set(THORVG_LIB "${THORVG_BUILD_DIR}/src/libthorvg-1.a")

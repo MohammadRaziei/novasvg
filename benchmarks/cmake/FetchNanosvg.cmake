@@ -17,8 +17,11 @@ FetchContent_Declare(
     GIT_REPOSITORY "${NOVA_BENCH_NANOSVG_GIT_URL}"
     GIT_TAG "${NOVA_BENCH_NANOSVG_GIT_TAG}"
     GIT_SHALLOW TRUE
+    # nanosvg has a CMakeLists.txt (examples, install rules) that we do not want: the bench only compiles against the header,
+    # so SOURCE_SUBDIR names a directory that does not exist and FetchContent_MakeAvailable() just downloads.
+    SOURCE_SUBDIR nova_bench_download_only
 )
-FetchContent_Populate(nanosvg_src)
+FetchContent_MakeAvailable(nanosvg_src)
 # ${nanosvg_src_SOURCE_DIR}/src now holds nanosvg.h / nanosvgrast.h.
 
 # nanosvg has no version macro and no release tags: the commit is its only real version, so record that.

@@ -27,7 +27,7 @@ FetchContent_Declare(
     GIT_TAG "${NOVA_BENCH_RESVG_GIT_TAG}"
     GIT_SHALLOW TRUE
 )
-FetchContent_Populate(resvg_src)
+FetchContent_MakeAvailable(resvg_src)
 
 set(RESVG_CAPI_DIR "${resvg_src_SOURCE_DIR}/crates/c-api")
 set(RESVG_CARGO_TARGET_DIR "${resvg_src_BINARY_DIR}/cargo-target")
