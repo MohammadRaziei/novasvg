@@ -1,0 +1,19 @@
+---
+id: intro
+title: Introduction
+slug: /
+---
+
+novasvg renders SVG to PNG, JPEG, BMP, TGA and PDF. It is a C++17 library with a command line tool and Python bindings, its only dependency is libstb, which pip installs with it, and it brings its own fallback fonts.
+
+The code on every page follows the language you pick in the top bar. Your choice is remembered, and `?lang=cpp` or `?lang=python` in a link preselects it. Where the two APIs differ, the page says so in text, and its last section, "API at a glance", lists the calls of the language you picked.
+
+## Where to start
+
+1. [Install](install.mdx) the Python package or add the C++ library to a CMake project.
+2. The [quick start](quickstart.mdx) loads an SVG, renders it at a width of your choice and writes a PNG and a JPEG.
+3. Then pick a chapter as the pages appear in the sidebar.
+
+## What is not here
+
+The Doxygen (C++) and Sphinx (Python) references are gone, see [ADR-0020](https://github.com/mohammadraziei/novasvg/blob/master/docs/adr/0020-docs-site.md). The headers in `include/nova/` and `novasvg --help` are the reference for the corners that have no page yet.

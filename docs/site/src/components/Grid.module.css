@@ -1,0 +1,88 @@
+/* A table with a header row: hairlines only, a small-caps header, a quiet first column. */
+.wrap {
+  margin-bottom: var(--ifm-leading);
+  overflow-x: auto;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 6px;
+}
+
+.table {
+  display: table;
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  background: transparent;
+}
+
+.table th,
+.table td {
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+  background: transparent;
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  border-top: 0;
+  border-bottom: 1px solid var(--ifm-color-emphasis-300);
+  background: var(--ifm-color-emphasis-100);
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.table tbody tr:nth-child(even) {
+  background: transparent;
+}
+
+.table tbody tr:first-child > * {
+  border-top: 0;
+}
+
+.what {
+  width: 22%;
+  font-weight: 500;
+  color: var(--ifm-color-emphasis-800);
+}
+
+/* A name is never cut in the middle; a piece of code with spaces may break between its words. Only the last column (prose) may break
+   inside a long word, and it never gets narrower than a readable line. */
+.table {
+  font-size: 0.92rem;
+}
+
+.table code {
+  font-size: 0.86em;
+  border: 0;
+  background: var(--ifm-color-emphasis-100);
+  white-space: normal;
+}
+
+.word {
+  white-space: nowrap;
+}
+
+.table td:last-child {
+  min-width: 12rem;
+}
+
+.table td:last-child .word {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* A narrow screen scrolls the table sideways instead of squeezing the names. */
+.table {
+  min-width: 34rem;
+}
+
+@media (max-width: 600px) {
+  .table th,
+  .table td {
+    padding: 0.5rem 0.6rem;
+  }
+}

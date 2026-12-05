@@ -40,7 +40,6 @@ option(NOVA_BUILD_EXAMPLES "Build examples" ${PROJECT_IS_TOP_LEVEL})
 option(NOVA_EMBED_DEFAULT_FONT "Compile a Latin subset of DejaVu Sans in as the last-resort fallback font" ON)
 option(NOVA_BUILD_TESTS "Build tests" ${PROJECT_IS_TOP_LEVEL})
 option(NOVA_BUILD_PYTHON "Build Python" ${PROJECT_IS_TOP_LEVEL})
-option(NOVA_BUILD_DOCS "Build documentation" OFF)
 # Off unless a developer asks for it explicitly (-DNOVA_SANITIZE=ON), in every build type, so release
 # builds and wheels never carry it. It must be set before libstb is fetched below: the flags are
 # directory-scoped, and libstb (font and image parsers) is where untrusted input is decoded.
@@ -230,12 +229,6 @@ if(NOVA_BUILD_EXAMPLES)
         message(STATUS "Added example target: ${TARGET_NAME}")
         add_dependencies(novasvg_build_examples ${TARGET_NAME})
     endforeach()
-endif()
-
-
-# Documentation (Doxygen)
-if(NOVA_BUILD_DOCS)
-    add_subdirectory(${PROJECT_SOURCE_DIR}/docs)
 endif()
 
 

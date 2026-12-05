@@ -1,5 +1,3 @@
-\page about About NovaSVG
-
 # About NovaSVG
 
 NovaSVG is a C++17 SVG parsing and rasterization library with optional Python bindings.

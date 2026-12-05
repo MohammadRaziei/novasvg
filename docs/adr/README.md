@@ -23,6 +23,7 @@ decision; each records the context, the options that were weighed, what was chos
 | [0017](0017-errors-and-threads.md) | Errors are values, not exceptions; documents that share nothing, and one document rendered by many threads, are thread safe | Accepted |
 | [0018](0018-pdf-text-layer-and-title.md) | The text of a PDF is selectable (an invisible text layer) and `<title>` is its /Title | Accepted |
 | [0019](0019-pdf-embedded-fonts.md) | PDF text can be real text in an embedded font subset, chosen per call (`pdf_text`: outlines, embed, embed_ignore_license) | Accepted |
+| [0020](0020-docs-site.md) | The documentation site is `docs/site` (Docusaurus), one page per concept, examples as real files tested in both languages | Accepted, step 1 done |
 
 The step numbers are those of the refactor checklist, a working file that was kept at the repository root while the refactor ran and removed when it ended (it is in the git history).
 

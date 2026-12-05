@@ -185,7 +185,7 @@ In Python it is `novasvg.fonts.set_system_fonts_enabled(False)`, and on the comm
 | `nova::vg::pixmap` | the drawing layer's surface (ARGB32 premultiplied), for `nova::vg` users |
 | `stb::matrix` (libstb) | `translate()` · `scale()` · `rotate()` · `shear()` · `inverse()` · `then()` |
 
-Full reference: [mohammadraziei.github.io/novasvg](https://mohammadraziei.github.io/novasvg), or build it locally with `-DNOVA_BUILD_DOCS=ON`.
+Documentation: [mohammadraziei.github.io/novasvg](https://mohammadraziei.github.io/novasvg), built from `docs/site` (see its README to run it locally). The headers in `include/nova/` are the C++ reference.
 
 ## Command-line reference
 
@@ -213,7 +213,6 @@ Full reference: [mohammadraziei.github.io/novasvg](https://mohammadraziei.github
 | `NOVA_BUILD_EXAMPLES` | Build the C++ examples | `ON` when top-level |
 | `NOVA_BUILD_TESTS` | Build the unit tests | `ON` when top-level |
 | `NOVA_BUILD_PYTHON` | Build the Python bindings | `ON` when top-level |
-| `NOVA_BUILD_DOCS` | Build the docs with Doxygen | `OFF` |
 | `NOVA_INSTALL` | Install the CMake package (`novasvg::novasvg`, `novasvg::noflag`) | `ON` when top-level |
 | `NOVA_EMBED_DEFAULT_FONT` | Compile in the fallback fonts (DejaVu Sans, Sans Mono and Serif subsets) | `ON` |
 | `NOVA_FOREIGN_OBJECT_SIMPLE` | Build the built-in simple HTML renderer for `<foreignObject>` | `ON` |
@@ -225,11 +224,12 @@ Full reference: [mohammadraziei.github.io/novasvg](https://mohammadraziei.github
 include/nova/       the public headers (nova/vg, nova/svg)
 src/sources/        the engine (svg, vg, utils)
 src/cli, src/bindings/  command-line tool and Python bindings
-examples/cpp/       small runnable samples
+examples/<topic>/   one folder per documentation topic, in Python and C++
+examples/cpp/       two older C++ samples (to be replaced by topics)
 tests/              C++ (doctest) and Python (pytest) tests
 benchmarks/         comparison against resvg, lunasvg, thorvg, nanosvg, cairosvg and Chromium
 data/               sample SVGs, Mermaid corpus, bundled fonts
-docs/               documentation site sources
+docs/site/          documentation site (Docusaurus); docs/adr/ holds the decisions
 ```
 
 ## Contributing

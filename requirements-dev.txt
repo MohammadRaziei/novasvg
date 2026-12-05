@@ -16,9 +16,5 @@ pillow
 libstb~=0.11.0
 numpy
 
-# documentation dependencies (doxygen/graphviz themselves are installed via
-# apt in cmake.yml, not here)
-sphinx
-markdown-it-py
-doxygen-awesome-css
+# documentation: the examples of docs/site run in the test job; pypdfium2 renders the PDFs they write
 pypdfium2

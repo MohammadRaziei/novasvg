@@ -36,7 +36,6 @@ jobs:
           NOVA_BUILD_EXAMPLES=ON
           NOVA_BUILD_PYTHON=ON
           NOVA_BUILD_TESTS=ON
-          NOVA_BUILD_DOCS=OFF
 
     - name: Build
       run: cmake --build build -j4 --config Release
@@ -48,49 +47,71 @@ jobs:
 
   build-docs:
     needs: build-and-test
-    # if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs/site
 
     steps:
     - name: Checkout repository
       uses: actions/checkout@v6
 
-    - name: Setup cmake
-      uses: jwlawson/actions-setup-cmake@v2
-      with:
-        cmake-version: '3.28.x'
-
-    - name: Install apt dependencies
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y doxygen graphviz
-
     - name: Set up Python
       uses: actions/setup-python@v6
       with:
-        python-version: "3.11"
+        python-version: "3.12"
         cache: "pip"
 
-    - name: Install python deps
-      run: pip install -r requirements-dev.txt
+    - name: Set up Node
+      uses: actions/setup-node@v6
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: docs/site/package-lock.json
 
-    - name: Configure CMake
+    # Fails fast, before anything is built: every topic has its example in both languages (or says `Python only:`), a README with
+    # an `Inputs:` line, and a page of its name.
+    - name: Examples inventory
+      run: python3 scripts/prepare.py check
+
+    - name: Build and install novasvg
+      working-directory: .
+      run: pip install ".[numpy,pillow]" pytest polybind
+
+    - name: Examples build, run and write what their pages show
+      working-directory: .
+      run: python -m pytest tests/python/test_examples.py -q
+
+    # The pages show what the examples do today, so the pictures and the printed text are made here, from the novasvg that was just
+    # built, and are never committed (static/img/examples/ and src/generated/ are ignored). `figures` fails when an example fails.
+    - name: Pictures and printed output of the examples
       run: |
-        cmake -B build \
-          -DCMAKE_BUILD_TYPE=Release \
-          -DNOVA_BUILD_EXAMPLES=OFF \
-          -DNOVA_BUILD_PYTHON=ON \
-          -DNOVA_BUILD_TESTS=OFF \
-          -DNOVA_BUILD_DOCS=ON
+        python3 scripts/prepare.py snippets
+        python3 scripts/prepare.py figures
 
-    - name: Build documentation
-      run: cmake --build build --target novasvg_docs
+    # Docusaurus does not discover the address it is served from, so it is derived from the repository here instead of being written
+    # down: https://<owner>.github.io + /<repo>/.
+    - name: Work out the Pages address
+      working-directory: .
+      run: |
+        echo "DOCS_URL=https://${GITHUB_REPOSITORY_OWNER,,}.github.io" >> "$GITHUB_ENV"
+        echo "DOCS_BASE_URL=/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_ENV"
+
+    - name: Install
+      run: npm ci
+
+    - name: Type check
+      run: npm run typecheck
+
+    # Not `npm run build`: its prebuild hook would run prepare.py all again, and the data was made above.
+    - name: Build
+      run: npx docusaurus build
 
     - name: Upload documentation artifacts
       uses: actions/upload-artifact@v7
       with:
         name: cmake-documentation
-        path: build/docs/out
+        path: docs/site/build
         retention-days: 5
 
   build-coverage:
@@ -126,8 +147,7 @@ jobs:
         cmake -B build \
           -DNOVA_BUILD_EXAMPLES=OFF \
           -DNOVA_BUILD_PYTHON=ON \
-          -DNOVA_BUILD_TESTS=ON \
-          -DNOVA_BUILD_DOCS=OFF
+          -DNOVA_BUILD_TESTS=ON
 
     - name: Generate coverage report
       run: cmake --build build --target novasvg_coverage

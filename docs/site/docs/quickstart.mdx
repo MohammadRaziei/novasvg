@@ -1,0 +1,30 @@
+---
+id: quickstart
+title: Quick start
+---
+
+import Lang from '@site/src/components/Lang';
+import Compare from '@site/src/components/Compare';
+import Differ from '@site/src/components/Differ';
+
+Load an SVG, render it, write it. The height follows the aspect ratio of the document when only the width is given, and the background is transparent unless you pass a colour.
+
+<Lang name="quickstart" />
+
+<Compare size={256} items={[{ src: 'img/examples/quickstart/nova.png', label: 'out/nova.png' }]} />
+
+The document is parsed once. `render_to_bitmap` in Python and `render_to_image` in C++ draw it as many times as you like, at any size, so keep the document when you need several renderings. JPEG has no alpha channel: render onto an opaque background first, as the example does, or the transparent areas come out black.
+
+## Where next
+
+The sidebar lists the chapters as they are added: rendering options, editing the document, fonts, interop with NumPy and Pillow, and the command line tool.
+
+## API at a glance
+
+<Differ rows={[
+  ['Load a file', '`novasvg.Document.load_from_file(path)`', '`nova::svg::document::load_file(path)`'],
+  ['Size of the document', '`doc.width`, `doc.height`', '`doc->width()`, `doc->height()`'],
+  ['Render', '`doc.render_to_bitmap(w, h, background)`', '`doc->render_to_image(w, h, background)`'],
+  ['Write a PNG', '`bitmap.write_to_png(path)`', '`image.write_png(path)`'],
+  ['Write a JPEG', '`bitmap.write_to_jpg(path, quality=90)`', '`image.write_jpg(path, 90)`'],
+]} />
