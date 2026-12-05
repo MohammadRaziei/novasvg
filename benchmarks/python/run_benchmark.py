@@ -61,6 +61,24 @@ def fresh_dir(out_dir, key):
     return d
 
 
+def earlier_ground_truth_fits(d, resolved, args):
+    """True when d holds a ground truth of an earlier run for exactly this corpus and render size (so it can be reused)."""
+    try:
+        earlier = json.loads((d / "result.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if "unavailable" in earlier or (earlier.get("width"), earlier.get("height")) != (args.width, args.height):
+        return False
+    samples = {sample.get("name"): sample for sample in earlier.get("samples", [])}
+    for name, _path, _desc, w, h in resolved:
+        sample = samples.get(name)
+        if sample is None or (sample.get("render_w"), sample.get("render_h")) != (w, h):
+            return False
+        if sample.get("ok") and not (d / f"{name}.png").is_file():
+            return False
+    return True
+
+
 def write_unavailable(out_dir, key, reason):
     """The engine could not run: leave a folder that says why (gather reports it as unavailable)."""
     d = fresh_dir(out_dir, key)
@@ -144,13 +162,24 @@ def main():
         write_result(d, key, eng.label, safe_version(eng), args, resolved, results)
 
     # --- ground truth: Chromium via Playwright, one browser, whole corpus. Best-effort, never blocks the run ---
+    # Rendered into a staging directory and swapped in only when it worked: a run without Chromium must not delete the
+    # ground truth that an earlier run (usually the committed one) left behind.
+    final = out_dir / "renders" / GROUND_TRUTH
+    staging = out_dir / "renders" / f".{GROUND_TRUTH}.new"
     try:
-        d = fresh_dir(out_dir, GROUND_TRUTH)
-        jobs = [(name, str(path), str(d / f"{name}.png"), w, h) for name, path, desc, w, h in resolved]
+        shutil.rmtree(staging, ignore_errors=True)
+        staging.mkdir(parents=True)
+        jobs = [(name, str(path), str(staging / f"{name}.png"), w, h) for name, path, desc, w, h in resolved]
         version, results = render_ground_truth(jobs)
-        write_result(d, GROUND_TRUTH, "Chromium (ground truth)", version, args, resolved, results)
+        write_result(staging, GROUND_TRUTH, "Chromium (ground truth)", version, args, resolved, results)
+        shutil.rmtree(final, ignore_errors=True)
+        staging.rename(final)
     except Exception as exc:  # noqa: BLE001
-        write_unavailable(out_dir, GROUND_TRUTH, f"Chromium/Playwright unavailable: {exc}")
+        shutil.rmtree(staging, ignore_errors=True)
+        if earlier_ground_truth_fits(final, resolved, args):
+            print(f"  {GROUND_TRUTH}: Chromium/Playwright unavailable ({str(exc)[:80]}); kept the ground truth of the earlier run")
+        else:
+            write_unavailable(out_dir, GROUND_TRUTH, f"Chromium/Playwright unavailable: {exc}")
 
     print(f"\nWrote per-engine results under {out_dir / 'renders'}")
 
