@@ -99,6 +99,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    # The artifact name carries the attempt: a re-run of this job uploads another artifact to the same workflow run, and deploy-pages refuses a
+    # run that has two artifacts named `github-pages`. deploy-pages takes the name from this output, which a "re-run failed jobs" of the
+    # deployment alone keeps from the attempt that built the artifact.
+    outputs:
+      artifact: github-pages-${{ github.run_attempt }}
 
     steps:
     - name: Download documentation artifact
@@ -122,7 +127,7 @@ jobs:
     - name: Upload Pages artifact
       uses: actions/upload-pages-artifact@v3
       with:
-        name: github-pages
+        name: github-pages-${{ github.run_attempt }}
         path: ./pages
 
   deploy-pages:
@@ -140,4 +145,4 @@ jobs:
       id: deployment
       uses: actions/deploy-pages@v4
       with:
-        artifact_name: github-pages
+        artifact_name: ${{ needs.build-pages.outputs.artifact }}
