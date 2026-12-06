@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Gathers the per-engine results into one render_benchmark.json.
+"""Gathers the per-engine results into one benchmark.json.
 
 Each engine has its own folder, <out_dir>/renders/<engine>/, written by ../python/run_benchmark.py:
 the PNGs it rendered and a result.json about that engine alone. This script only merges them:
 
-    <out_dir>/renders/<engine>/result.json  (x N)   ->   <out_dir>/render_benchmark.json
+    <out_dir>/renders/<engine>/result.json  (x N)   ->   <out_dir>/benchmark.json
 
 plus the one thing that can't be known by any single engine: each render's RMSE against the
 Chromium (ground_truth) render of the same sample, computed from the PNGs on disk, and the
-per-engine summary the report's "At a glance" is drawn from. It never runs a renderer.
+per-engine summary the docs site draws its benchmark cards from (docs/site, ADR-0020). It never runs a renderer.
 
-It also merges the hand-kept ../ratings.json (the Human defect grade, HDG: 0 accurate, 1 defective,
-2 broken) into every cell as `hdg` / `hdg_note`, and counts the grades per engine in the summary.
-RMSE is a poor judge of what a person sees (a missing label barely moves it), so the grade is the
-headline accuracy measure; a render with no entry in ratings.json is left unrated (`hdg` is null).
+It also merges the kept ../ratings.json (the Visual defect grade, VDG: 0 accurate, 1 defective,
+2 broken) into every cell as `vdg` / `vdg_note`, and counts the grades per engine in the summary.
+RMSE is a poor judge of what the eye sees (a missing label barely moves it), so the grade is the
+headline accuracy measure; a render with no entry in ratings.json is left unrated (no `vdg`).
 
 Usage: gather.py <out_dir> [ratings.json]
 """
@@ -25,7 +25,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "python"))
-import charts  # noqa: E402
 from compare import compute_rmse  # noqa: E402
 
 
@@ -45,18 +44,21 @@ def load_engine_results(renders_dir):
     return found
 
 
-HDG_GRADES = (0, 1, 2)
+REFERENCE = "ground_truth"
+# Display order everywhere; an engine not listed here is appended after these.
+ENGINE_ORDER = [REFERENCE, "novasvg", "resvg", "lunasvg", "cairosvg", "thorvg", "nanosvg"]
+GRADES = (0, 1, 2)
 DEFAULT_RATINGS = HERE.parent / "ratings.json"
 
 
 def load_ratings(path):
-    """(metric description, {sample: {engine: {"hdg": grade, "note": text}}}) from ratings.json, or (None, {})
-    when there is no such file (the report then simply has no grades)."""
+    """(metric description, {sample: {engine: {"vdg": grade, "note": text}}}) from ratings.json, or (None, {})
+    when there is no such file (the page then simply has no grades)."""
     path = Path(path)
     if not path.is_file():
         return None, {}
     doc = json.loads(path.read_text(encoding="utf-8"))
-    metric = {k: doc[k] for k in ("metric", "name", "abbr", "scale", "reference", "rated_by") if k in doc}
+    metric = {k: doc[k] for k in ("metric", "name", "abbr", "scale", "reference", "method") if k in doc}
     return metric, doc.get("ratings", {})
 
 
@@ -66,28 +68,28 @@ def apply_ratings(matrix, ratings, engines):
     for sample, row in ratings.items():
         for engine, entry in row.items():
             cell = matrix.get(sample, {}).get(engine)
-            grade = entry.get("hdg") if isinstance(entry, dict) else None
+            grade = entry.get("vdg") if isinstance(entry, dict) else None
             if cell is None:
                 print(f"gather: ratings.json rates {sample}/{engine}, which is not in this run; ignored", file=sys.stderr)
-            elif grade not in HDG_GRADES:
-                print(f"gather: ratings.json: {sample}/{engine}: hdg must be 0, 1 or 2, got {grade!r}; ignored", file=sys.stderr)
+            elif grade not in GRADES:
+                print(f"gather: ratings.json: {sample}/{engine}: vdg must be 0, 1 or 2, got {grade!r}; ignored", file=sys.stderr)
             else:
-                cell["hdg"] = grade
+                cell["vdg"] = grade
                 if entry.get("note"):
-                    cell["hdg_note"] = entry["note"]
+                    cell["vdg_note"] = entry["note"]
 
 
-def hdg_counts(matrix, engine):
+def vdg_counts(matrix, engine):
     """{"0": n, "1": n, "2": n, "rated": n, "total": n} for one engine; unrated renders are only in `total`."""
     cells = [row[engine] for row in matrix.values() if engine in row]
-    counts = {str(g): sum(1 for c in cells if c.get("hdg") == g) for g in HDG_GRADES}
-    counts["rated"] = sum(counts[str(g)] for g in HDG_GRADES)
+    counts = {str(g): sum(1 for c in cells if c.get("vdg") == g) for g in GRADES}
+    counts["rated"] = sum(counts[str(g)] for g in GRADES)
     counts["total"] = len(cells)
     return counts
 
 
 def _order(keys):
-    known = [k for k in charts.ENGINE_ORDER if k in keys]
+    known = [k for k in ENGINE_ORDER if k in keys]
     return known + sorted(k for k in keys if k not in known)
 
 
@@ -116,7 +118,7 @@ def gather(out_dir, ratings_path=None):
             }
 
     # RMSE against the ground-truth render of the same sample
-    ref = charts.REFERENCE
+    ref = REFERENCE
     for name, row in matrix.items():
         gt = row.get(ref)
         if not (gt and gt["png"]):
@@ -145,15 +147,15 @@ def gather(out_dir, ratings_path=None):
             "total_ms": sum(t) * 1000 if t else None,
             "rmse": sum(r) / len(r) if r else None,
         }
-        if metric and k != charts.REFERENCE:
-            summary[k]["hdg"] = hdg_counts(matrix, k)
+        if metric and k != REFERENCE:
+            summary[k]["vdg"] = vdg_counts(matrix, k)
 
     # one run configuration for the page; engines run separately may differ, so say so
     for field in ("runs", "width", "height"):
         values = {found[k][field] for k in engines}
         if len(values) > 1:
             print(f"gather: engines were run with different {field} {sorted(values)}; "
-                  f"the report will show the first", file=sys.stderr)
+                  f"the page will show the first", file=sys.stderr)
     first = found[engines[0]]
     data = {
         "schema": 1,
@@ -161,12 +163,12 @@ def gather(out_dir, ratings_path=None):
                      or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "width": first["width"], "height": first["height"], "runs": first["runs"],
         "engine_load_errors": errors,
-        "metrics": {metric.get("metric", "hdg"): metric} if metric else {},
+        "metrics": {metric.get("metric", "vdg"): metric} if metric else {},
         "summary": summary,
         "files": files,
         "matrix": matrix,
     }
-    path = out_dir / "render_benchmark.json"
+    path = out_dir / "benchmark.json"
     path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     return path
 

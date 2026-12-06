@@ -5,7 +5,7 @@
     python3 scripts/prepare.py check      fail when a topic's main example misses a language, has no README.md or has no page of its name
     python3 scripts/prepare.py figures    run every Python example and keep its pictures (static/img/examples/<topic>/) and its printed output
                                           (src/generated/outputs.json) for the pages; needs novasvg installed
-    python3 scripts/prepare.py bench      copy the benchmark report of benchmarks/outputs/ to static/benchmarks/ (published at /benchmarks/)
+    python3 scripts/prepare.py bench      copy benchmarks/outputs/benchmark.json to src/generated/ and the renders of the benchmark run to static/benchmarks/renders/
     python3 scripts/prepare.py all        snippets + check + bench + figures (figures only when novasvg can be imported, else a warning)
 """
 
@@ -128,16 +128,25 @@ def cmd_snippets():
 
 
 def cmd_bench():
-    """The benchmark report (benchmarks/outputs/index.html with its renders) is made by benchmarks/report and is published as it is,
-    next to the docs, at /benchmarks/ (the old site did the same). No report is fine: the link then leads nowhere."""
+    """The benchmark cards of the docs draw from benchmarks/outputs/benchmark.json (kept in git, made by benchmarks/report/gather.py) and show the
+    renders that the benchmark run leaves in benchmarks/outputs/renders/ (CI only, never committed). Neither is required: without the JSON the pages say
+    the benchmark has not been run, and a card without its picture says so."""
     out = REPO / "benchmarks" / "outputs"
-    dst = ROOT / "static" / "benchmarks"
-    shutil.rmtree(dst, ignore_errors=True)
-    if not (out / "index.html").is_file():
-        print(f"warning: {out / 'index.html'} not found; /benchmarks/ will not exist", file=sys.stderr)
-        return
-    shutil.copytree(out, dst)
-    print(f"benchmarks: copied {sum(1 for f in dst.rglob('*') if f.is_file())} file(s)")
+    generated = ROOT / "src" / "generated"
+    generated.mkdir(parents=True, exist_ok=True)
+    digest = out / "benchmark.json"
+    if digest.is_file():
+        shutil.copy(digest, generated / "benchmark.json")
+    else:
+        (generated / "benchmark.json").write_text("{}\n", encoding="utf-8")
+        print(f"warning: {digest} not found; the benchmark pages will say the benchmark has not been run", file=sys.stderr)
+    dst = ROOT / "static" / "benchmarks" / "renders"
+    shutil.rmtree(ROOT / "static" / "benchmarks", ignore_errors=True)
+    pictures = sorted((out / "renders").glob("*/*.png"))
+    for png in pictures:
+        (dst / png.parent.name).mkdir(parents=True, exist_ok=True)
+        shutil.copy(png, dst / png.parent.name / png.name)
+    print(f"benchmark: {'benchmark.json' if digest.is_file() else 'no digest'}, {len(pictures)} render(s)")
 
 
 def cmd_check():

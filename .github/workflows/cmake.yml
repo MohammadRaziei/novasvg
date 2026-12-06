@@ -45,8 +45,50 @@ jobs:
       run: ctest --test-dir build --output-on-failure --extra-verbose
 
 
+  # Runs the whole 6-engine benchmark (benchmarks/, ADR-0020) so that the docs show pictures made by this very commit: it leaves
+  # benchmarks/outputs/benchmark.json (times, RMSE and the grades of benchmarks/ratings.json) and renders/<engine>/<sample>.png, which
+  # the build-docs job takes. The PNGs are never committed. Needs a C++17 compiler, meson + ninja (thorvg), cargo (resvg) and Chromium (reference).
+  benchmark:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v6
+
+    - name: Set up Python
+      uses: actions/setup-python@v6
+      with:
+        python-version: "3.12"
+        cache: "pip"
+
+    - name: Tools the engines are built with
+      run: pip install polybind meson ninja cmake
+
+    - name: Configure
+      # novasvg is built from this checkout, not from the tag that the benchmark fetches by default
+      run: cmake -S benchmarks -B build-bench -G Ninja -DCMAKE_BUILD_TYPE=Release -DFETCHCONTENT_SOURCE_DIR_NOVASVG_SRC=${{ github.workspace }}
+
+    # the venv of cairosvg and playwright, then the Chromium that playwright drives for the ground truth
+    - name: Benchmark dependencies
+      run: |
+        cmake --build build-bench --target novasvg_bench_deps
+        build-bench/python/venv/bin/python -m playwright install --with-deps chromium
+
+    - name: Build the engines, render, gather
+      run: cmake --build build-bench --target novasvg_benchmark
+
+    - name: Upload benchmark outputs
+      uses: actions/upload-artifact@v7
+      with:
+        name: benchmark-outputs
+        path: |
+          benchmarks/outputs/benchmark.json
+          benchmarks/outputs/renders/**/*.png
+        retention-days: 5
+
+
   build-docs:
-    needs: build-and-test
+    needs: [build-and-test, benchmark]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -69,6 +111,13 @@ jobs:
         cache: npm
         cache-dependency-path: docs/site/package-lock.json
 
+    # The benchmark of this commit: benchmark.json (times, RMSE, grades) and the renders of every engine, for the Benchmarks pages.
+    - name: Benchmark outputs
+      uses: actions/download-artifact@v8
+      with:
+        name: benchmark-outputs
+        path: benchmarks/outputs
+
     # Fails fast, before anything is built: every topic has its example in both languages (or says `Python only:`), a README with
     # an `Inputs:` line, and a page of its name.
     - name: Examples inventory
@@ -87,6 +136,7 @@ jobs:
     - name: Pictures and printed output of the examples
       run: |
         python3 scripts/prepare.py snippets
+        python3 scripts/prepare.py bench
         python3 scripts/prepare.py figures
 
     # Docusaurus does not discover the address it is served from, so it is derived from the repository here instead of being written

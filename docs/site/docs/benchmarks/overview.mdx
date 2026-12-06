@@ -1,0 +1,33 @@
+---
+id: overview
+title: Benchmarks
+---
+
+import Engines from '@site/src/components/bench/Engines';
+
+novasvg is compared with resvg, lunasvg, cairosvg, thorvg and nanosvg on the same 60 SVGs, with Chromium as the reference for what the picture should look like. Each card is one engine: how long it takes per SVG, how many of the 60 renders are accurate, and how far its pixels are from Chromium's. The numbers come from the last run of the benchmark, [`benchmarks/outputs/benchmark.json`](https://github.com/mohammadraziei/novasvg/blob/master/benchmarks/outputs/benchmark.json), and the pictures are made by that run in CI.
+
+<Engines />
+
+Every render of every sample, side by side, is in the [gallery](gallery.mdx).
+
+## How to read the cards
+
+**Speed** is the median of several runs of load plus render, averaged over the samples the engine could render. All engines but cairosvg are called through their own C or C++ API in one process, so no process start or library initialisation is paid per file. cairosvg is a Python library and is called from Python. Chromium is the reference and its time is not comparable: it includes opening a page and taking a screenshot.
+
+**Accuracy** is a visual defect grade of each render against the Chromium render of the same SVG, side by side: *accurate* looks the same to the eye (anti-aliasing and a slightly different font are fine), *defective* is still usable but something is wrong (text gone, a shadow or a blur missing, a wrong colour), *broken* is not usable (solid black or gray blocks, a blank picture, large parts missing). The grades are a judgement of the pictures, kept in [`benchmarks/ratings.json`](https://github.com/mohammadraziei/novasvg/blob/master/benchmarks/ratings.json) with a reason for every grade above accurate, and a test checks that they cover every render. If a picture looks wrong to you, change its grade.
+
+**RMSE** is the root mean squared error between the engine's pixels and Chromium's, on the 0 to 255 scale over all four channels. It counts pixels, not what the eye sees, which is why it is only the second accuracy measure: a missing label barely moves it, and a slightly different font moves it a lot.
+
+## What the 60 SVGs are
+
+Twelve files are novasvg's own samples: plain shapes, the `tiger.svg` torture test, gradients, filters, clip and mask, CSS `transform`, an embedded raster `<image>`, two files with an embedded font and a Mermaid flowchart. The other 48 are Mermaid diagrams, made by `mmdc` in Chromium, which put their labels in `<foreignObject>`: an engine that does not draw that element loses every label, which is most of the defects you see in the gallery.
+
+## Run it yourself
+
+```bash
+cmake -S benchmarks -B build-bench
+cmake --build build-bench --target novasvg_benchmark
+```
+
+It needs a C++17 compiler, `meson` and `ninja` (thorvg), `cargo` (resvg), Python 3 and a Chromium that Playwright can start for the reference. See [`benchmarks/README.md`](https://github.com/mohammadraziei/novasvg/blob/master/benchmarks/README.md) for the details.

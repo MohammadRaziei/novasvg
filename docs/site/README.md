@@ -11,7 +11,7 @@ npm start          # dev server; runs scripts/prepare.py first
 npm run build      # static site in build/
 ```
 
-`scripts/prepare.py` needs only the Python standard library. It builds `src/generated/snippets.json` from the files in `../../examples/<topic>/<lang>/main.<ext>`, fails when an example exists in one language only or has no `README.md`, and copies the benchmark report to `static/benchmarks/`.
+`scripts/prepare.py` needs only the Python standard library. It builds `src/generated/snippets.json` from the files in `../../examples/<topic>/<lang>/main.<ext>`, fails when an example exists in one language only or has no `README.md`, and copies `benchmarks/outputs/benchmark.json` to `src/generated/` and the renders of the benchmark run (CI only, never committed) to `static/benchmarks/renders/` for the Benchmarks pages (`Engines` and `Gallery` in `src/components/bench/`). Without the renders the gallery cards say "no render".
 
 ## Test the examples
 
@@ -42,4 +42,4 @@ One line in `languages.json` and a `<lang>/main.<ext>` file in each topic of `ex
 
 ## Publishing
 
-The CI job `build-docs` (`.github/workflows/cmake.yml`) builds the site with `DOCS_URL` and `DOCS_BASE_URL` taken from the repository, and the orchestrator's `build-pages` and `deploy-pages` jobs publish it, with the coverage dashboard under `/coverage`, at https://mohammadraziei.github.io/novasvg/. The benchmark report is at `/benchmarks/`. Locally the site is at http://localhost:3000/novasvg/.
+The CI job `build-docs` (`.github/workflows/cmake.yml`) builds the site with `DOCS_URL` and `DOCS_BASE_URL` taken from the repository, and the orchestrator's `build-pages` and `deploy-pages` jobs publish it, with the coverage dashboard under `/coverage`, at https://mohammadraziei.github.io/novasvg/. The Benchmarks pages are `/docs/benchmarks/overview` and `/docs/benchmarks/gallery`. Locally the site is at http://localhost:3000/novasvg/.

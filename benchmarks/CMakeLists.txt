@@ -2,8 +2,8 @@ cmake_minimum_required(VERSION 3.19)
 project(NovaSVGBenchmarks LANGUAGES CXX)
 
 # Compares novasvg against resvg, lunasvg, thorvg, nanosvg and cairosvg on
-# capability, rendered output, and speed -- and writes index.html plus
-# render_benchmark.json and the renders/ PNGs it loads. 5 of the 6 engines are fetched and built from source here and
+# capability, rendered output, and speed -- and writes benchmark.json plus
+# the renders/ PNGs the docs site shows. 5 of the 6 engines are fetched and built from source here and
 # driven directly through their own C/C++ API, each in one process
 # (native/*_native_bench.cpp): novasvg is pulled in by
 # cmake/FetchNovasvg.cmake (FetchContent; point it at a local tree with
@@ -26,8 +26,7 @@ project(NovaSVGBenchmarks LANGUAGES CXX)
 #
 # Result, in outputs/ (keep them together; no server or network needed):
 #   renders/<engine>/<sample>.png + result.json   one folder per engine, written by python/run_benchmark.py
-#   render_benchmark.json                         report/gather.py merging those result.json files, plus RMSE vs Chromium
-#   index.html                                   report/generate_report.py, built from render_benchmark.json
+#   benchmark.json                                report/gather.py merging those result.json files, plus RMSE vs Chromium and ratings.json
 #
 # Tunables (cmake -D<name>=<value>):
 #   NOVA_BENCH_RUNS    renders per (engine, sample) cell, median reported (default 5)
@@ -38,7 +37,7 @@ project(NovaSVGBenchmarks LANGUAGES CXX)
 # See README.md for the full rundown and what's still ponytail-scoped for later.
 
 set(NOVA_BENCH_OUTPUT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/outputs" CACHE PATH
-    "Where everything lands: renders/<engine>/ (PNGs + that engine's result.json), render_benchmark.json and index.html -- what is meant to be committed/shared")
+    "Where everything lands: renders/<engine>/ (PNGs + that engine's result.json), benchmark.json -- only benchmark.json is meant to be committed (the PNGs are made in CI)")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 find_package(Python3 COMPONENTS Interpreter REQUIRED)

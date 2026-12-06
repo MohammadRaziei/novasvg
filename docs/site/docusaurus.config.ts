@@ -34,7 +34,7 @@ const config: Config = {
       logo: {alt: 'novasvg', src: 'img/logo.svg', srcDark: 'img/logo-dark.svg', height: 26},
       items: [
         {type: 'docSidebar', sidebarId: 'main', label: 'Docs', position: 'left'},
-        {href: 'https://mohammadraziei.github.io/novasvg/benchmarks', label: 'Benchmarks', position: 'left'},
+        {type: 'doc', docId: 'benchmarks/overview', label: 'Benchmarks', position: 'left'},
         {type: 'custom-langSwitch', position: 'right'},
         {href: 'https://github.com/mohammadraziei/novasvg', label: 'GitHub', position: 'right'},
       ],

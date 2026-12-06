@@ -4,7 +4,7 @@
 Every engine gets a folder of its own, <out_dir>/renders/<engine>/, holding its PNGs and a
 result.json that describes that engine's run alone (version, timings, which samples failed).
 Nothing here knows about the other engines' results, so one engine's folder can be redone
-without touching the rest. ../report/gather.py merges the folders into render_benchmark.json
+without touching the rest. ../report/gather.py merges the folders into benchmark.json
 (and scores every render against Chromium's).
 
 5 of 6 engines (novasvg, resvg, lunasvg, thorvg, nanosvg) are driven by

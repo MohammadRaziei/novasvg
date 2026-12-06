@@ -157,3 +157,6 @@ data/mermaid/*.png
 
 # refactor scratch: golden baseline renders (see REFACTOR_CHECKLIST.md), never committed
 /refactor/
+
+# Benchmark renders are made by the benchmark run (CI, or novasvg_benchmark locally); benchmarks/outputs/benchmark.json is the kept digest
+benchmarks/outputs/renders/

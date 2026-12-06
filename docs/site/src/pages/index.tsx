@@ -68,7 +68,7 @@ const facts = [
   {title: 'One small dependency', text: 'novasvg is built on libstb, which does the image encoding and the fonts, and has no other dependency. NumPy and Pillow are optional extras, and the C++ library builds from source with CMake.', to: '/docs/install', cta: 'Install'},
   {title: 'Command line, Python and C++', text: 'The same document model in all three: load an SVG, query it with CSS selectors, change an attribute, render it as often as you like.', to: '/docs/quickstart', cta: 'Quick start'},
   {title: 'PNG, JPEG, BMP, TGA and PDF', text: 'Bitmaps in four formats, and a one-page vector PDF at the size of the SVG, with masks kept as vectors and text you can select.', to: '/docs/quickstart', cta: 'Render a file'},
-  {title: 'Measured against the others', text: 'Rendering time and picture quality against resvg, lunasvg, thorvg, nanosvg, cairosvg and Chromium, on the same corpus.', to: 'https://mohammadraziei.github.io/novasvg/benchmarks', cta: 'See the numbers'},
+  {title: 'Measured against the others', text: 'Rendering time and picture quality against resvg, lunasvg, thorvg, nanosvg, cairosvg and Chromium, on the same corpus.', to: '/docs/benchmarks/overview', cta: 'See the numbers'},
 ];
 
 export default function Home() {

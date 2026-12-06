@@ -3,7 +3,8 @@
 Compares **novasvg** against **resvg**, **lunasvg**, **thorvg**, **nanosvg**
 and **cairosvg** — with **Chromium** rendered alongside as visual ground
 truth — on capability, rendered output, and speed. Driven entirely by
-CMake, ending in `outputs/index.html` plus the data and renders it is built from.
+CMake, ending in `outputs/benchmark.json` (the numbers and the grades) and the renders it was made from. The docs site
+draws its benchmark cards from that JSON (`docs/site`, ADR-0020); there is no HTML report any more.
 
 5 of the 6 compared engines are driven **directly through their own C/C++
 API**, in one process each, built from source by this CMake project. Only
@@ -24,40 +25,34 @@ Needs on `PATH`: a C++17 compiler, `meson` + `ninja` (for thorvg), `cargo`
 ground truth (`playwright install chromium` if you don't already have one
 — see below for pinning the pip package to match it). First build takes a
 few minutes (compiles resvg via cargo, thorvg via meson, lunasvg/nanosvg
-via CMake, novasvg via FetchContent). Open
-`outputs/index.html` afterwards -- no server, no network needed; click any render to zoom in.
-`outputs/` holds what the three steps below leave behind, and it belongs together:
+via CMake, novasvg via FetchContent). CI runs it on every push (job `benchmark` in `cmake.yml`) and the docs site shows the result.
+`outputs/` holds what the two steps below leave behind, and it belongs together:
 
 ```
 outputs/
   renders/<engine>/       one folder per engine (novasvg, resvg, ..., ground_truth):
     <sample>.png            its renders
     result.json             that engine's run alone: version, per-sample time, which samples failed
-  render_benchmark.json   every engine's result.json merged, plus RMSE vs Chromium and a per-engine summary
-  index.html             the page, built from render_benchmark.json
+  benchmark.json          every engine's result.json merged, plus RMSE vs Chromium, the grades and a per-engine summary
 ```
 
 | step | script | reads -> writes |
 |---|---|---|
 | run | `python/run_benchmark.py` | corpus -> `renders/<engine>/` (only renders and times; knows nothing of the other engines) |
-| gather | `report/gather.py` | every `renders/*/result.json` -> `render_benchmark.json` (only merges and scores; renders nothing) |
-| report | `report/generate_report.py` | `render_benchmark.json` -> `index.html` |
+| gather | `report/gather.py` | every `renders/*/result.json` + `ratings.json` -> `benchmark.json` (only merges and scores; renders nothing) |
 
 Because each engine is a self-contained folder, one engine can be redone without touching the rest
-(delete or rerun its folder), and the last two steps are quick re-runs that never render anything:
+(delete or rerun its folder), and the last step is a quick re-run that never renders anything:
 
 ```
-python report/gather.py outputs && python report/generate_report.py outputs/render_benchmark.json
+python report/gather.py outputs
 ```
 
-The renders are ordinary PNG files the page loads by relative path, not base64 inside the HTML, and
-`index.html` -- its "At a glance" charts and engine table included -- holds no data of its own: it is
-drawn from `render_benchmark.json`, the one place to read the results from. The docs landing page's accuracy/speed teaser reads the same file in the browser
-(`docs/bench-teaser.js`), averages the per-sample numbers itself, and stays hidden if the file is not there. An engine that could not run
+`benchmark.json` is the one place to read the results from and the only file of `outputs/` that is committed; the PNGs of `renders/` are
+made by the run (in CI for the docs) and are ignored by git. The docs site averages the per-sample numbers itself. An engine that could not run
 (a native binary that was not built, no Chromium) leaves a `result.json` that says why and is listed
-in the report as unavailable.
-Every sample in the gallery has an `id` equal to its name and a link icon beside its heading (shown on hover), so
-`index.html#mermaid-47-flowchart-br-bold-label` opens straight on that example and the URL can be shared.
+as unavailable. Every sample of the gallery page has an `id` equal to its name, so `/docs/benchmarks/gallery#mermaid-47-flowchart-br-bold-label`
+opens straight on that example.
 
 ## What gets rendered
 
@@ -143,19 +138,18 @@ the same fontconfig, e.g. `FONTCONFIG_FILE` pointing at a config that exposes on
   fill, a shifted shape) far more than the routine anti-aliasing noise
   along every edge — low single digits is essentially imperceptible, tens
   or higher usually means something structural differs.
-- **Human defect grade (HDG)** — RMSE counts pixels, not what a person sees: a label that vanished
-  barely moves it, a slightly different font moves it a lot. So every render is also graded by hand
-  against Chromium's on a three-step ordinal scale where **lower is better**: `0` accurate (the same to
+- **Visual defect grade (VDG)** — RMSE counts pixels, not what the eye sees: a label that vanished
+  barely moves it, a slightly different font moves it a lot. So every render is also graded against
+  Chromium's, side by side, on a three-step ordinal scale where **lower is better**: `0` accurate (the same to
   the eye), `1` defective (usable, but text gone, a shadow missing, a wrong colour), `2` broken (solid
   black or gray blocks, a blank render, large parts missing). The grades live in
-  [`ratings.json`](ratings.json), one `{"hdg": 0|1|2, "note": "why"}` per sample and engine (the note is
-  optional for a `0`), under the metric's own `abbr` (`hdg`). `report/gather.py` merges them into
-  `render_benchmark.json` (`hdg` / `hdg_note` per cell, `{"0": n, "1": n, "2": n}` counts per engine in the
-  summary), so the page and the JSON need nothing else; the gallery shows a check / warning / stop icon under
-  each render (hover or focus it for the note) and the engine table counts them. A render without an
-  entry shows as "not rated". The first set was drafted by Claude from side-by-side thumbnails and is
-  meant to be corrected by a person: edit `ratings.json`, then
-  `python report/gather.py outputs && python report/generate_report.py outputs/render_benchmark.json`.
+  [`ratings.json`](ratings.json), one `{"vdg": 0|1|2, "note": "why"}` per sample and engine (the note is
+  required for anything above `0`), under the metric's own `abbr` (`vdg`). `report/gather.py` merges them into
+  `benchmark.json` (`vdg` / `vdg_note` per cell, `{"0": n, "1": n, "2": n}` counts per engine in the
+  summary), so the site needs nothing else. A render without an entry shows as "not graded". A test
+  (`tests/python/test_benchmark_report.py`) fails when `ratings.json` and the kept `benchmark.json` disagree; after editing a grade, run
+  `python report/gather.py outputs`. Grades are a judgement of the pictures: a render that
+  looks wrong to you is a reason to change its grade.
 - Every native engine speaks the same tiny protocol (`native/manifest.h`):
   read a tab-separated job list (name, svg path, out PNG path, w, h), time
   `runs` load+render passes per job with `std::chrono`, print
@@ -178,11 +172,9 @@ the same fontconfig, e.g. `FONTCONFIG_FILE` pointing at a config that exposes on
   fixed square render would stretch the artwork itself), then calls each
   native binary once and cairosvg per-file and Chromium once. Each engine's PNGs and
   `result.json` go straight into its own `outputs/renders/<engine>/` folder.
-- `report/gather.py` merges those `result.json` files into `outputs/render_benchmark.json`
-  (the sample list is the union of what the engines ran) and scores each render against Chromium's.
-  `report/generate_report.py` then builds `index.html` from that JSON -- an "At a glance"
-  accuracy/speed chart pair, an engine-version table, and a visual gallery with every engine's render of
-  every sample side by side.
+- `report/gather.py` merges those `result.json` files into `outputs/benchmark.json`
+  (the sample list is the union of what the engines ran), scores each render against Chromium's and adds the grades of `ratings.json`.
+  The docs site draws an accuracy/speed card per engine and a gallery with every engine's render of every sample from that JSON.
 - `native/novasvg_native_bench.cpp` pays novasvg's one-time process-wide
   font-cache warm-up (see below) with a throwaway 1×1 text render before
   timing anything, so that cost doesn't land arbitrarily on whichever
