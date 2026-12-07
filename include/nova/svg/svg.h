@@ -233,7 +233,7 @@ public:
      * @brief Renders the el to a new straight-alpha RGBA image with specified dimensions.
      * @param width The desired width in pixels, or -1 to auto-scale based on the intrinsic size.
      * @param height The desired height in pixels, or -1 to auto-scale based on the intrinsic size.
-     * @param backgroundColor The background color to render onto.
+     * @param background_color The background color to render onto.
      * @return The rendered image, or an empty image if the el has nothing to draw or memory ran out.
      */
     stb::image render_to_image(int width = -1, int height = -1, const stb::color& background_color = stb::color(0, 0, 0, 0)) const;
@@ -391,7 +391,7 @@ public:
      * @brief Renders the dom to a new straight-alpha RGBA image with specified dimensions.
      * @param width The desired width in pixels, or -1 to auto-scale based on the intrinsic size.
      * @param height The desired height in pixels, or -1 to auto-scale based on the intrinsic size.
-     * @param backgroundColor The background color to render onto.
+     * @param background_color The background color to render onto.
      * @return The rendered image, or an empty image if the dom has nothing to draw or memory ran out.
      */
     stb::image render_to_image(int width = -1, int height = -1, const stb::color& background_color = stb::color(0, 0, 0, 0)) const;

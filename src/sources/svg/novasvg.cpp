@@ -347,7 +347,7 @@ void document::render(pixmap& bitmap, const stb::matrix& matrix) const
     // correct-looking standalone render, honor it here the same way:
     // clear the bitmap to it before any content paints, so it sits under
     // everything and behind any transparency in the content itself. Takes
-    // priority over render_to_pixmap()'s own `backgroundColor` argument
+    // priority over render_to_pixmap()'s own `background_color` argument
     // (this runs after that clear) since that argument means "what to
     // show through transparent content", and content here isn't actually
     // transparent -- it explicitly asked for this color.
@@ -355,7 +355,7 @@ void document::render(pixmap& bitmap, const stb::matrix& matrix) const
         if(const auto parsed = color::try_parse(bg)) {
             const color color_ = *parsed;
             // A fully transparent `background-color` (Mermaid emits `transparent`) paints nothing, so it must
-            // not wipe the caller's `backgroundColor` argument -- that made every PNG come out transparent.
+            // not wipe the caller's `background_color` argument -- that made every PNG come out transparent.
             // ponytail: a *semi*-transparent root color still replaces the argument instead of compositing
             // over it; upgrade path is to fill a rect through the canvas instead of clear().
             if(color_.a() > 0)

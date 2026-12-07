@@ -24,7 +24,7 @@ The sidebar lists the chapters as they are added: rendering options, editing the
 <Differ rows={[
   ['Load a file', '`novasvg.Document.load_from_file(path)`', '`nova::svg::document::load_file(path)`'],
   ['Size of the document', '`doc.width`, `doc.height`', '`doc->width()`, `doc->height()`'],
-  ['Render', '`doc.render_to_bitmap(w, h, background)`', '`doc->render_to_image(w, h, background)`'],
+  ['Render', '`doc.render_to_bitmap(w, h, background_color)`', '`doc->render_to_image(w, h, background_color)`'],
   ['Write a PNG', '`bitmap.write_to_png(path)`', '`image.write_png(path)`'],
   ['Write a JPEG', '`bitmap.write_to_jpg(path, quality=90)`', '`image.write_jpg(path, 90)`'],
 ]} />

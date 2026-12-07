@@ -465,12 +465,12 @@ NB_MODULE(novasvg_py, m) {
         .def("set_attribute", &nova::svg::element::set_attribute, "name"_a, "value"_a, "Set an attribute value.")
         .def("render", static_cast<void (nova::svg::element::*)(nova::vg::pixmap&, const stb::matrix&) const>(&nova::svg::element::render), "bitmap"_a, "matrix"_a = stb::matrix(), "Render the element onto a bitmap.")
         .def("render_to_bitmap", &nova::svg::element::render_to_pixmap, 
-             "width"_a = -1, "height"_a = -1, "backgroundColor"_a = stb::color(),
+             "width"_a = -1, "height"_a = -1, "background_color"_a = stb::color(),
              "Render the element to a new Bitmap.")
         .def("render_to_bitmap", [](const nova::svg::element& el, int width, int height,
                                     uint32_t background_color) {
             return el.render_to_pixmap(width, height, stb::color::from_value(background_color));
-        }, "width"_a = -1, "height"_a = -1, "backgroundColor"_a = 0u,
+        }, "width"_a = -1, "height"_a = -1, "background_color"_a = 0u,
            "Render the element using a packed 0xRRGGBBAA background color.")
         .def("get_local_matrix", &nova::svg::element::local_matrix, "Get the local transformation matrix.")
         .def("get_global_matrix", &nova::svg::element::global_matrix, "Get the global transformation matrix.")
@@ -508,12 +508,12 @@ NB_MODULE(novasvg_py, m) {
         .def("force_layout", &nova::svg::document::force_layout, "Force an immediate layout update.")
         .def("render", static_cast<void (nova::svg::document::*)(nova::vg::pixmap&, const stb::matrix&) const>(&nova::svg::document::render), "bitmap"_a, "matrix"_a = stb::matrix(), "Render the document onto a bitmap.")
         .def("render_to_bitmap", &nova::svg::document::render_to_pixmap, 
-             "width"_a = -1, "height"_a = -1, "backgroundColor"_a = stb::color(),
+             "width"_a = -1, "height"_a = -1, "background_color"_a = stb::color(),
              "Render the document to a new Bitmap.")
         .def("render_to_bitmap", [](const nova::svg::document& dom, int width, int height,
                                     uint32_t background_color) {
             return dom.render_to_pixmap(width, height, stb::color::from_value(background_color));
-        }, "width"_a = -1, "height"_a = -1, "backgroundColor"_a = 0u,
+        }, "width"_a = -1, "height"_a = -1, "background_color"_a = 0u,
            "Render the document using a packed 0xRRGGBBAA background color.")
         .def_prop_ro("title", &nova::svg::document::title,
                      "The text of the root <svg>'s first <title> child, '' when there is none. It is the PDF's /Title.")
