@@ -228,8 +228,6 @@ font_face font_face_cache::get_font_face_local(const std::string& family, int we
     return s.face;
 }
 
-#ifndef NOVA_DISABLE_FONT_FACE_CACHE_LOAD
-
 // A face found by libstb goes in under its family (name id 16, "DejaVu Sans") and, when that differs, under the name a
 // program that knows only regular and bold uses (id 1, "DejaVu Sans Light"): font-family can say either.
 int font_face_cache::add_found(const std::string& path, int index, bool bold, bool italic, int weight, int width,
@@ -293,15 +291,6 @@ int font_face_cache::load_system()
         num_faces += add_found(info.path.str(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, true);
     return num_faces;
 }
-
-#else
-
-int font_face_cache::add_found(const std::string&, int, bool, bool, int, int, const std::string&, const std::string&, int, int, bool) { return 0; }
-int font_face_cache::load_file(const char*) { return -1; }
-int font_face_cache::load_dir(const char*) { return -1; }
-int font_face_cache::load_system() { return -1; }
-
-#endif // NOVA_DISABLE_FONT_FACE_CACHE_LOAD
 
 int add_font_file(const std::string& path)
 {

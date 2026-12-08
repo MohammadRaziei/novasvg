@@ -17,8 +17,7 @@ namespace nova::vg {
  * nothing to pass but the path. A variable font is registered with the weight range of its `wght` axis.
  *
  * @param path A font file (a `.ttc` collection registers all its faces).
- * @return The number of faces registered: 0 if the file is not a font or cannot be read, and -1 in a build
- *         that cannot load font files (`NOVA_DISABLE_FONT_FACE_CACHE_LOAD`).
+ * @return The number of faces registered: 0 if the file is not a font or cannot be read.
  */
 NOVA_API int add_font_file(const std::string& path);
 
