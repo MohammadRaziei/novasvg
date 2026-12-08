@@ -3,7 +3,6 @@
 
 #include <cstdint>
 #include <cstring>
-#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -11,6 +10,7 @@
 
 #include <nova/svg/svg.h>
 #include <stb/image.hpp>
+#include <stb/path.hpp>
 
 // pixmap is internal and stores premultiplied ARGB32; the public pixel type is stb::image (straight RGBA).
 // bitmap_to_rgba_image / pixmap_release_to_image are the boundary, and libstb's encoders write the result, so
@@ -107,14 +107,14 @@ TEST_CASE("image io: BMP and JPEG decode back to the right size and colour")
 TEST_CASE("image io: writing to a file gives the same pixels as encoding to bytes")
 {
     const stb::image source = nova::vg::pixmap_release_to_image(make_pattern());
-    const std::filesystem::path path_ = std::filesystem::temp_directory_path() / "novasvg_image_io_test.png";
+    const stb::temp_path dir("novasvg_image_io_");  // its own folder, removed with the object (also when a check below fails)
+    const stb::path file = dir / "image.png";
 
     const std::vector<std::uint8_t> bytes = source.to_png();
-    source.write(path_);  // dispatch by extension reaches the PNG encoder
+    source.write(file);  // dispatch by extension reaches the PNG encoder
 
-    std::ifstream in(path_, std::ios::binary);
+    std::ifstream in(file.native(), std::ios::binary);
     const std::vector<std::uint8_t> from_file((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    std::filesystem::remove(path_);
 
     const stb::image a = decode(bytes);
     const stb::image b = decode(from_file);

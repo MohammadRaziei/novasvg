@@ -10,6 +10,7 @@
 #include <vector>
 
 #include <nova/svg/svg.h>
+#include <stb/path.hpp>
 
 // pdf_text: text as real text in an embedded subset of the font (ADR-0019). The content stream is compressed, so what
 // can be seen here is the structure of the file and which fonts were embedded; tests/python/test_pdf_text_embed.py reads
@@ -43,9 +44,11 @@ void add_with_fs_type(const char* family, unsigned fs_type)
     REQUIRE(os2 > 0);
     bytes[os2 + 8] = static_cast<unsigned char>(fs_type >> 8);
     bytes[os2 + 9] = static_cast<unsigned char>(fs_type);
-    const fs::path file = fs::temp_directory_path() / (std::string("novasvg-embed-") + family + ".ttf");
-    std::ofstream(file, std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    REQUIRE(nova::vg::add_font_face_from_file(family, false, false, file.string().c_str()));
+    // The font cache keeps the file name and may open it again later, so the folder lives until the process ends.
+    static const stb::temp_path dir("novasvg_embed_");
+    const stb::path file = dir / (std::string(family) + ".ttf");
+    std::ofstream(file.native(), std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    REQUIRE(nova::vg::add_font_face_from_file(family, false, false, file.c_str()));
 }
 
 // The families the tests draw with.

@@ -264,10 +264,10 @@ int font_face_cache::add_found(const std::string& path, int index, bool bold, bo
 int font_face_cache::load_file(const char* filename)
 {
     try {
-        const std::filesystem::path path(filename);
+        const stb::path path(filename);  // UTF-8, '/' separators on every system
         int num_faces = 0;
         for(const stb::font_face_info& info : stb::font::scan(path))
-            num_faces += add_found(path.string(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, false);
+            num_faces += add_found(path.str(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, false);
         return num_faces;
     } catch(const std::exception&) {
         return 0; // not a font, or not readable
@@ -277,16 +277,20 @@ int font_face_cache::load_file(const char* filename)
 int font_face_cache::load_dir(const char* dirname)
 {
     int num_faces = 0;
-    for(const stb::system_font_info& info : stb::font::system_fonts({std::filesystem::path(dirname)}))
-        num_faces += add_found(info.path.string(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, false);
+    for(const stb::system_font_info& info : stb::font::system_fonts({stb::path(dirname)}))
+        num_faces += add_found(info.path.str(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, false);
     return num_faces;
 }
 
 int font_face_cache::load_system()
 {
     int num_faces = 0;
-    for(const stb::system_font_info& info : m_system_dirs.empty() ? stb::font::system_fonts() : stb::font::system_fonts(m_system_dirs))
-        num_faces += add_found(info.path.string(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, true);
+    std::vector<stb::path> dirs;  // libstb takes its own path type (UTF-8 text), not std::filesystem::path
+    dirs.reserve(m_system_dirs.size());
+    for(const std::filesystem::path& dir : m_system_dirs)
+        dirs.emplace_back(dir.u8string());
+    for(const stb::system_font_info& info : dirs.empty() ? stb::font::system_fonts() : stb::font::system_fonts(dirs))
+        num_faces += add_found(info.path.str(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, true);
     return num_faces;
 }
 

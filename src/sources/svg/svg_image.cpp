@@ -4,7 +4,6 @@
 
 #include <stb/util.hpp>
 
-#include <filesystem>
 #include <optional>
 #include <vector>
 
@@ -77,7 +76,7 @@ pixmap load_image_resource(const std::string& href)
                 return pixmap();
             return pixmap_from_image(stb::loader(bytes->data(), bytes->size()).format(stb::pixel_format::rgba).run());
         }
-        return pixmap_from_image(stb::loader(std::filesystem::path(href)).format(stb::pixel_format::rgba).run());
+        return pixmap_from_image(stb::loader(stb::path(href)).format(stb::pixel_format::rgba).run());
     } catch(const std::exception&) {
         return pixmap();
     }
