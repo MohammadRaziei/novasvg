@@ -65,7 +65,7 @@ int main() {
 
         // Write PNG
         try {
-            image.write_png(png_path);
+            image.write_png(png_path.string());
         } catch (const std::exception&) {
             std::cerr << "FAILED (write)\n";
             failure_count++;
