@@ -36,7 +36,9 @@ scripts.novasvg-cli = "novasvg.native_cli:run"
 [project.optional-dependencies]
 numpy = ["numpy"]
 pillow = ["pillow"]
-test = ["pytest-xdist", "fonttools", "pillow", "numpy>=1.20.0", "pypdfium2"]
+# polybind: tests/python/test_examples.py configures novasvg from this source tree (as the install page says), and that configure
+# resolves libstb with polybind (same floor as [build-system].requires), which the built wheel itself does not need at run time.
+test = ["pytest-xdist", "fonttools", "pillow", "numpy>=1.20.0", "pypdfium2", "polybind>=0.7.3"]
 
 
 [project.urls]
