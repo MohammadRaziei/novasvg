@@ -259,10 +259,9 @@ int font_face_cache::add_found(const std::string& path, int index, bool bold, bo
     return added;
 }
 
-int font_face_cache::load_file(const char* filename)
+int font_face_cache::load_file(const stb::path& path)
 {
     try {
-        const stb::path path(filename);  // UTF-8, '/' separators on every system
         int num_faces = 0;
         for(const stb::font_face_info& info : stb::font::scan(path))
             num_faces += add_found(path.str(), info.index, info.bold, info.italic, info.weight, info.width, info.family_name, info.legacy_family_name, info.weight_min, info.weight_max, false);
@@ -292,9 +291,9 @@ int font_face_cache::load_system()
     return num_faces;
 }
 
-int add_font_file(const std::string& path)
+int add_font_file(const stb::path& path)
 {
-    return global_font_face_cache()->load_file(path.c_str());
+    return global_font_face_cache()->load_file(path);
 }
 
 } // namespace vg

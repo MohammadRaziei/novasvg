@@ -135,7 +135,7 @@ public:
     /// The faces libstb finds in one font file, or in every font under a directory: added like any other face. Each returns
     /// the number of families added (0 when there is none). A face is listed under its typographic family (name id 16) and, when that
     /// differs, under the one a regular/bold program uses (id 1).
-    int load_file(const char* filename);
+    int load_file(const stb::path& path);
     int load_dir(const char* dirname);
 
     /// The fonts installed on the machine, found the same way: in the system's font directories, or in `system_dirs` when

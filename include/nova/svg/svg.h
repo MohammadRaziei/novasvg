@@ -49,6 +49,7 @@
 #include <stb/color.hpp>
 #include <stb/image.hpp>
 #include <stb/outline.hpp>
+#include <stb/path.hpp>
 
 #include "../vg/geometry.h"
 #include "foreign_object.h"
@@ -300,10 +301,10 @@ class NOVA_API document {
 public:
     /**
      * @brief Load an svg dom from a file.
-     * @param filename The path to the svg file.
+     * @param path The svg file. A `std::string` or a string literal converts to `stb::path` implicitly.
      * @return A pointer to the loaded `document`, or `nullptr` on failure.
      */
-    static std::unique_ptr<document> load_file(const std::string& filename);
+    static std::unique_ptr<document> load_file(const stb::path& path);
 
     /**
      * @brief Load an svg dom from a string.
@@ -444,7 +445,7 @@ public:
      * @brief render_to_pdf() written to a file.
      * @return false if nothing could be rendered or the file could not be written.
      */
-    bool save_pdf(const std::string& filename, pdf_mode mode = pdf_mode::vector, float dpi = 192.f, pdf_text text = pdf_text::outlines) const;
+    bool save_pdf(const stb::path& path, pdf_mode mode = pdf_mode::vector, float dpi = 192.f, pdf_text text = pdf_text::outlines) const;
 
     /**
      * @brief Returns the topmost el under the specified point.

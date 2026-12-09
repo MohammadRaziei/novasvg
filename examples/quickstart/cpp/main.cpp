@@ -1,10 +1,9 @@
 #include <cstdio>
-#include <filesystem>
 
 #include <nova/svg/svg.h>
 
 int main() {
-    std::filesystem::create_directories("out");
+    stb::path("out").mkdirs();
 
     auto doc = nova::svg::document::load_file("nova.svg");
     std::printf("%.1fx%.1f\n", doc->width(), doc->height());

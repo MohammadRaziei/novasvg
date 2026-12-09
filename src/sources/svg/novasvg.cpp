@@ -267,15 +267,14 @@ svg_element* element::el(bool layout_if_needed) const
     return el;
 }
 
-std::unique_ptr<document> document::load_file(const std::string& filename)
+std::unique_ptr<document> document::load_file(const stb::path& path)
 {
-    std::ifstream fs;
-    fs.open(filename);
+    std::fstream fs = path.open(std::ios::in | std::ios::binary);  // stb::path opens through the wide API on Windows: a non-ASCII name works
     if(!fs.is_open()) {
-        svg_log().error("cannot open '%s'", filename.c_str());
+        svg_log().error("cannot open '%s'", path.c_str());
         return nullptr;
     }
-    svg_log().debug("loading '%s'", filename.c_str());
+    svg_log().debug("loading '%s'", path.c_str());
     std::string content;
     std::getline(fs, content, '\0');
     fs.close();
@@ -433,12 +432,12 @@ std::vector<uint8_t> document::render_to_pdf(pdf_mode mode, float dpi, pdf_text 
     return pdf->data();
 }
 
-bool document::save_pdf(const std::string& filename, pdf_mode mode, float dpi, pdf_text text) const
+bool document::save_pdf(const stb::path& path, pdf_mode mode, float dpi, pdf_text text) const
 {
     auto bytes = render_to_pdf(mode, dpi, text);
     if(bytes.empty())
         return false;
-    std::ofstream out(filename, std::ios::binary);
+    std::fstream out = path.open(std::ios::out | std::ios::binary);
     if(!out)
         return false;
     out.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));

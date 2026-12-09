@@ -21,7 +21,7 @@
 #include "vg/font.h"
 #include "svg/svgelement.h" // private: foreignObject text measurement
 #include "bitmap_interop.hpp"
-#include <filesystem>
+#include "path_caster.hpp"  // str | os.PathLike -> stb::path
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -75,17 +75,17 @@ nb::bytes encode_to_bytes(const nova::vg::pixmap& bitmap, image_format format, i
 }
 
 // File variants report success as a bool, like they always did.
-bool write_to_file(const nova::vg::pixmap& bitmap, const std::string& filename, image_format format, int quality = 80)
+bool write_to_file(const nova::vg::pixmap& bitmap, const stb::path& path, image_format format, int quality = 80)
 {
     if(bitmap.is_null())
         return false;
     try {
         const stb::image image = nova::vg::bitmap_to_rgba_image(bitmap);
         switch(format) {
-        case image_format::png: image.write_png(filename); break;
-        case image_format::bmp: image.write_bmp(filename); break;
-        case image_format::tga: image.write_tga(filename); break;
-        case image_format::jpg: image.write_jpg(filename, clamp_quality(quality)); break;
+        case image_format::png: image.write_png(path); break;
+        case image_format::bmp: image.write_bmp(path); break;
+        case image_format::tga: image.write_tga(path); break;
+        case image_format::jpg: image.write_jpg(path, clamp_quality(quality)); break;
         }
         return true;
     } catch(const std::exception&) {
@@ -392,28 +392,28 @@ NB_MODULE(novasvg_py, m) {
         // the pixmap in place, and encoding it afterwards converts it a
         // *second* time -- swapping red/blue channels and corrupting
         // semi-transparent pixels.
-        .def("write_to_png", [](const nova::vg::pixmap &bmp, const std::string &filename) {
-            return write_to_file(bmp, filename, image_format::png);
-        }, "filename"_a, "Write the bitmap to a PNG file. Returns True on success.")
-        .def("write_to_bmp", [](const nova::vg::pixmap &bmp, const std::string &filename) {
-            return write_to_file(bmp, filename, image_format::bmp);
-        }, "filename"_a, "Write the bitmap to a BMP file. Returns True on success.")
-        .def("write_to_tga", [](const nova::vg::pixmap &bmp, const std::string &filename) {
-            return write_to_file(bmp, filename, image_format::tga);
-        }, "filename"_a, "Write the bitmap to a TGA file. Returns True on success.")
-        .def("write_to_jpg", [](const nova::vg::pixmap &bmp, const std::string &filename, int quality) {
-            return write_to_file(bmp, filename, image_format::jpg, quality);
-        }, "filename"_a, "quality"_a = 80,
+        .def("write_to_png", [](const nova::vg::pixmap &bmp, const stb::path &path) {
+            return write_to_file(bmp, path, image_format::png);
+        }, "path"_a, "Write the bitmap to a PNG file. Returns True on success.")
+        .def("write_to_bmp", [](const nova::vg::pixmap &bmp, const stb::path &path) {
+            return write_to_file(bmp, path, image_format::bmp);
+        }, "path"_a, "Write the bitmap to a BMP file. Returns True on success.")
+        .def("write_to_tga", [](const nova::vg::pixmap &bmp, const stb::path &path) {
+            return write_to_file(bmp, path, image_format::tga);
+        }, "path"_a, "Write the bitmap to a TGA file. Returns True on success.")
+        .def("write_to_jpg", [](const nova::vg::pixmap &bmp, const stb::path &path, int quality) {
+            return write_to_file(bmp, path, image_format::jpg, quality);
+        }, "path"_a, "quality"_a = 80,
            "Write the bitmap to a JPEG file (quality 1-100). JPEG has no alpha channel: "
            "render onto an opaque background first. Returns True on success.")
-        .def("write", [](const nova::vg::pixmap &bmp, const std::string &filename, int jpg_quality) {
+        .def("write", [](const nova::vg::pixmap &bmp, const stb::path &path, int jpg_quality) {
             // The extension picks the encoder; anything unrecognised is PNG, as it always was.
-            std::string ext = std::filesystem::path(filename).extension().string();
+            std::string ext = path.suffix().str();
             image_format format = image_format::png;
             if(!parse_format(ext, format))
                 format = image_format::png;
-            return write_to_file(bmp, filename, format, jpg_quality);
-        }, "filename"_a, "jpg_quality"_a = 80,
+            return write_to_file(bmp, path, format, jpg_quality);
+        }, "path"_a, "jpg_quality"_a = 80,
            "Write the bitmap to a file, picking PNG/BMP/TGA/JPEG from the extension "
            "(.png/.bmp/.tga/.jpg/.jpeg; PNG if unrecognized). Returns True on success.")
         .def("to_png", [](const nova::vg::pixmap &bmp) { return encode_to_bytes(bmp, image_format::png); },
@@ -490,7 +490,7 @@ NB_MODULE(novasvg_py, m) {
         .value("EMBED_IGNORE_LICENSE", nova::svg::document::pdf_text::embed_ignore_license);
 
     nb::class_<nova::svg::document>(m, "Document")
-        .def_static("load_from_file", &nova::svg::document::load_file, "filename"_a, "Load an SVG document from a file.")
+        .def_static("load_from_file", &nova::svg::document::load_file, "path"_a, "Load an SVG document from a file.")
         .def_static("load_from_data", 
             nb::overload_cast<const std::string&>(&nova::svg::document::load_data), 
             "string"_a, "Load an SVG document from a string.")
@@ -526,7 +526,7 @@ NB_MODULE(novasvg_py, m) {
            "`text` (PdfText, vector mode): OUTLINES draws letters as shapes (with an invisible text layer for selecting and "
            "searching), EMBED writes real text with an embedded subset of the font (a font whose license forbids it, or that "
            "cannot be subset, stays outlines, with a warning), EMBED_IGNORE_LICENSE embeds without reading the license: you answer for it.")
-        .def("save_pdf", &nova::svg::document::save_pdf, "filename"_a,
+        .def("save_pdf", &nova::svg::document::save_pdf, "path"_a,
              "mode"_a = nova::svg::document::pdf_mode::vector, "dpi"_a = 192.f, "text"_a = nova::svg::document::pdf_text::outlines,
              "Write render_to_pdf() to a file; False when nothing could be rendered or written.")
         .def("element_from_point", &nova::svg::document::element_from_point, "x"_a, "y"_a, "Get the topmost element at a specific point.")

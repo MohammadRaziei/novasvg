@@ -1,22 +1,16 @@
-#include <filesystem>
 #include <iostream>
 
 #include <nova/svg/svg.h>
 
-namespace {
-    std::filesystem::path project_root() {
-        return std::filesystem::path(__FILE__).parent_path().parent_path().parent_path();
-    }
-}
-
 int main()
 {
-    const auto input = project_root() / "data" / "circle.svg";
+    // the repository's data/ folder, found from this file: stb::path is a UTF-8 path with '/' on every system
+    const stb::path input = STB_PATH_CWD.parent().parent() / "data" / "circle.svg";
 
-    auto dom = nova::svg::document::load_file(input.string());
+    auto dom = nova::svg::document::load_file(input);
     if(!dom)
     {
-        std::cerr << "Failed to load SVG: " << input << "\n";
+        std::cerr << "Failed to load SVG: " << input.str() << "\n";
         return 1;
     }
 

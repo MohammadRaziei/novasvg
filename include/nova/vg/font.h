@@ -8,6 +8,8 @@
 
 #include <string>
 
+#include <stb/path.hpp>
+
 namespace nova::vg {
 
 /**
@@ -19,7 +21,7 @@ namespace nova::vg {
  * @param path A font file (a `.ttc` collection registers all its faces).
  * @return The number of faces registered: 0 if the file is not a font or cannot be read.
  */
-NOVA_API int add_font_file(const std::string& path);
+NOVA_API int add_font_file(const stb::path& path);
 
 /**
  * @brief Whether the fonts installed on the machine are used for text. They are by default.

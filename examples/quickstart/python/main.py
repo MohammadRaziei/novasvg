@@ -13,5 +13,5 @@ print(f"{doc.width:.1f}x{doc.height:.1f}")
 bitmap = doc.render_to_bitmap(width=400, background_color=Color.white())
 print(f"{bitmap.width}x{bitmap.height}")
 
-bitmap.write_to_png(str(out / "nova.png"))
-bitmap.write_to_jpg(str(out / "nova.jpg"), quality=90)
+bitmap.write_to_png(out / "nova.png")
+bitmap.write_to_jpg(out / "nova.jpg", quality=90)
