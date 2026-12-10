@@ -21,7 +21,7 @@
 #include "vg/font.h"
 #include "svg/svgelement.h" // private: foreignObject text measurement
 #include "bitmap_interop.hpp"
-#include "path_caster.hpp"  // str | os.PathLike -> stb::path
+#include <stb/nanobind/path.hpp>  // str | os.PathLike -> stb::path
 
 namespace nb = nanobind;
 using namespace nb::literals;
