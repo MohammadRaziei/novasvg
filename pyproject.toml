@@ -70,7 +70,7 @@ schema = 1
 # API, hence the range. `fetch` builds it from git when there is no wheel (and for NOVA_SANITIZE builds).
 [tool.polybind.deps.libstb]
 description  = "images, zlib and fonts (shared library)"
-version-spec = "~=0.12.0"
+version-spec = "~=0.12.1"
 targets      = ["libstb::libstb"]
 runtime      = true
 buildtime    = true
