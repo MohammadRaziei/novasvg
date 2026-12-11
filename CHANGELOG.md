@@ -1,5 +1,9 @@
 ## [Unreleased]
 
+### Changed
+
+- **A text with no `font-family` is set in `serif`, and `serif` has the metrics of Times New Roman** (ADR-0021). The initial value of `font-family` is the browser's own, and a browser's is a serif, so the text of an SVG that names no font was wider than in Chromium (DejaVu Sans against Times). `serif` is now Times New Roman, then Liberation Serif, Tinos, Nimbus Roman or FreeSerif, whichever is installed (DejaVu Serif is no longer the Linux stand-in: it is wider), then the embedded fallback, which is Tinos (regular, bold, italic and bold italic, 13 KB each, SIL OFL 1.1, `data/fonts/LICENSE-Tinos.txt`) in place of DejaVu Serif. `serif` italic is a face of its own now, not the upright one. `sans-serif` and `monospace` are as they were. A document that relied on the old default writes `font-family="sans-serif"`.
+
 ### Added
 
 - **`novasvg/polybind_runtime/bundle.json`**, the report of the native dependencies the build resolved (libstb: version, provider, runtime requirement, nothing installed into the wheel); `polybind bundle --package novasvg` prints it.

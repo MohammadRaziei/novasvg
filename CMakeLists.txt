@@ -37,7 +37,7 @@ include(Optimize)
 
 # Project options
 option(NOVA_BUILD_EXAMPLES "Build examples" ${PROJECT_IS_TOP_LEVEL})
-option(NOVA_EMBED_DEFAULT_FONT "Compile a Latin subset of DejaVu Sans in as the last-resort fallback font" ON)
+option(NOVA_EMBED_DEFAULT_FONT "Compile Latin subsets of DejaVu Sans, Sans Mono and Tinos in as the last-resort fallback fonts" ON)
 option(NOVA_BUILD_TESTS "Build tests" ${PROJECT_IS_TOP_LEVEL})
 option(NOVA_BUILD_PYTHON "Build Python" ${PROJECT_IS_TOP_LEVEL})
 # Off unless a developer asks for it explicitly (-DNOVA_SANITIZE=ON), in every build type, so release
@@ -124,7 +124,7 @@ target_link_libraries(nova_vg PUBLIC libstb::libstb)
 if(NOT NOVA_EMBED_DEFAULT_FONT)
     target_compile_definitions(nova_vg PUBLIC NOVA_DISABLE_EMBEDDED_FONT)
 else()
-    # The last-resort fonts (zlib-compressed Latin subsets of DejaVu Sans, Sans Mono and Serif, made by tools/gen_default_font.py and
+    # The last-resort fonts (zlib-compressed Latin subsets of DejaVu Sans, Sans Mono and Tinos (the serif), made by tools/gen_default_font.py and
     # committed) become a header of byte arrays in the build tree (see cmake/EmbedFile.cmake).
     include(EmbedFile)
     set(_nova_fonts "${CMAKE_CURRENT_SOURCE_DIR}/data/fonts/embedded")
@@ -137,8 +137,10 @@ else()
                   embedded_font_bold_italic "${_nova_fonts}/DejaVuSans-BoldOblique.ttf.z"
                   embedded_font_mono        "${_nova_fonts}/DejaVuSansMono.ttf.z"
                   embedded_font_mono_bold   "${_nova_fonts}/DejaVuSansMono-Bold.ttf.z"
-                  embedded_font_serif       "${_nova_fonts}/DejaVuSerif.ttf.z"
-                  embedded_font_serif_bold  "${_nova_fonts}/DejaVuSerif-Bold.ttf.z")
+                  embedded_font_serif       "${_nova_fonts}/Tinos-Regular.ttf.z"
+                  embedded_font_serif_bold  "${_nova_fonts}/Tinos-Bold.ttf.z"
+                  embedded_font_serif_italic      "${_nova_fonts}/Tinos-Italic.ttf.z"
+                  embedded_font_serif_bold_italic "${_nova_fonts}/Tinos-BoldItalic.ttf.z")
     target_include_directories(nova_vg PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 endif()
 novasvg_optimize(nova_vg)

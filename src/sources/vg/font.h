@@ -104,8 +104,8 @@ private:
 };
 
 // The last-resort fonts: Latin subsets of DejaVu Sans (regular, bold, oblique and bold oblique), of DejaVu Sans Mono
-// and of DejaVu Serif (regular and bold each), compiled into the library (see embedded_font.cpp). The face matching
-// `bold` / `italic` is returned. Mono and Serif have no oblique here, so an italic request for them gets the upright
+// and of Tinos (regular, bold, italic and bold italic; it has the metrics of Times New Roman), compiled into the library (see embedded_font.cpp). The face matching
+// `bold` / `italic` is returned. Mono has no oblique here, so an italic request for it gets the upright
 // face. A null face when built with NOVA_DISABLE_EMBEDDED_FONT.
 enum class fallback_family { sans, serif, mono };
 font_face embedded_fallback_font(bool bold = false, bool italic = false, fallback_family family = fallback_family::sans);
@@ -165,7 +165,9 @@ public:
     font_face get_font_face_local(const std::string& family, bool bold, bool italic) const { return get_font_face_local(family, bold ? 700 : 400, italic); }
 
     // get_font_face_local(), then the hardcoded generic-family table
-    // ("sans-serif" -> "DejaVu Sans" and similar) as a last resort.
+    // ("sans-serif" -> "DejaVu Sans" and similar) as a last resort. `serif` is Times New Roman or a font with its
+    // metrics (Liberation Serif, Tinos, ...), then the embedded Tinos; an empty family is `serif`, the default of a
+    // browser.
     font_face get_font_face(const std::string& family, int weight, bool italic) const;
     font_face get_font_face(const std::string& family, bool bold, bool italic) const { return get_font_face(family, bold ? 700 : 400, italic); }
 

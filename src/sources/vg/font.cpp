@@ -84,10 +84,28 @@ std::vector<char32_t> font_face::codepoints() const
     return is_null() ? std::vector<char32_t>() : m_font->codepoints();
 }
 
+namespace {
+// Times New Roman and the fonts that have its metrics: what `serif` is, on every platform, so that text set in it is as wide
+// as in a browser and the same on every machine (DejaVu Serif is not: it is wider). Not installed, `serif` is the embedded
+// Tinos, which has the same metrics.
+const char* const times_like[] = {"Times New Roman", "Liberation Serif", "Tinos", "Nimbus Roman", "Nimbus Roman No9 L", "FreeSerif", nullptr};
+}  // namespace
+
 font_face font_face_cache::get_font_face(const std::string& family, int weight, bool italic) const
 {
     if(auto face = get_font_face_local(family, weight, italic); !face.is_null()) {
         return face;
+    }
+
+    // No font-family at all is the browser's own default, which is a serif.
+    if(family.empty() || family == "serif") {
+        for(auto name = times_like; *name; ++name) {
+            if(auto face = get_font_face_local(*name, weight, italic); !face.is_null())
+                return face;
+        }
+        // Not even a stand-in is installed: use the embedded font so text is still drawn (and drawn the same way) on a
+        // machine without fonts.
+        return embedded_fallback_font(weight >= 600, italic, fallback_family::serif);
     }
 
     static const struct {
@@ -96,11 +114,9 @@ font_face font_face_cache::get_font_face(const std::string& family, int weight, 
     } generic_fallbacks[] = {
 #if defined(__linux__)
         {"sans-serif", "DejaVu Sans"},
-        {"serif", "DejaVu Serif"},
         {"monospace", "DejaVu Sans Mono"},
 #else
         {"sans-serif", "Arial"},
-        {"serif", "Times New Roman"},
         {"monospace", "Courier New"},
 #endif
         {"cursive", "Comic Sans MS"},
@@ -108,12 +124,10 @@ font_face font_face_cache::get_font_face(const std::string& family, int weight, 
     };
 
     for(auto value : generic_fallbacks) {
-        if(value.generic == family || family.empty()) {
+        if(value.generic == family) {
             if(auto face = get_font_face_local(value.fallback, weight, italic); !face.is_null())
                 return face;
-            // Not even the platform's stand-in is installed: use the embedded font
-            // so text is still drawn (and drawn the same way) on a machine without fonts.
-            return embedded_fallback_font(weight >= 600, italic, family == "monospace" ? fallback_family::mono : family == "serif" ? fallback_family::serif : fallback_family::sans);
+            return embedded_fallback_font(weight >= 600, italic, family == "monospace" ? fallback_family::mono : fallback_family::sans);
         }
     }
 
@@ -128,7 +142,7 @@ font_face font_face_cache::get_font_face_for_family_stack(const std::string& fam
     // key is tried under its own spelling first, so a differently-cased
     // request (`helvetica`, `ARIAL`) still finds an installed original.
     static const char* const sans[] = {"Arial", "Liberation Sans", "Arimo", "Nimbus Sans", "Nimbus Sans L", "FreeSans", nullptr};
-    static const char* const serif[] = {"Times New Roman", "Liberation Serif", "Tinos", "Nimbus Roman", "Nimbus Roman No9 L", "FreeSerif", nullptr};
+    static const char* const* const serif = times_like;
     static const char* const mono[] = {"Courier New", "Liberation Mono", "Cousine", "Nimbus Mono PS", "Nimbus Mono", "FreeMono", nullptr};
     static const char* const calibri[] = {"Carlito", nullptr};
     static const char* const cambria[] = {"Caladea", nullptr};

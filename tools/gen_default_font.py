@@ -1,20 +1,23 @@
 #!/usr/bin/env python3
 """Regenerate data/fonts/embedded/*.ttf.z, the fallback fonts novasvg compiles in.
 
-These are Latin subsets of DejaVu Sans (regular, bold, oblique and bold oblique), of DejaVu Sans Mono and of DejaVu
-Serif (regular and bold each), used only when the machine has no font for a request (see font_face_cache), which
-picks the face matching the requested weight and style. Each file is the subset zlib-compressed at level 9 (what
+These are Latin subsets of DejaVu Sans (regular, bold, oblique and bold oblique), of DejaVu Sans Mono and of Tinos
+(regular, bold, italic and bold italic), used only when the machine has no font for a request (see font_face_cache), which picks the
+face matching the requested weight and style. Tinos is the serif because it has the metrics of Times New Roman: text
+set in `serif`, which is also what a text with no font-family is set in, is as wide as in a browser. Each file is the subset zlib-compressed at level 9 (what
 stb::zlib_decompress reads); cmake/EmbedFile.cmake turns the files into a header at configure time, so the build
 needs no tool. Kerning (GPOS and the legacy kern table) and the ligature substitutions are kept so that text lays
 out exactly like the full font; test_novasvg_embedded_font checks that. The output must not depend on the clock or
 the machine's zlib, so the .z files are committed, not rebuilt.
 
 The DejaVu Sans faces come from data/fonts (the tests use them too). The Mono and Serif faces are not kept in the
-repository (only their 12 to 17 KB subsets are): download DejaVu (the committed subsets are from 2.37,
-https://dejavu-fonts.github.io) and give the directory that holds DejaVuSansMono[-Bold].ttf and
-DejaVuSerif[-Bold].ttf as the argument.
+repository (only their 12 to 18 KB subsets are): download DejaVu (the committed subsets are from 2.37,
+https://dejavu-fonts.github.io) and Tinos (1.340, https://github.com/googlefonts/tinos, SIL OFL 1.1: LICENSE-Tinos.txt),
+and give the directory that holds DejaVuSansMono[-Bold].ttf and Tinos-Regular.ttf, Tinos-Bold.ttf, Tinos-Italic.ttf and Tinos-BoldItalic.ttf as the argument.
+Names after the directory limit the run to those faces.
 
-    python tools/gen_default_font.py /path/to/dejavu-fonts-ttf-2.37/ttf     # needs: pip install fonttools
+    python tools/gen_default_font.py /path/to/fonts                          # needs: pip install fonttools
+    python tools/gen_default_font.py /path/to/fonts Tinos-Italic.ttf Tinos-BoldItalic.ttf
 """
 import io
 import sys
@@ -26,10 +29,11 @@ from fontTools.ttLib import TTFont
 
 ROOT = Path(__file__).resolve().parents[1]
 FONTS = ROOT / "data" / "fonts"
-# Sans for everything, Mono for `monospace` and Serif for `serif` (regular and bold each; no oblique). Mono and Serif
-# are DejaVu 2.37, Sans 2.35.
+# Sans for everything, Mono for `monospace` (regular and bold; no oblique) and Serif for `serif`, which a text with no
+# font-family is set in (regular, bold, italic and bold italic). Mono is DejaVu
+# 2.37, Sans 2.35, Serif is Tinos 1.340.
 FACES = ["DejaVuSans.ttf", "DejaVuSans-Bold.ttf", "DejaVuSans-Oblique.ttf", "DejaVuSans-BoldOblique.ttf",
-         "DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf", "DejaVuSerif.ttf", "DejaVuSerif-Bold.ttf"]
+         "DejaVuSansMono.ttf", "DejaVuSansMono-Bold.ttf", "Tinos-Regular.ttf", "Tinos-Bold.ttf", "Tinos-Italic.ttf", "Tinos-BoldItalic.ttf"]
 TARGET = FONTS / "embedded"
 
 # Basic Latin, Latin-1 Supplement, the punctuation/symbols text commonly carries, and the f-ligature
@@ -61,7 +65,11 @@ def subset_font(source):
 
 if __name__ == "__main__":
     extra = Path(sys.argv[1]) if len(sys.argv) > 1 else None
-    sources = {name: next((d / name for d in (FONTS, extra) if d and (d / name).is_file()), None) for name in FACES}
+    wanted = sys.argv[2:] or FACES
+    unknown = [name for name in wanted if name not in FACES]
+    if unknown:
+        sys.exit("not a face of the embedded set: " + ", ".join(unknown))
+    sources = {name: next((d / name for d in (FONTS, extra) if d and (d / name).is_file()), None) for name in wanted}
     missing = [name for name, path in sources.items() if path is None]
     if missing:
         sys.exit("not found in data/fonts or in the directory given as argument: " + ", ".join(missing))

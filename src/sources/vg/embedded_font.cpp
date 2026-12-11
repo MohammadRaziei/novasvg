@@ -41,7 +41,7 @@ font_face embedded_fallback_font(bool bold, bool italic, fallback_family family)
     // Each face is built on first use only: a machine with fonts never pays for the decode, and a program that
     // never asks for bold never decodes the bold face.
     using namespace detail;
-    // Mono and Serif have no oblique: an italic request gets the upright face.
+    // Mono has no oblique: an italic request gets the upright face.
     if(family == fallback_family::mono) {
         if(bold) {
             static const font_face face = font_face_from_embedded(embedded_font_mono_bold, embedded_font_mono_bold_size);
@@ -51,6 +51,14 @@ font_face embedded_fallback_font(bool bold, bool italic, fallback_family family)
         return face;
     }
     if(family == fallback_family::serif) {
+        if(bold && italic) {
+            static const font_face face = font_face_from_embedded(embedded_font_serif_bold_italic, embedded_font_serif_bold_italic_size);
+            return face;
+        }
+        if(italic) {
+            static const font_face face = font_face_from_embedded(embedded_font_serif_italic, embedded_font_serif_italic_size);
+            return face;
+        }
         if(bold) {
             static const font_face face = font_face_from_embedded(embedded_font_serif_bold, embedded_font_serif_bold_size);
             return face;

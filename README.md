@@ -139,7 +139,7 @@ Not implemented yet: per-primitive filter regions, `feColorMatrix` / `feTurbulen
 
 ### Fonts
 
-Font lookup works like a browser, with no OS font library involved. A `font-family` stack is walked name by name: an installed or registered font first, then a metric-compatible stand-in (`arial` → Liberation Sans / Arimo, `times new roman` → Liberation Serif / Tinos, `calibri` → Carlito, ...), then the generic keywords. Latin subsets of DejaVu Sans (regular, bold, oblique, bold oblique), DejaVu Sans Mono and DejaVu Serif (regular and bold) are compiled in as the last resort (125 KB, zlib-compressed), so text renders even on a machine with no fonts installed: `monospace` gets equal-width characters and `serif` gets serifs. For the best fidelity, install a metric-compatible family such as `fonts-liberation`.
+Font lookup works like a browser, with no OS font library involved. A `font-family` stack is walked name by name: an installed or registered font first, then a metric-compatible stand-in (`arial` → Liberation Sans / Arimo, `times new roman` → Liberation Serif / Tinos, `calibri` → Carlito, ...), then the generic keywords. Latin subsets of DejaVu Sans (regular, bold, oblique, bold oblique), DejaVu Sans Mono (regular and bold) and Tinos (regular, bold, italic, bold italic) are compiled in as the last resort (144 KB, zlib-compressed), so text renders even on a machine with no fonts installed: `monospace` gets equal-width characters and `serif` gets serifs. `serif` is Times New Roman, or a font with its metrics (Liberation Serif, Tinos, ...), on every platform, and the embedded Tinos has the same metrics: text is as wide as in a browser, and the same on every machine. A text with no `font-family` is set in `serif`, as a browser sets it (the initial value of `font-family` is the browser's own, and a browser's is a serif). For the best fidelity, install a metric-compatible family such as `fonts-liberation`.
 
 ```cpp
 #include <nova/vg/font.h>
@@ -199,7 +199,7 @@ Documentation: [mohammadraziei.github.io/novasvg](https://mohammadraziei.github.
 | `NOVA_BUILD_TESTS` | Build the unit tests | `ON` when top-level |
 | `NOVA_BUILD_PYTHON` | Build the Python bindings | `ON` when top-level |
 | `NOVA_INSTALL` | Install the CMake package (`novasvg::novasvg`, `novasvg::noflag`) | `ON` when top-level |
-| `NOVA_EMBED_DEFAULT_FONT` | Compile in the fallback fonts (DejaVu Sans, Sans Mono and Serif subsets) | `ON` |
+| `NOVA_EMBED_DEFAULT_FONT` | Compile in the fallback fonts (DejaVu Sans and Sans Mono, and Tinos subsets) | `ON` |
 | `NOVA_FOREIGN_OBJECT_SIMPLE` | Build the built-in simple HTML renderer for `<foreignObject>` | `ON` |
 | `NOVA_SANITIZE` | Build novasvg and libstb with AddressSanitizer and UndefinedBehaviorSanitizer (GCC and Clang) | `OFF` |
 

@@ -143,16 +143,31 @@ TEST_CASE("monospace gets the embedded Mono face: every character is as wide as 
 
 TEST_CASE("serif gets the embedded Serif face, not the proportional Sans")
 {
-    // DejaVu Serif advances (of 2048 units): i 655, W 2105 regular; W 2300 bold. DejaVu Sans: i 569.
+    // Tinos, which has the metrics of Times New Roman, advances (of 2048 units): a 909, W 1933 regular; a 1024, W 2048 bold.
+    // DejaVu Sans, the embedded Sans: i 569, a 1255.
     const float size = 20.f;
     const double unit = size / 2048.0;
-    CHECK(nova::svg::measure_text("iiiii", "serif", size).width == doctest::Approx(5 * 655 * unit).epsilon(0.01));
-    CHECK(nova::svg::measure_text("WWWWW", "serif", size).width == doctest::Approx(5 * 2105 * unit).epsilon(0.01));
-    CHECK(nova::svg::measure_text("WWWWW", "serif", size, true).width == doctest::Approx(5 * 2300 * unit).epsilon(0.01));
+    CHECK(nova::svg::measure_text("aaaaa", "serif", size).width == doctest::Approx(5 * 909 * unit).epsilon(0.01));
+    CHECK(nova::svg::measure_text("WWWWW", "serif", size).width == doctest::Approx(5 * 1933 * unit).epsilon(0.01));
+    CHECK(nova::svg::measure_text("aaaaa", "serif", size, true).width == doctest::Approx(5 * 1024 * unit).epsilon(0.01));
+    CHECK(nova::svg::measure_text("WWWWW", "serif", size, true).width == doctest::Approx(5 * 2048 * unit).epsilon(0.01));
     CHECK(nova::svg::measure_text("iiiii", "sans-serif", size).width == doctest::Approx(5 * 569 * unit).epsilon(0.01));
-    // No oblique Serif: italic gets the upright face.
-    CHECK(nova::svg::measure_text("WWWWW", "serif", size, false, true).width ==
-          doctest::Approx(nova::svg::measure_text("WWWWW", "serif", size).width));
+    // The italic faces are Tinos Italic (W 1706) and Tinos Bold Italic (W 1821): faces of their own, not the upright ones.
+    CHECK(nova::svg::measure_text("WWWWW", "serif", size, false, true).width == doctest::Approx(5 * 1706 * unit).epsilon(0.01));
+    CHECK(nova::svg::measure_text("WWWWW", "serif", size, true, true).width == doctest::Approx(5 * 1821 * unit).epsilon(0.01));
+}
+
+TEST_CASE("a text with no font-family is set in the serif, as a browser does it")
+{
+    // The initial value of font-family is the browser's own, and a browser's is a serif (Times New Roman): the same
+    // metrics as `serif`, not those of `sans-serif`.
+    const float size = 20.f;
+    for(const char* text : {"aaaaa", "WWWWW", "base64 raster embed (href vs xlink:href)"}) {
+        CHECK(nova::svg::measure_text(text, "", size).width == doctest::Approx(nova::svg::measure_text(text, "serif", size).width));
+        CHECK(nova::svg::measure_text(text, "", size, true).width ==
+              doctest::Approx(nova::svg::measure_text(text, "serif", size, true).width));
+    }
+    CHECK(nova::svg::measure_text("aaaaa", "", size).width < nova::svg::measure_text("aaaaa", "sans-serif", size).width);
 }
 
 TEST_CASE("bold text is drawn heavier than regular text although the machine has no fonts")
