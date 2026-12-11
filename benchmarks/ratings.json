@@ -258,8 +258,7 @@
   },
   "embedded-font-distinctive": {
    "novasvg": {
-    "vdg": 1,
-    "note": "fallback font is sans-serif where Chromium uses serif, and the caption is cut at the right edge"
+    "vdg": 0
    },
    "resvg": {
     "vdg": 2,

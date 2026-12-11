@@ -38,8 +38,8 @@
    "total_ms": 76.630159,
    "rmse": 15.401715426176962,
    "vdg": {
-    "0": 59,
-    "1": 1,
+    "0": 60,
+    "1": 0,
     "2": 0,
     "rated": 60,
     "total": 60
@@ -1216,8 +1216,7 @@
     "rmse": 55.8318725377488,
     "error": null,
     "png": "renders/novasvg/embedded-font-distinctive.png",
-    "vdg": 1,
-    "vdg_note": "fallback font is sans-serif where Chromium uses serif, and the caption is cut at the right edge"
+    "vdg": 0
    },
    "resvg": {
     "ok": true,
