@@ -416,7 +416,7 @@ inline std::optional<float> foreign_object_line_height(std::string_view raw_html
 // `normal`, `break-spaces` (mermaid's wrap mode: `display:table;
 // white-space:break-spaces; width:200px`), `pre-wrap`, `pre-line` -- may
 // wrap. No `white-space` declared at all is CSS's initial value, `normal`.
-inline bool foreign_object_allows_wrap(std::string_view raw_html)
+inline std::string foreign_object_white_space(std::string_view raw_html)
 {
     size_t pos = 0;
     while(pos < raw_html.size()) {
@@ -433,11 +433,25 @@ inline bool foreign_object_allows_wrap(std::string_view raw_html)
         auto tag = raw_html.substr(tag_start, tag_end - tag_start);
         if(auto style = html_attribute(tag, "style=")) {
             if(auto value = find_declaration_value(*style, "white-space"))
-                return !(*value == "nowrap" || *value == "pre");
+                return std::string(*value);
         }
         pos = tag_end + 1;
     }
-    return true;
+    return {};
+}
+
+inline bool foreign_object_allows_wrap(std::string_view raw_html)
+{
+    const auto value = foreign_object_white_space(raw_html);
+    return !(value == "nowrap" || value == "pre");
+}
+
+// `white-space: break-spaces` (mermaid's wrap mode) keeps the spaces at the end of a line and they take up room, unlike `normal`,
+// where they hang and are not counted: a word is taken onto a line only if the space after it fits too, and a centred line is
+// centred with its space (half a space to the left of where it would be without it), as a browser does.
+inline bool foreign_object_breaks_spaces(std::string_view raw_html)
+{
+    return foreign_object_white_space(raw_html) == "break-spaces";
 }
 
 // The px width the HTML itself constrains its text to, when it says so:
@@ -497,7 +511,8 @@ inline size_t foreign_object_word_piece_end(const std::u32string& chars, size_t 
 // foreign_object_word_piece_end()). A single piece wider than maxWidth stays
 // alone on an overflowing line -- CSS never breaks inside a word by default;
 // render() lets that one line overflow, or condenses it for a nowrap label.
-inline void wrap_foreign_object_paragraph(const std::u32string& paragraph, const foreign_object_face& font_, float max_width, std::vector<std::u32string>& lines)
+inline void wrap_foreign_object_paragraph(const std::u32string& paragraph, const foreign_object_face& font_, float max_width, std::vector<std::u32string>& lines,
+                                          bool break_spaces = false)
 {
     // Browsers lay out in 1/64px units, so "fits" tolerates that much slack.
     const float limit = max_width + 1.f / 128.f;
@@ -517,6 +532,8 @@ inline void wrap_foreign_object_paragraph(const std::u32string& paragraph, const
             const auto piece_end = foreign_object_word_piece_end(paragraph, i, word_end);
             auto piece = paragraph.substr(i, piece_end - i);
             i = piece_end;
+            const bool space_follows = piece_end == word_end && word_end < paragraph.size();
+            const bool breaks_at_space = first_piece;  // a break before this piece is a break at the space that precedes the word
 
             if(current.empty()) {
                 current = std::move(piece);
@@ -528,9 +545,15 @@ inline void wrap_foreign_object_paragraph(const std::u32string& paragraph, const
                 candidate += U' ';  // a space only between words, not between the pieces of one
             candidate += piece;
             first_piece = false;
-            if(font_.measure_text(std::u32string_view(candidate)) <= limit) {
+            // break-spaces: the space after the word is part of the line, so it has to fit too (see foreign_object_breaks_spaces())
+            auto measured = candidate;
+            if(break_spaces && space_follows)
+                measured += U' ';
+            if(font_.measure_text(std::u32string_view(measured)) <= limit) {
                 current = std::move(candidate);
             } else {
+                if(break_spaces && breaks_at_space)
+                    current += U' ';  // the line keeps the space it broke at
                 lines.push_back(std::move(current));
                 current = std::move(piece);
             }
@@ -624,7 +647,8 @@ inline foreign_object_line make_foreign_object_line(const std::u32string& chars,
 }
 
 // Lays ONE paragraph out into lines (appended to `lines`). With maxWidth <= 0 it never soft-wraps.
-inline void wrap_foreign_object_styled_paragraph(const std::vector<foreign_object_segment>& paragraph, const foreign_object_fonts& fonts, float max_width, std::vector<foreign_object_line>& lines)
+inline void wrap_foreign_object_styled_paragraph(const std::vector<foreign_object_segment>& paragraph, const foreign_object_fonts& fonts, float max_width, std::vector<foreign_object_line>& lines,
+                                                 bool break_spaces = false)
 {
     bool uniform = true;
     for(const auto& segment : paragraph)
@@ -641,7 +665,7 @@ inline void wrap_foreign_object_styled_paragraph(const std::vector<foreign_objec
         const auto& font_ = fonts.get(style);
         if(max_width > 0.f && !font_.is_null()) {
             std::vector<std::u32string> wrapped;
-            wrap_foreign_object_paragraph(chars, font_, max_width, wrapped);
+            wrap_foreign_object_paragraph(chars, font_, max_width, wrapped, break_spaces);
             for(auto& line : wrapped)
                 lines.push_back(foreign_object_line{foreign_object_run{std::move(line), style}});
         } else {
@@ -687,6 +711,8 @@ inline void wrap_foreign_object_styled_paragraph(const std::vector<foreign_objec
             auto piece = chars.substr(i, piece_end - i);
             std::vector<foreign_object_style> piece_styles(styles.begin() + long(i), styles.begin() + long(piece_end));
             i = piece_end;
+            const bool space_follows = piece_end == word_end && word_end < chars.size();
+            const bool breaks_at_space = first_piece;
 
             if(current.empty()) {
                 current = std::move(piece);
@@ -703,10 +729,20 @@ inline void wrap_foreign_object_styled_paragraph(const std::vector<foreign_objec
             candidate += piece;
             candidate_styles.insert(candidate_styles.end(), piece_styles.begin(), piece_styles.end());
             first_piece = false;
-            if(measure_foreign_object_cells(candidate, candidate_styles, fonts) <= limit) {
+            auto measured = candidate;
+            auto measured_styles = candidate_styles;
+            if(break_spaces && space_follows) {
+                measured += U' ';
+                measured_styles.push_back(styles[word_end]);
+            }
+            if(measure_foreign_object_cells(measured, measured_styles, fonts) <= limit) {
                 current = std::move(candidate);
                 current_styles = std::move(candidate_styles);
             } else {
+                if(break_spaces && breaks_at_space) {
+                    current += U' ';  // the line keeps the space it broke at
+                    current_styles.push_back(space_style);
+                }
                 lines.push_back(make_foreign_object_line(current, current_styles));
                 current = std::move(piece);
                 current_styles = std::move(piece_styles);
@@ -718,12 +754,13 @@ inline void wrap_foreign_object_styled_paragraph(const std::vector<foreign_objec
 }
 
 // Lines of a styled text, honouring its forced breaks; wrapWidth <= 0 = no soft wrapping. Never empty.
-inline std::vector<foreign_object_line> layout_foreign_object_text(const std::vector<foreign_object_segment>& segments, const foreign_object_fonts& fonts, float wrap_width)
+inline std::vector<foreign_object_line> layout_foreign_object_text(const std::vector<foreign_object_segment>& segments, const foreign_object_fonts& fonts, float wrap_width,
+                                                                   bool break_spaces = false)
 {
     std::vector<foreign_object_line> lines;
     for(const auto& paragraph : split_foreign_object_paragraphs(segments)) {
         if(!paragraph.empty())
-            wrap_foreign_object_styled_paragraph(paragraph, fonts, wrap_width, lines);
+            wrap_foreign_object_styled_paragraph(paragraph, fonts, wrap_width, lines, break_spaces);
     }
     if(lines.empty())
         lines.emplace_back();
@@ -797,7 +834,7 @@ inline foreign_object_metrics measure_foreign_object_segments(std::string_view r
         else if(auto declared = foreign_object_declared_width(raw_html))
             wrap_width = *declared;
     }
-    auto lines = layout_foreign_object_text(segments, fonts, wrap_width);
+    auto lines = layout_foreign_object_text(segments, fonts, wrap_width, wrap_width > 0.f && foreign_object_breaks_spaces(raw_html));
     metrics.line_count = int(lines.size());
     metrics.line_height = foreign_object_line_height(raw_html, font_.size()).value_or(font_.height() * 1.2f);
     metrics.height = metrics.line_height * float(metrics.line_count);

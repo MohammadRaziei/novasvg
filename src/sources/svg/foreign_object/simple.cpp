@@ -49,7 +49,7 @@ void foreign_object_simple::render(const foreign_object_context& context, foreig
     const auto& box_ = context.box;
     // A browser wraps HTML text at its box's edge unless CSS says nowrap/pre.
     const bool soft_wraps = foreign_object_allows_wrap(std::string(context.markup));
-    auto lines = layout_foreign_object_text(segments, fonts, soft_wraps ? box_.w : 0.f);
+    auto lines = layout_foreign_object_text(segments, fonts, soft_wraps ? box_.w : 0.f, soft_wraps && foreign_object_breaks_spaces(std::string(context.markup)));
 
     // Real line-height from the HTML's own `line-height:` (mermaid's content usually says 1.5) when present and
     // parseable; falls back to a 1.2x default (roughly a browser's own "normal") otherwise -- e.g. for %/em

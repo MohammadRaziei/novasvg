@@ -37,6 +37,16 @@ std::optional<foreign_object_size> measure(const std::string& html, float max_wi
     return measure_foreign_object(*renderer, markup, base_font(), family, 400, false, max_width);
 }
 
+// The same, in a div that says how it treats white space (mermaid's wrap mode is `display: table; white-space: break-spaces`).
+std::optional<foreign_object_size> measure_with_white_space(const std::string& white_space, const std::string& html, float max_width)
+{
+    const auto renderer = default_foreign_object_renderer();
+    REQUIRE(renderer != nullptr);
+    const std::string markup =
+        "<div xmlns=\"http://www.w3.org/1999/xhtml\" style=\"display: table; white-space: " + white_space + ";\"><span><p>" + html + "</p></span></div>";
+    return measure_foreign_object(*renderer, markup, base_font(), family, 400, false, max_width);
+}
+
 int lines(const std::string& html, float max_width)
 {
     const auto size = measure(html, max_width);
@@ -89,4 +99,34 @@ TEST_CASE("foreignObject: <code>, <tt>, <kbd>, <samp> and font-family: monospace
     CHECK(no_wrap("<span style=\"font-family: 'Courier New', monospace\">iiiiiiiiii</span>") == doctest::Approx(mono).epsilon(0.001));
     CHECK(no_wrap("a <code>b</code> c") > 0.f);
     CHECK(lines("a <code>b</code> c", 300.f) == 1);   // <code> stays in the run it is in
+}
+
+TEST_CASE("foreignObject wrap: break-spaces counts the space after a word, normal does not")
+{
+    // Under `white-space: normal` the space at the end of a line hangs and does not count; under `break-spaces` it stays and takes
+    // room, so a word goes on a line only if the space after it fits too. Mermaid's labels are break-spaces, and a browser wraps
+    // them at a width where "word word word" would have kept two words on the first line.
+    const auto width_of = [](const std::string& text) { return measure("x", 1000.f).has_value() ? measure_with_white_space("normal", text, 100000.f)->width : 0.f; };
+    const float two = width_of("aaaa aaaa");
+    const float three = width_of("aaaa aaaa aaaa");
+    const float space = width_of("aaaa aaaa") - width_of("aaaa") * 2.f;
+    REQUIRE(space > 1.f);
+
+    const std::string four = "aaaa aaaa aaaa aaaa";
+
+    // 1. a width where "aaaa aaaa" fits and "aaaa aaaa " does not
+    const float tight = two + space / 2.f;
+    CHECK(measure_with_white_space("normal", four, tight)->line_count == 2);        // aaaa aaaa / aaaa aaaa
+    CHECK(measure_with_white_space("break-spaces", four, tight)->line_count == 3);  // aaaa_ / aaaa_ / aaaa aaaa
+
+    // 2. a width that holds the two words and their space: the same two lines, but the first one keeps its space, which counts in
+    // the width of the text (a centred line is centred with it)
+    const float roomy = two + space;
+    CHECK(measure_with_white_space("normal", four, roomy)->line_count == 2);
+    CHECK(measure_with_white_space("break-spaces", four, roomy)->line_count == 2);
+    CHECK(measure_with_white_space("normal", four, roomy)->width == doctest::Approx(two));
+    CHECK(measure_with_white_space("break-spaces", four, roomy)->width == doctest::Approx(two + space).epsilon(0.01));
+
+    // 3. the last word has no space after it: the whole text fits on a line as wide as it is
+    CHECK(measure_with_white_space("break-spaces", "aaaa aaaa aaaa", three)->line_count == 1);
 }
