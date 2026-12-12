@@ -307,7 +307,6 @@ NB_MODULE(novasvg_py, m) {
         .def_static("from_name", &stb::color::from_name, "value"_a)
         .def("value", &stb::color::value,
              "Get the color packed as a 0xRRGGBBAA integer.")
-        .def("to_int", &stb::color::value)
         .def_static("rgba", [](uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
             return stb::color(r, g, b, a);
         }, "r"_a, "g"_a, "b"_a, "a"_a = 255)
@@ -461,7 +460,7 @@ NB_MODULE(novasvg_py, m) {
     nb::class_<nova::svg::element, nova::svg::node>(m, "Element")
         .def(nb::init<>(), "Construct a null element.")
         .def("has_attribute", &nova::svg::element::has_attribute, "name"_a, "Check if an attribute exists.")
-        .def("get_attribute", &nova::svg::element::attribute, "name"_a, nb::rv_policy::reference, "Get an attribute value.")
+        .def("attribute", &nova::svg::element::attribute, "name"_a, nb::rv_policy::reference, "Get an attribute value.")
         .def("set_attribute", &nova::svg::element::set_attribute, "name"_a, "value"_a, "Set an attribute value.")
         .def("render", static_cast<void (nova::svg::element::*)(nova::vg::pixmap&, const stb::matrix&) const>(&nova::svg::element::render), "bitmap"_a, "matrix"_a = stb::matrix(), "Render the element onto a bitmap.")
         .def("render_to_bitmap", &nova::svg::element::render_to_pixmap, 
@@ -472,11 +471,11 @@ NB_MODULE(novasvg_py, m) {
             return el.render_to_pixmap(width, height, stb::color::from_value(background_color));
         }, "width"_a = -1, "height"_a = -1, "background_color"_a = 0u,
            "Render the element using a packed 0xRRGGBBAA background color.")
-        .def("get_local_matrix", &nova::svg::element::local_matrix, "Get the local transformation matrix.")
-        .def("get_global_matrix", &nova::svg::element::global_matrix, "Get the global transformation matrix.")
-        .def("get_local_bounding_box", &nova::svg::element::local_bounding_box, "Get the local bounding box.")
-        .def("get_global_bounding_box", &nova::svg::element::global_bounding_box, "Get the global bounding box.")
-        .def("get_bounding_box", &nova::svg::element::bounding_box, "Get the bounding box without transformations.")
+        .def("local_matrix", &nova::svg::element::local_matrix, "Get the local transformation matrix.")
+        .def("global_matrix", &nova::svg::element::global_matrix, "Get the global transformation matrix.")
+        .def("local_bounding_box", &nova::svg::element::local_bounding_box, "Get the local bounding box.")
+        .def("global_bounding_box", &nova::svg::element::global_bounding_box, "Get the global bounding box.")
+        .def("bounding_box", &nova::svg::element::bounding_box, "Get the bounding box without transformations.")
         .def("children", &nova::svg::element::children, "Get child nodes.");
 
     // --- Bind document Class ---
@@ -490,17 +489,17 @@ NB_MODULE(novasvg_py, m) {
         .value("EMBED_IGNORE_LICENSE", nova::svg::document::pdf_text::embed_ignore_license);
 
     nb::class_<nova::svg::document>(m, "Document")
-        .def_static("load_from_file", &nova::svg::document::load_file, "path"_a, "Load an SVG document from a file.")
-        .def_static("load_from_data", 
+        .def_static("load_file", &nova::svg::document::load_file, "path"_a, "Load an SVG document from a file.")
+        .def_static("load_data", 
             nb::overload_cast<const std::string&>(&nova::svg::document::load_data), 
             "string"_a, "Load an SVG document from a string.")
-        .def_static("load_from_data", 
+        .def_static("load_data", 
             [](const nb::bytes& data) {
                 return nova::svg::document::load_data(reinterpret_cast<const char*>(data.data()), data.size());
             }, 
             "data"_a, "Load an SVG document from a bytes object.")
-        .def("apply_stylesheet", &nova::svg::document::apply_style_sheet, "content"_a, "Apply a CSS stylesheet to the document.")
-        .def("query_selector_all", &nova::svg::document::query_selector_all, "content"_a, "Select elements matching a CSS selector.")
+        .def("apply_style_sheet", &nova::svg::document::apply_style_sheet, "content"_a, "Apply a CSS stylesheet to the document.")
+        .def("query_selector_all", &nova::svg::document::query_selector_all, "selector"_a, "Select elements matching a CSS selector.")
         .def_prop_ro("width", &nova::svg::document::width, "Get the intrinsic width of the document.")
         .def_prop_ro("height", &nova::svg::document::height, "Get the intrinsic height of the document.")
         .def("bounding_box", &nova::svg::document::bounding_box, "Get the bounding box of the document content.")
@@ -530,6 +529,6 @@ NB_MODULE(novasvg_py, m) {
              "mode"_a = nova::svg::document::pdf_mode::vector, "dpi"_a = 192.f, "text"_a = nova::svg::document::pdf_text::outlines,
              "Write render_to_pdf() to a file; False when nothing could be rendered or written.")
         .def("element_from_point", &nova::svg::document::element_from_point, "x"_a, "y"_a, "Get the topmost element at a specific point.")
-        .def("get_element_by_id", &nova::svg::document::element_by_id, "id"_a, "Get an element by its ID.")
+        .def("element_by_id", &nova::svg::document::element_by_id, "id"_a, "Get an element by its ID.")
         .def("document_element", &nova::svg::document::document_element, "Get the root element of the document.");
 }

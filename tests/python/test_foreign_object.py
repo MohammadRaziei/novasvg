@@ -112,7 +112,7 @@ class TestMeasureWrapping:
 
 def _ink_height(svg):
     """Height in px of the rows that contain dark (text) pixels."""
-    arr = novasvg.Document.load_from_data(svg).render_to_bitmap().numpy()
+    arr = novasvg.Document.load_data(svg).render_to_bitmap().numpy()
     dark = (arr[:, :, 3] > 0) & (arr[:, :, :3].sum(axis=2) < 300)
     rows = np.where(dark.any(axis=1))[0]
     return int(rows[-1] - rows[0] + 1) if len(rows) else 0
@@ -134,7 +134,7 @@ class TestPaintWrapping:
 
 def _ink_width(svg):
     """Width in px of the columns that contain dark (text) pixels."""
-    arr = novasvg.Document.load_from_data(svg).render_to_bitmap().numpy()
+    arr = novasvg.Document.load_data(svg).render_to_bitmap().numpy()
     dark = (arr[:, :, 3] > 0) & (arr[:, :, :3].sum(axis=2) < 300)
     cols = np.where(dark.any(axis=0))[0]
     return int(cols[-1] - cols[0] + 1) if len(cols) else 0

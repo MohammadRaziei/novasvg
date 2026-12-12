@@ -98,7 +98,7 @@ class TestIsValidSelector:
         assert novasvg.is_valid_selector(selector) is False
 
     def test_tells_no_match_from_wrong(self):
-        doc = novasvg.Document.load_from_data(SVG)
+        doc = novasvg.Document.load_data(SVG)
         assert doc.query_selector_all("ellipse") == []      # valid, nothing matches
         assert novasvg.is_valid_selector("ellipse") is True
         assert novasvg.is_valid_selector("ellipse[") is False
@@ -107,7 +107,7 @@ class TestIsValidSelector:
 class TestRenderToPdf:
     @pytest.fixture
     def doc(self):
-        return novasvg.Document.load_from_data(SVG)
+        return novasvg.Document.load_data(SVG)
 
     def test_vector_is_a_pdf(self, doc):
         data = doc.render_to_pdf()
@@ -132,5 +132,5 @@ class TestRenderToPdf:
         assert doc.save_pdf(str(tmp_path / "no" / "such" / "dir" / "a.pdf")) is False
 
     def test_a_document_without_a_size_gives_empty_bytes(self):
-        doc = novasvg.Document.load_from_data('<svg xmlns="http://www.w3.org/2000/svg"/>')
+        doc = novasvg.Document.load_data('<svg xmlns="http://www.w3.org/2000/svg"/>')
         assert doc is None or doc.render_to_pdf() == b""

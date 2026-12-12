@@ -8,7 +8,7 @@ HEAD = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">'
 
 
 def _doc(body):
-    return novasvg.Document.load_from_data(HEAD + body + "</svg>")
+    return novasvg.Document.load_data(HEAD + body + "</svg>")
 
 
 def test_title_text():

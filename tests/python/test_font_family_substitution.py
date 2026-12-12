@@ -106,7 +106,7 @@ def test_text_in_an_svg_uses_the_substituted_face():
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="200" height="60">'
                '<rect width="100%" height="100%" fill="white"/>'
                f'<text x="5" y="40" font-size="32" font-family="{family}">AAA</text></svg>')
-        bitmap = novasvg.Document.load_from_data(svg).render_to_bitmap(-1, -1, 0)
+        bitmap = novasvg.Document.load_data(svg).render_to_bitmap(-1, -1, 0)
         bitmap.convert_to_rgba()
         return np.asarray(bitmap.numpy())
 

@@ -26,7 +26,7 @@ from novasvg import Color
 novasvg.svg2png("artwork.svg", "artwork.png", width=800, background_color=Color.white())
 
 # Or keep the parsed document and render it as many times as you like
-doc = novasvg.Document.load_from_file("artwork.svg")
+doc = novasvg.Document.load_file("artwork.svg")
 print(doc.width, doc.height)
 
 bitmap = doc.render_to_bitmap(width=800)      # height follows the aspect ratio
@@ -39,8 +39,8 @@ png_bytes = bitmap.to_png()                   # or in memory, no temp file
 ### `Document`
 
 ```python
-doc = novasvg.Document.load_from_file("image.svg")
-doc = novasvg.Document.load_from_data(svg_string)     # str or bytes
+doc = novasvg.Document.load_file("image.svg")
+doc = novasvg.Document.load_data(svg_string)     # str or bytes
 
 doc.width, doc.height                  # floats
 doc.bounding_box()                     # Box
@@ -50,9 +50,9 @@ bitmap = doc.render_to_bitmap(400, 300, Color.white())    # with a background
 bitmap = doc.render_to_bitmap(400, 300, 0xFFFFFFFF)       # packed 0xRRGGBBAA also works
 
 root     = doc.document_element()
-element  = doc.get_element_by_id("my-element")
+element  = doc.element_by_id("my-element")
 elements = doc.query_selector_all("rect, circle")         # CSS selectors
-doc.apply_stylesheet("circle { fill: purple; }")
+doc.apply_style_sheet("circle { fill: purple; }")
 ```
 
 ### `Bitmap`
@@ -89,7 +89,7 @@ NumPy and Pillow are optional extras (`pip install "novasvg[numpy]"`, `"novasvg[
 import numpy as np
 import novasvg
 
-bm = novasvg.Document.load_from_file("art.svg").render_to_bitmap(400)
+bm = novasvg.Document.load_file("art.svg").render_to_bitmap(400)
 
 # Zero-copy views of the Bitmap's own memory (raw, see "Pixel format" below)
 bm.shape                       # (height, width, 4)
@@ -123,15 +123,15 @@ If NumPy is missing, `numpy()` and `np.asarray(bitmap)` raise an `ImportError` t
 ### `Element`
 
 ```python
-rect = doc.get_element_by_id("rect1")
+rect = doc.element_by_id("rect1")
 
 if rect.has_attribute("fill"):
-    color = rect.get_attribute("fill")
+    color = rect.attribute("fill")
 rect.set_attribute("fill", "#00FF00")
 
-rect.get_local_bounding_box()      # Box
-rect.get_global_bounding_box()     # Box
-rect.get_local_matrix()            # Matrix
+rect.local_bounding_box()      # Box
+rect.global_bounding_box()     # Box
+rect.local_matrix()            # Matrix
 rect.children()
 
 rect.render_to_bitmap(width=200, height=200)       # render just this element
@@ -177,9 +177,9 @@ svg = """
 </svg>
 """
 
-doc = novasvg.Document.load_from_data(svg)
+doc = novasvg.Document.load_data(svg)
 
-rect = doc.get_element_by_id("rect1")
+rect = doc.element_by_id("rect1")
 rect.set_attribute("fill", "#00FF00")
 rect.set_attribute("stroke", "black")
 rect.set_attribute("stroke-width", "3")

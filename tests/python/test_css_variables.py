@@ -17,7 +17,7 @@ def _svg(root_style, body, sheet=""):
 
 
 def _pixel(svg, x=10, y=10):
-    bitmap = novasvg.Document.load_from_data(svg).render_to_bitmap(-1, -1, 0)
+    bitmap = novasvg.Document.load_data(svg).render_to_bitmap(-1, -1, 0)
     bitmap.convert_to_rgba()
     r, g, b, a = (int(v) for v in bitmap.numpy()[y, x])
     return (r, g, b) if a else None
@@ -51,8 +51,8 @@ def test_custom_properties_inherit_and_can_be_overridden():
 
 
 def test_a_stylesheet_applied_after_loading_changes_the_result():
-    document = novasvg.Document.load_from_data(_svg("--c:red", rect('fill="var(--c)"')))
-    document.apply_stylesheet(":root{--c:blue !important}")
+    document = novasvg.Document.load_data(_svg("--c:red", rect('fill="var(--c)"')))
+    document.apply_style_sheet(":root{--c:blue !important}")
     bitmap = document.render_to_bitmap(-1, -1, 0)
     bitmap.convert_to_rgba()
     r, g, b, _ = (int(v) for v in bitmap.numpy()[10, 10])

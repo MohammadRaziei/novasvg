@@ -7,7 +7,7 @@ SVG_OPEN = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">'
 
 def _render(inner):
     svg = SVG_OPEN + inner + "</svg>"
-    bitmap = novasvg.Document.load_from_data(svg).render_to_bitmap(-1, -1, 0)  # 0 = transparent background
+    bitmap = novasvg.Document.load_data(svg).render_to_bitmap(-1, -1, 0)  # 0 = transparent background
     bitmap.convert_to_rgba()  # numpy() is BGRA until converted
     return bitmap.numpy()
 

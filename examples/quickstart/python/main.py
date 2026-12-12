@@ -6,7 +6,7 @@ from novasvg import Color
 out = Path("out")
 out.mkdir(exist_ok=True)
 
-doc = novasvg.Document.load_from_file("nova.svg")
+doc = novasvg.Document.load_file("nova.svg")
 print(f"{doc.width:.1f}x{doc.height:.1f}")
 
 # The height follows the aspect ratio of the document when only the width is given.

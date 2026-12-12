@@ -39,7 +39,7 @@ def _svg(body, w=360, h=120):
 
 
 def _pdf(body, text):
-    return novasvg.Document.load_from_data(_svg(body)).render_to_pdf(text=text)
+    return novasvg.Document.load_data(_svg(body)).render_to_pdf(text=text)
 
 
 def _text(body, text):
@@ -158,5 +158,5 @@ class TestLicense:
 
 def test_save_pdf_takes_the_same_option(tmp_path):
     out = tmp_path / "a.pdf"
-    assert novasvg.Document.load_from_data(_svg(LATIN)).save_pdf(str(out), text=PdfText.EMBED)
+    assert novasvg.Document.load_data(_svg(LATIN)).save_pdf(str(out), text=PdfText.EMBED)
     assert len(_embedded(out.read_bytes())) == 1

@@ -8,7 +8,7 @@ import novasvg
 
 def _alpha_pixels(inner):
     svg = f'<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">{inner}</svg>'
-    arr = novasvg.Document.load_from_data(svg).render_to_bitmap(background_color=0).numpy()
+    arr = novasvg.Document.load_data(svg).render_to_bitmap(background_color=0).numpy()
     return int((arr[:, :, 3] > 0).sum())
 
 

@@ -17,7 +17,7 @@ def _svg(body, style=""):
 
 
 def _pixel(svg, x=10, y=10):
-    bitmap = novasvg.Document.load_from_data(svg).render_to_bitmap(-1, -1, 0)  # transparent background
+    bitmap = novasvg.Document.load_data(svg).render_to_bitmap(-1, -1, 0)  # transparent background
     bitmap.convert_to_rgba()
     r, g, b, a = (int(v) for v in bitmap.numpy()[y, x])
     return (r, g, b) if a else None
@@ -81,8 +81,8 @@ def test_setting_an_attribute_through_the_api_still_beats_everything_in_the_docu
     # a program that loads a document and then changes a colour means it, whatever CSS the file carried
     for style, sheet in [('style="fill:#f00 !important"', ""), ('style="fill:#f00"', "rect{fill:#0f0 !important}"),
                          ('style="fill:#f00 !important"', "rect{fill:#0f0 !important}")]:
-        doc = novasvg.Document.load_from_data(_svg(rect(f'id="r" {style}'), sheet))
-        doc.get_element_by_id("r").set_attribute("fill", "#00f")
+        doc = novasvg.Document.load_data(_svg(rect(f'id="r" {style}'), sheet))
+        doc.element_by_id("r").set_attribute("fill", "#00f")
         bitmap = doc.render_to_bitmap(-1, -1, 0)
         bitmap.convert_to_rgba()
         assert tuple(int(v) for v in bitmap.numpy()[10, 10][:3]) == BLUE, (style, sheet)

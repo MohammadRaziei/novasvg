@@ -16,7 +16,7 @@ def _svg(body, w=W, h=H):
 
 
 def _text(body):
-    data = novasvg.Document.load_from_data(_svg(body)).render_to_pdf()
+    data = novasvg.Document.load_data(_svg(body)).render_to_pdf()
     return pdfium.PdfDocument(data)[0].get_textpage().get_text_range()
 
 
@@ -62,7 +62,7 @@ class TestNotThere:
                      '<rect width="300" height="120" fill="#06c" mask="url(#m)"/>') == ""
 
     def test_raster_mode_is_one_bitmap(self):
-        doc = novasvg.Document.load_from_data(_svg('<text x="8" y="40" font-size="20">Hello</text>'))
+        doc = novasvg.Document.load_data(_svg('<text x="8" y="40" font-size="20">Hello</text>'))
         data = doc.render_to_pdf(novasvg.PdfMode.RASTER)
         assert pdfium.PdfDocument(data)[0].get_textpage().get_text_range() == ""
 
@@ -72,7 +72,7 @@ class TestPlacement:
         # <text x=8 y=40 font-size=20>: the first character starts at 8 px = 6 pt, the baseline is (120 - 40) px = 60 pt
         # above the bottom edge of the page... in points: (120 - 40) * 0.75.
         text = "Hello, world"
-        data = novasvg.Document.load_from_data(
+        data = novasvg.Document.load_data(
             _svg(f'<text x="8" y="40" font-size="20" font-family="sans-serif">{text}</text>')).render_to_pdf()
         tp = pdfium.PdfDocument(data)[0].get_textpage()
         assert tp.get_text_range() == text
@@ -83,7 +83,7 @@ class TestPlacement:
         assert first[1] == pytest.approx((H - 40) * 0.75, abs=2.0)       # its baseline
 
     def test_translated_text_moves_with_its_transform(self):
-        data = novasvg.Document.load_from_data(
+        data = novasvg.Document.load_data(
             _svg('<g transform="translate(100 20)"><text x="8" y="40" font-size="20">Moved</text></g>')).render_to_pdf()
         tp = pdfium.PdfDocument(data)[0].get_textpage()
         first = tp.get_charbox(0)

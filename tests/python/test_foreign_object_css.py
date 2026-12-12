@@ -37,7 +37,7 @@ def svg(rows, css="", svg_id="root"):
 
 
 def render(doc_or_text):
-    doc = novasvg.Document.load_from_data(doc_or_text) if isinstance(doc_or_text, str) else doc_or_text
+    doc = novasvg.Document.load_data(doc_or_text) if isinstance(doc_or_text, str) else doc_or_text
     bitmap = doc.render_to_bitmap(-1, -1, 0)
     bitmap.convert_to_rgba()
     return np.asarray(bitmap.numpy())
@@ -169,13 +169,13 @@ def test_a_transparent_background_paints_nothing():
 # --- stylesheets applied after loading --------------------------------------------------------------
 
 def test_a_stylesheet_applied_later_wins_over_the_one_in_the_file():
-    doc = novasvg.Document.load_from_data(svg([("hot", WORD)], ".hot span{color:#00f}"))
-    doc.apply_stylesheet(".hot span{color:#f00}")
+    doc = novasvg.Document.load_data(svg([("hot", WORD)], ".hot span{color:#00f}"))
+    doc.apply_style_sheet(".hot span{color:#f00}")
     assert text_color(render(doc), 0) == RED
 
 
 def test_the_rules_in_the_file_still_apply_next_to_a_later_stylesheet():
-    doc = novasvg.Document.load_from_data(svg([("hot", WORD)], ".hot span{color:#00f}"))
-    doc.apply_stylesheet(".hot div{background-color:#ff0}")
+    doc = novasvg.Document.load_data(svg([("hot", WORD)], ".hot span{color:#00f}"))
+    doc.apply_style_sheet(".hot div{background-color:#ff0}")
     pixels = render(doc)
     assert text_color(pixels, 0, box=YELLOW) == BLUE and yellow_pixels(pixels, 0) > 500

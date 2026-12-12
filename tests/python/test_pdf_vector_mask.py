@@ -21,7 +21,7 @@ TWO_CIRCLES = '<clipPath id="c"><circle cx="35" cy="50" r="25"/><circle cx="65" 
 
 
 def _both(svg):
-    doc = novasvg.Document.load_from_data(svg)
+    doc = novasvg.Document.load_data(svg)
     pdf = doc.render_to_pdf()
     page = pdfium.PdfDocument(pdf)[0].render(scale=96 / 72).to_pil().convert("RGB")
     raster = Image.open(io.BytesIO(doc.render_to_bitmap(100, 100, 0xFFFFFFFF).to_png())).convert("RGB")

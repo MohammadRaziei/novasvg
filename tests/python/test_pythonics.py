@@ -19,38 +19,38 @@ class TestColor:
         assert c.a == 128
         # Check integer packing (ARGB)
         # 0x80FF0000 -> 2155905152 in decimal
-        assert c.to_int() == 0xFF000080
+        assert c.value() == 0xFF000080
 
     def test_predefined_colors(self):
         red = novasvg.Color.red()
-        assert red.to_int() == 0xFF0000FF
+        assert red.value() == 0xFF0000FF
         assert red.r == 255
         
         white = novasvg.Color.white()
-        assert white.to_int() == 0xFFFFFFFF
+        assert white.value() == 0xFFFFFFFF
         
         transparent = novasvg.Color.transparent()
-        assert transparent.to_int() == 0x00000000
+        assert transparent.value() == 0x00000000
 
     def test_from_hash(self):
         # Full hex without alpha
         c1 = novasvg.Color.from_hash("#00FF00")
-        assert c1.to_int() == 0x00FF00FF
+        assert c1.value() == 0x00FF00FF
         
         # Short hex
         c2 = novasvg.Color.from_hash("#0F0")
-        assert c2.to_int() == 0x00FF00FF
+        assert c2.value() == 0x00FF00FF
         
         # Hex with alpha
         c3 = novasvg.Color.from_hash("#FF000080") # Red with 50% alpha
-        assert c3.to_int() == 0xFF000080
+        assert c3.value() == 0xFF000080
 
     def test_from_name(self):
         c1 = novasvg.Color.from_name("blue")
-        assert c1.to_int() == 0x0000FFFF
+        assert c1.value() == 0x0000FFFF
         
         c2 = novasvg.Color.from_name("OrAnGe") # Case insensitive
-        assert c2.to_int() == 0xFFA500FF
+        assert c2.value() == 0xFFA500FF
 
     def test_from_name_invalid(self):
         with pytest.raises(ValueError):

@@ -78,7 +78,7 @@ import novasvg
 
 novasvg.svg2png("artwork.svg", "artwork.png", width=800)     # one call
 
-doc = novasvg.Document.load_from_file("artwork.svg")         # or keep the document
+doc = novasvg.Document.load_file("artwork.svg")         # or keep the document
 bitmap = doc.render_to_bitmap(width=800)
 bitmap.write_to_png("artwork.png")
 ```

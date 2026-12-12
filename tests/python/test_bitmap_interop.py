@@ -17,7 +17,7 @@ SVG = (
 
 @pytest.fixture
 def bitmap():
-    return novasvg.Document.load_from_data(SVG).render_to_bitmap(8, 6)
+    return novasvg.Document.load_data(SVG).render_to_bitmap(8, 6)
 
 
 def test_shape_and_repr(bitmap):

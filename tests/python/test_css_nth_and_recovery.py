@@ -11,7 +11,7 @@ WHITE, RED, BLACK = (255, 255, 255), (255, 0, 0), (0, 0, 0)
 
 
 def _pixel(svg, x, y):
-    bitmap = novasvg.Document.load_from_data(svg).render_to_bitmap(-1, -1, 0xFFFFFFFF)
+    bitmap = novasvg.Document.load_data(svg).render_to_bitmap(-1, -1, 0xFFFFFFFF)
     bitmap.convert_to_rgba()
     r, g, b, a = (int(v) for v in bitmap.numpy()[y, x])
     return (r, g, b)

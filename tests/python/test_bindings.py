@@ -5,15 +5,15 @@ class TestBindings:
     """Test cases for direct C++ class bindings."""
 
     def test_document_load_from_string(self, sample_svg_content):
-        doc = novasvg.Document.load_from_data(sample_svg_content)
+        doc = novasvg.Document.load_data(sample_svg_content)
         assert doc is not None
         assert doc.width == 100
         assert doc.height == 100
 
     def test_document_get_element_by_id(self):
         svg = '<svg id="root" width="10" height="10"><rect id="myRect" x="5" y="5" width="5" height="5"/></svg>'
-        doc = novasvg.Document.load_from_data(svg)
-        rect = doc.get_element_by_id("myRect")
+        doc = novasvg.Document.load_data(svg)
+        rect = doc.element_by_id("myRect")
         assert not rect.is_null()
         assert rect.has_attribute("x")
 
@@ -91,7 +91,7 @@ def _decode_png_rgba(data):
 def _solid_bitmap(fill, opacity=1.0, size=8):
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}">'
            f'<rect width="{size}" height="{size}" fill="{fill}" fill-opacity="{opacity}"/></svg>')
-    return novasvg.Document.load_from_data(svg).render_to_bitmap(size, size, 0)
+    return novasvg.Document.load_data(svg).render_to_bitmap(size, size, 0)
 
 
 class TestBitmapEncoders:
@@ -132,7 +132,7 @@ class TestBitmapEncoders:
     def test_to_jpg_quality_changes_output(self):
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
                '<circle cx="32" cy="32" r="20" fill="#e91e63"/><rect x="4" y="4" width="20" height="9" fill="#1e88e5"/></svg>')
-        bmp = novasvg.Document.load_from_data(svg).render_to_bitmap(64, 64, 0xFFFFFFFF)
+        bmp = novasvg.Document.load_data(svg).render_to_bitmap(64, 64, 0xFFFFFFFF)
         assert len(bmp.to_jpg(quality=10)) < len(bmp.to_jpg(quality=95))
 
     @pytest.mark.parametrize("fmt,magic", [("png", b"\x89PNG"), ("PNG", b"\x89PNG"), (".png", b"\x89PNG"),

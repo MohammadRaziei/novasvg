@@ -41,7 +41,7 @@ def _handle_input_data(input_data: Union[str, bytes, Path, IOBase]) -> Document:
     elif isinstance(input_data, Path):
         if not input_data.is_file():
             raise FileNotFoundError(f"SVG file not found at path: {input_data}")
-        doc = Document.load_from_file(input_data.as_posix())
+        doc = Document.load_file(input_data.as_posix())
 
     elif isinstance(input_data, (str, bytes)):
         # Heuristic: short strings that don't start with "<" are treated as
@@ -50,13 +50,13 @@ def _handle_input_data(input_data: Union[str, bytes, Path, IOBase]) -> Document:
         if is_file_path:
             if not os.path.isfile(input_data):
                 raise FileNotFoundError(f"SVG file not found at path: {input_data}")
-            doc = Document.load_from_file(input_data)
+            doc = Document.load_file(input_data)
         else:
             content_str = input_data
 
     if doc is None:
         if content_str is not None:
-            doc = Document.load_from_data(content_str)
+            doc = Document.load_data(content_str)
         else:
             raise ValueError("Invalid input data provided.")
 
@@ -98,7 +98,7 @@ def svg2png(
 
     if css:
         try:
-            doc.apply_stylesheet(css)
+            doc.apply_style_sheet(css)
         except Exception as e:
             # Rendering may still succeed without the requested styling, so
             # this is a warning rather than a raised exception.
