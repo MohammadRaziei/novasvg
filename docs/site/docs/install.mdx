@@ -53,7 +53,7 @@ add_executable(app main.cpp)
 target_link_libraries(app PRIVATE novasvg::novasvg)
 ```
 
-Configure your project with `-DCMAKE_PREFIX_PATH=~/novasvg-sdk`. Use `novasvg::noflag` instead of `novasvg::novasvg` for no extra compile flags. In your code, `#include <nova/svg/svg.h>` is the header you need; the namespaces are `nova::svg` and `nova::vg`, and the pixel type is `stb::image` from libstb.
+Configure your project with `-DCMAKE_PREFIX_PATH=~/novasvg-sdk`. Use `novasvg::noflag` instead of `novasvg::novasvg` for no extra compile flags. In your code, `#include <nova/svg/svg.h>` is the header you need; the namespaces are `nova::svg` and `nova::vg`, and the pixel type is `nova::image` from libstb.
 
 **With FetchContent.** Let CMake fetch the repository:
 

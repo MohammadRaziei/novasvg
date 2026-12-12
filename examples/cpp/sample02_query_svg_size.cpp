@@ -4,8 +4,8 @@
 
 int main()
 {
-    // the repository's data/ folder, found from this file: stb::path is a UTF-8 path with '/' on every system
-    const stb::path input = STB_PATH_CWD.parent().parent() / "data" / "circle.svg";
+    // the repository's data/ folder, found from this file: nova::path is a UTF-8 path with '/' on every system
+    const nova::path input = STB_PATH_CWD.parent().parent() / "data" / "circle.svg";
 
     auto dom = nova::svg::document::load_file(input);
     if(!dom)

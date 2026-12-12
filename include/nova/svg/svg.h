@@ -34,6 +34,7 @@
 #include <vector>
 
 #include "../config.h"
+#include "../types.h"
 
 #define NOVA_VERSION_MAJOR 0
 #define NOVA_VERSION_MINOR 11
@@ -46,16 +47,12 @@
 #define NOVA_VERSION_STRINGIZE(major, minor, patch) NOVA_VERSION_XSTRINGIZE(major, minor, patch)
 #define NOVA_VERSION_STRING NOVA_VERSION_STRINGIZE(NOVA_VERSION_MAJOR, NOVA_VERSION_MINOR, NOVA_VERSION_PATCH)
 
-#include <stb/color.hpp>
-#include <stb/image.hpp>
-#include <stb/outline.hpp>
-#include <stb/path.hpp>
 
 #include "../vg/geometry.h"
 #include "foreign_object.h"
 
 namespace nova::vg {
-class pixmap;  // @internal: the premultiplied-ARGB32 render target; the public pixel type is stb::image
+class pixmap;  // @internal: the premultiplied-ARGB32 render target; the public pixel type is nova::image
 }
 
 namespace nova::svg {
@@ -222,13 +219,13 @@ public:
      * @brief Renders the el onto an existing image, using a transformation matrix.
      *
      * The el is drawn on a transparent layer the size of `image` and the layer is composited over the
-     * image's pixels with stb::image::blend (normal mode, "over" with straight alpha). Because the layer starts
+     * image's pixels with nova::image::blend (normal mode, "over" with straight alpha). Because the layer starts
      * transparent, `mix-blend-mode` inside the el blends against the layer, not against what was already in
      * `image`. Any pixel format is accepted; images larger than 32767 pixels on a side are left untouched.
      * @param image The image to render onto (changed in place).
      * @param matrix The root transformation matrix.
      */
-    void render(stb::image& image, const stb::matrix& matrix = stb::matrix()) const;
+    void render(nova::image& image, const nova::matrix& matrix = nova::matrix()) const;
 
     /**
      * @brief Renders the el to a new straight-alpha RGBA image with specified dimensions.
@@ -237,30 +234,30 @@ public:
      * @param background_color The background color to render onto.
      * @return The rendered image, or an empty image if the el has nothing to draw or memory ran out.
      */
-    stb::image render_to_image(int width = -1, int height = -1, const stb::color& background_color = stb::color(0, 0, 0, 0)) const;
+    nova::image render_to_image(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0)) const;
 
     /**
      * @internal Premultiplied-ARGB32 rendering target (pixmap is not part of the public API; use the
-     * stb::image overloads above).
+     * nova::image overloads above).
      */
-    void render(pixmap& bitmap, const stb::matrix& matrix = stb::matrix()) const;
+    void render(pixmap& bitmap, const nova::matrix& matrix = nova::matrix()) const;
 
     /**
      * @internal See render(pixmap&).
      */
-    pixmap render_to_pixmap(int width = -1, int height = -1, const stb::color& background_color = stb::color(0, 0, 0, 0)) const;
+    pixmap render_to_pixmap(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0)) const;
 
     /**
      * @brief Retrieves the local transformation matrix of the el.
      * @return The matrix that applies only to the el, relative to its parent.
      */
-    stb::matrix local_matrix() const;
+    nova::matrix local_matrix() const;
 
     /**
      * @brief Retrieves the global transformation matrix of the el.
      * @return The matrix combining the el's local and all parent transformations.
      */
-    stb::matrix global_matrix() const;
+    nova::matrix global_matrix() const;
 
     /**
      * @brief Retrieves the local bounding box of the el.
@@ -301,10 +298,10 @@ class NOVA_API document {
 public:
     /**
      * @brief Load an svg dom from a file.
-     * @param path The svg file. A `std::string` or a string literal converts to `stb::path` implicitly.
+     * @param path The svg file. A `std::string` or a string literal converts to `nova::path` implicitly.
      * @return A pointer to the loaded `document`, or `nullptr` on failure.
      */
-    static std::unique_ptr<document> load_file(const stb::path& path);
+    static std::unique_ptr<document> load_file(const nova::path& path);
 
     /**
      * @brief Load an svg dom from a string.
@@ -379,14 +376,14 @@ public:
      * @brief Renders the dom onto an existing image, using a transformation matrix.
      *
      * The dom is drawn on a transparent layer the size of `image` and the layer is composited over the
-     * image's pixels with stb::image::blend (normal mode, "over" with straight alpha). Because the layer starts
+     * image's pixels with nova::image::blend (normal mode, "over" with straight alpha). Because the layer starts
      * transparent, `mix-blend-mode` inside the dom blends against the layer, not against what was already in
      * `image`. A root `background-color` is composited over the image too, instead of replacing it. Any pixel
      * format is accepted; images larger than 32767 pixels on a side are left untouched.
      * @param image The image to render onto (changed in place).
      * @param matrix The root transformation matrix.
      */
-    void render(stb::image& image, const stb::matrix& matrix = stb::matrix()) const;
+    void render(nova::image& image, const nova::matrix& matrix = nova::matrix()) const;
 
     /**
      * @brief Renders the dom to a new straight-alpha RGBA image with specified dimensions.
@@ -395,18 +392,18 @@ public:
      * @param background_color The background color to render onto.
      * @return The rendered image, or an empty image if the dom has nothing to draw or memory ran out.
      */
-    stb::image render_to_image(int width = -1, int height = -1, const stb::color& background_color = stb::color(0, 0, 0, 0)) const;
+    nova::image render_to_image(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0)) const;
 
     /**
      * @internal Premultiplied-ARGB32 rendering target (pixmap is not part of the public API; use the
-     * stb::image overloads above).
+     * nova::image overloads above).
      */
-    void render(pixmap& bitmap, const stb::matrix& matrix = stb::matrix()) const;
+    void render(pixmap& bitmap, const nova::matrix& matrix = nova::matrix()) const;
 
     /**
      * @internal See render(pixmap&).
      */
-    pixmap render_to_pixmap(int width = -1, int height = -1, const stb::color& background_color = stb::color(0, 0, 0, 0)) const;
+    pixmap render_to_pixmap(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0)) const;
 
     /**
      * @brief How render_to_pdf() writes the page.
@@ -445,7 +442,7 @@ public:
      * @brief render_to_pdf() written to a file.
      * @return false if nothing could be rendered or the file could not be written.
      */
-    bool save_pdf(const stb::path& path, pdf_mode mode = pdf_mode::vector, float dpi = 192.f, pdf_text text = pdf_text::outlines) const;
+    bool save_pdf(const nova::path& path, pdf_mode mode = pdf_mode::vector, float dpi = 192.f, pdf_text text = pdf_text::outlines) const;
 
     /**
      * @brief Returns the topmost el under the specified point.

@@ -7,6 +7,7 @@
 
 ### Added
 
+- **`nova::image`, `nova::color`, `nova::matrix`, `nova::path` and `nova::logging`** (`<nova/types.h>`, `<nova/logging.h>`): the public headers, the README and the examples use these names, so code that only uses novasvg does not have to write `stb::`. They are aliases of the libstb types (`using image = stb::image;`, `namespace logging = stb::logging;`), the same types and not wrappers, so existing code that says `stb::image` keeps compiling.
 - **`novasvg/polybind_runtime/bundle.json`**, the report of the native dependencies the build resolved (libstb: version, provider, runtime requirement, nothing installed into the wheel); `polybind bundle --package novasvg` prints it.
 - **`nova::vg::set_system_fonts_enabled()` / `system_fonts_enabled()`: the installed fonts are a setting.** With them off, only the fonts you added and the built-in ones answer, so text comes out the same on every machine. It can be changed at any time, from any thread, takes effect on the next lookup and can be undone; switched off before the first text is drawn, the installed fonts are never read. Python: `novasvg.fonts.set_system_fonts_enabled()` / `system_fonts_enabled()`. Command line: `--no-system-fonts`. The cache keeps the installed faces apart from the added ones (`font_face_cache::load_system()`, `use_system_fonts()`), so switching them off never hides a font the application added.
 

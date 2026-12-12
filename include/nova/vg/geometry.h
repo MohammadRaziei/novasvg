@@ -5,10 +5,10 @@
 // Box: the axis-aligned bounding box the svg API returns. Nothing here knows SVG.
 
 #include "../config.h"
+#include "../types.h"
 
 
 
-#include <stb/outline.hpp>  // stb::matrix
 
 namespace nova::vg {
 
@@ -36,14 +36,14 @@ public:
      * @param matrix The transformation matrix.
      * @return A reference to this box, modified by the transformation.
      */
-    box& transform(const stb::matrix& matrix);
+    box& transform(const nova::matrix& matrix);
 
     /**
      * @brief Returns a new box transformed by the specified matrix.
      * @param matrix The transformation matrix.
      * @return A new box, transformed by the matrix.
      */
-    box transformed(const stb::matrix& matrix) const;
+    box transformed(const nova::matrix& matrix) const;
 
     float x{0}; ///< The x-coordinate of the box's origin.
     float y{0}; ///< The y-coordinate of the box's origin.

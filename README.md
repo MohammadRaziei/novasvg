@@ -44,7 +44,7 @@ int main() {
     if (!doc) return 1;
 
     // 640 px wide, height follows the aspect ratio, white background
-    stb::image image = doc->render_to_image(640, -1, stb::color::white());
+    nova::image image = doc->render_to_image(640, -1, nova::color::white());
     image.write_png("artwork.png");          // also write_jpg / write_bmp / write_tga
 
     // Query it like a DOM
@@ -166,9 +166,9 @@ In Python it is `novasvg.fonts.set_system_fonts_enabled(False)`, and on the comm
 | `nova::svg::element` | `attribute()` / `set_attribute()` / `has_attribute()` · `render()` · `local_bounding_box()` / `global_bounding_box()` · `local_matrix()` / `global_matrix()` |
 | `nova::svg` (free functions) | `measure_text()` size a text without building a document · `is_valid_selector()` tell a wrong selector from one that matches nothing |
 | `nova::vg` | `add_font_file()` register a font file · `set_system_fonts_enabled()` / `system_fonts_enabled()` use the installed fonts or not (`nova/vg/font.h`) |
-| `stb::image` (libstb) | `write_png()` / `write_jpg()` / `write_bmp()` / `write_tga()` · `data()` · `width()` / `height()` / `stride()` |
+| `nova::image` (libstb) | `write_png()` / `write_jpg()` / `write_bmp()` / `write_tga()` · `data()` · `width()` / `height()` / `stride()` |
 | `nova::vg::pixmap` | the drawing layer's surface (ARGB32 premultiplied), for `nova::vg` users |
-| `stb::matrix` (libstb) | `translate()` · `scale()` · `rotate()` · `shear()` · `inverse()` · `then()` |
+| `nova::matrix` (libstb) | `translate()` · `scale()` · `rotate()` · `shear()` · `inverse()` · `then()` |
 
 Documentation: [mohammadraziei.github.io/novasvg](https://mohammadraziei.github.io/novasvg), built from `docs/site` (see its README to run it locally). The headers in `include/nova/` are the C++ reference.
 

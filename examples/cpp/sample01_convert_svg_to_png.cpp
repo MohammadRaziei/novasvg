@@ -7,7 +7,7 @@
 
 namespace {
     // Case-insensitive extension check
-    bool has_svg_extension(const stb::path& file) {
+    bool has_svg_extension(const nova::path& file) {
         std::string ext = file.suffix().str();
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
         return ext == ".svg";
@@ -15,8 +15,8 @@ namespace {
 }
 
 int main() {
-    const stb::path input_dir = STB_PATH_CWD.parent().parent() / "data";
-    const stb::path output_dir = stb::path::cwd() / "output";
+    const nova::path input_dir = STB_PATH_CWD.parent().parent() / "data";
+    const nova::path output_dir = nova::path::cwd() / "output";
 
     // Create output directory if it doesn't exist
     output_dir.mkdirs();
@@ -32,15 +32,15 @@ int main() {
     int failure_count = 0;
 
     // Iterate over all files in the input directory
-    std::vector<stb::path> entries;
+    std::vector<nova::path> entries;
     input_dir.iterdir(entries);
-    std::sort(entries.begin(), entries.end(), [](const stb::path& a, const stb::path& b) { return a.str() < b.str(); });  // iterdir has no order
-    for (const stb::path& svg_path : entries) {
+    std::sort(entries.begin(), entries.end(), [](const nova::path& a, const nova::path& b) { return a.str() < b.str(); });  // iterdir has no order
+    for (const nova::path& svg_path : entries) {
         if (!svg_path.is_file() || !has_svg_extension(svg_path)) {
             continue;  // Skip non-svg files and directories
         }
 
-        const stb::path png_path = output_dir / svg_path.with_suffix(".png").name();
+        const nova::path png_path = output_dir / svg_path.with_suffix(".png").name();
 
         std::cout << "Processing: " << svg_path.name().str() << " ... ";
 
@@ -52,7 +52,7 @@ int main() {
             continue;
         }
 
-        // Render to a straight-alpha RGBA stb::image
+        // Render to a straight-alpha RGBA nova::image
         auto image = dom->render_to_image();
         if (image.empty()) {
             std::cerr << "FAILED (render)\n";
