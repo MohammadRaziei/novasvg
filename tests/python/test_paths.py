@@ -9,7 +9,6 @@ import pytest
 
 DATA = Path(__file__).resolve().parents[2] / "data"
 FONT = next((DATA / "fonts").glob("*.ttf"))
-MAGIC = {"png": b"\x89PNG", "jpg": b"\xff\xd8", "bmp": b"BM"}
 
 
 def as_str(p):
@@ -46,28 +45,6 @@ def test_save_pdf_takes_a_path(tmp_path):
     assert doc.save_pdf(out) is True
     assert out.read_bytes().startswith(b"%PDF")
     assert doc.save_pdf(path=str(tmp_path / "b.pdf")) is True
-
-
-@pytest.mark.parametrize("method,magic", [("write_to_png", "png"), ("write_to_jpg", "jpg"), ("write_to_bmp", "bmp")])
-def test_bitmap_write_to_takes_a_path(tmp_path, method, magic):
-    bitmap = novasvg.Document.load_file(DATA / "circle.svg").render_to_bitmap(40, 40, novasvg.Color.white())
-    out = tmp_path / f"ü.{magic}"
-    assert getattr(bitmap, method)(out) is True
-    assert out.read_bytes().startswith(MAGIC[magic])
-
-
-def test_bitmap_write_picks_the_format_from_the_suffix_of_a_path(tmp_path):
-    bitmap = novasvg.Document.load_file(DATA / "circle.svg").render_to_bitmap(40, 40, novasvg.Color.white())
-    out = tmp_path / "x.BMP"
-    assert bitmap.write(out) is True
-    assert out.read_bytes().startswith(b"BM")
-    assert bitmap.write(tmp_path / "x.unknown") is True
-    assert (tmp_path / "x.unknown").read_bytes().startswith(b"\x89PNG")  # PNG when the suffix is not known, as it always was
-
-
-def test_writing_into_a_missing_folder_is_false(tmp_path):
-    bitmap = novasvg.Document.load_file(DATA / "circle.svg").render_to_bitmap(10, 10)
-    assert bitmap.write_to_png(tmp_path / "no" / "such" / "dir.png") is False
 
 
 def test_add_font_file_takes_a_path():

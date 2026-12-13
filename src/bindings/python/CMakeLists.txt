@@ -25,11 +25,10 @@ if(DEFINED SKBUILD)
         set(NOVA_NANOBIND_ABI_OPTION "")
     endif()
 
-    # NB_DOMAIN: nanobind modules of one process share their type registry unless they say otherwise, and libstb's
-    # module registers stb::matrix too ("type 'Matrix' was already registered" and the import aborts when both are
-    # loaded). A domain of its own keeps the two apart; novasvg and libstb meet in Python (novasvg.interop).
+    # No NB_DOMAIN of its own: nanobind modules of one process share their type registry, which is what makes
+    # novasvg.Image and novasvg.Matrix the very classes of libstb (libstb.Image, libstb.Matrix: nova::image is stb::image).
+    # The binding must therefore not register a class for a libstb type (a second "Matrix" aborts the import).
     nanobind_add_module(novasvg_py
-        NB_DOMAIN novasvg
         ${NOVA_NANOBIND_ABI_OPTION}
         ${BINDING_SOURCE_FILE}
     )
@@ -63,10 +62,10 @@ if(DEFINED SKBUILD)
     # per-config subdirectory (e.g. Debug/), so CMAKE_CURRENT_BINARY_DIR is the
     # wrong import path and stubgen fails with ModuleNotFoundError.
     add_custom_command(TARGET novasvg_py POST_BUILD
-        COMMAND ${Python_EXECUTABLE} -m nanobind.stubgen
-                -m novasvg_py
-                -i $<TARGET_FILE_DIR:novasvg_py>
-                -o $<TARGET_FILE_DIR:novasvg_py>/novasvg_py.pyi
+        COMMAND ${Python_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/gen_stubs.py
+                novasvg_py
+                $<TARGET_FILE_DIR:novasvg_py>
+                $<TARGET_FILE_DIR:novasvg_py>/novasvg_py.pyi
         WORKING_DIRECTORY $<TARGET_FILE_DIR:novasvg_py>
         COMMENT "Generating Python stubs (.pyi) for novasvg_py..."
     )

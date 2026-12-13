@@ -1,7 +1,7 @@
 """A mask or a clip mask in a PDF is a soft mask (vector), and the page looks like the raster render of the same SVG.
 
 The PDF is rasterized with pdfium (pypdfium2) at 96 dpi, so one CSS px is one pixel, and compared with
-Document.render_to_bitmap(). Anti-aliasing differs a little between the two rasterizers, hence the tolerances.
+Document.render_to_image(). Anti-aliasing differs a little between the two rasterizers, hence the tolerances.
 """
 
 import io
@@ -24,7 +24,7 @@ def _both(svg):
     doc = novasvg.Document.load_data(svg)
     pdf = doc.render_to_pdf()
     page = pdfium.PdfDocument(pdf)[0].render(scale=96 / 72).to_pil().convert("RGB")
-    raster = Image.open(io.BytesIO(doc.render_to_bitmap(100, 100, 0xFFFFFFFF).to_png())).convert("RGB")
+    raster = Image.open(io.BytesIO(doc.render_to_image(100, 100, novasvg.Color.white).to_png())).convert("RGB")
     assert page.size == raster.size
     return pdf, np.asarray(page).astype(float), np.asarray(raster).astype(float)
 

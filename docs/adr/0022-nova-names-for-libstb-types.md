@@ -1,6 +1,6 @@
 # ADR-0022: The public API names libstb's types under `nova::`
 
-**Status:** Accepted. C++ side implemented; the Python side follows (step 2b).
+**Status:** Accepted. Implemented in C++ (types.h, logging.h) and in Python (Image, Matrix and Color are libstb's classes, InvalidColorError is its exception, and the loggers of novasvg go to `logging` through `libstb.logging_bridge(True, "novasvg")`; Box stays novasvg's).
 **Date:** 2026-12-12
 **Deciders:** Mohammad Raziei (maintainer).
 

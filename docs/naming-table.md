@@ -18,7 +18,7 @@ the generated list of identifiers is gone, the code is the source). Python names
 | `hasAttribute` | `has_attribute` | `isElement` / `isTextNode` | `is_element` / `is_text_node` |
 | `getElementById` | `element_by_id` | `toElement` / `toTextNode` | `to_element` / `to_text_node` |
 | `querySelectorAll` | `query_selector_all` | `loadFromFile` / `loadFromData` | `load_file` / `load_data` |
-| `elementFromPoint` | `element_from_point` | `renderToImage` / `renderToBitmap` | `render_to_image` / `render_to_bitmap` |
+| `elementFromPoint` | `element_from_point` | `renderToImage` / `renderToBitmap` | `render_to_image` |
 | `getBoundingBox` / `boundingBox` | `bounding_box` | `getGlobalBoundingBox` | `global_bounding_box` |
 | `getLocalBoundingBox` | `local_bounding_box` | `paintBoundingBox` | `paint_bounding_box` |
 | `getGlobalMatrix` / `getLocalMatrix` | `global_matrix` / `local_matrix` | `localTransform` | `local_transform` |

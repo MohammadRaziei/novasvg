@@ -29,7 +29,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 # dependencies come from [tool.polybind.deps] (libstb, which the wheel loads as a shared library). NumPy is only needed
-# if you call Bitmap.numpy(), which raises a clear ImportError when it is missing.
+# if you call Image.numpy(), which raises a clear ImportError when it is missing.
 scripts.novasvg = "novasvg.__main__:main"
 scripts.novasvg-cli = "novasvg.native_cli:run"
 

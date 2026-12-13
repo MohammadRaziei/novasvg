@@ -1,8 +1,8 @@
 """
 novasvg -- an SVG library, with Python bindings.
 
-Core document/rendering classes (Document, Element, Node, Matrix, Box,
-Bitmap, Color) live at the top level, alongside svg2png() for the common
+Core document/rendering classes (Document, Element, Node, Box, Color, and
+libstb's Image and Matrix, which they take and return) live at the top level, alongside svg2png() for the common
 "render this SVG to a PNG file" case (see novasvg.utils for its
 implementation).
 
@@ -19,13 +19,12 @@ for these through the top-level namespace:
 # extension below needs the DLL. The module is written into the wheel by the build (polybind_package() in CMake).
 from . import polybind_runtime  # noqa: F401
 
-from .novasvg_py import Bitmap
+import libstb as _libstb
+from libstb import Color, Image, InvalidColorError, Matrix  # nova::color, nova::image, nova::matrix are stb's
+
 from .novasvg_py import Box
-from .novasvg_py import Color
 from .novasvg_py import Document
 from .novasvg_py import Element
-from .novasvg_py import InvalidColorError
-from .novasvg_py import Matrix
 from .novasvg_py import Node
 from .novasvg_py import PdfMode
 from .novasvg_py import PdfText
@@ -34,14 +33,17 @@ from .novasvg_py import is_valid_selector
 from .novasvg_py import version_string
 
 from . import fonts
-from . import interop as _interop  # adds Bitmap.to_pil / Bitmap.from_pil
 from .utils import svg2png
+
+# The C++ loggers of novasvg ("novasvg", "novasvg.svg", "novasvg.pdf", "novasvg.font") write to Python's logging under the
+# same names: logging.getLogger("novasvg").setLevel(logging.DEBUG) is all a caller does.
+_libstb.logging_bridge(True, "novasvg")
 
 __version__ = version_string()
 __author__ = "Mohammad Raziei"
 
 __all__ = [
-    "Bitmap", "Box", "Color", "Document", "Element", "InvalidColorError", "Matrix", "Node", "PdfMode", "PdfText", "TextNode",
+    "Box", "Color", "Document", "Element", "Image", "InvalidColorError", "Matrix", "Node", "PdfMode", "PdfText", "TextNode",
     "is_valid_selector",
     "fonts",
     "svg2png",

@@ -70,7 +70,7 @@ novasvg batch svg_dir/ png_dir/                    # convert a whole folder
 ### Python
 
 ```bash
-pip install novasvg        # no dependencies; NumPy is only needed for Bitmap.numpy()
+pip install novasvg        # no dependencies; NumPy is only needed for Image.numpy()
 ```
 
 ```python
@@ -79,8 +79,8 @@ import novasvg
 novasvg.svg2png("artwork.svg", "artwork.png", width=800)     # one call
 
 doc = novasvg.Document.load_file("artwork.svg")         # or keep the document
-bitmap = doc.render_to_bitmap(width=800)
-bitmap.write_to_png("artwork.png")
+image = doc.render_to_image(width=800)
+image.write_png("artwork.png")
 ```
 
 More in [README_PYTHON.md](README_PYTHON.md).

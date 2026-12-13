@@ -22,14 +22,14 @@ class TestColor:
         assert c.value() == 0xFF000080
 
     def test_predefined_colors(self):
-        red = novasvg.Color.red()
+        red = novasvg.Color.red
         assert red.value() == 0xFF0000FF
         assert red.r == 255
         
-        white = novasvg.Color.white()
+        white = novasvg.Color.white
         assert white.value() == 0xFFFFFFFF
         
-        transparent = novasvg.Color.transparent()
+        transparent = novasvg.Color.transparent
         assert transparent.value() == 0x00000000
 
     def test_from_hash(self):
@@ -101,7 +101,7 @@ class TestSvg2Png:
 
     def test_render_with_color_object(self, sample_svg_content, output_png):
         # Use Color object instead of int
-        bg = novasvg.Color.white()
+        bg = novasvg.Color.white
         novasvg.svg2png(sample_svg_content, output_png, background_color=bg)
         assert output_png.exists()
 

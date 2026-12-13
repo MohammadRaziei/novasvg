@@ -12,7 +12,9 @@ from io import IOBase
 from pathlib import Path
 from typing import Optional, Union
 
-from .novasvg_py import Color, Document
+from libstb import Color
+
+from .novasvg_py import Document
 
 logger = logging.getLogger(__name__)
 
@@ -71,7 +73,7 @@ def svg2png(
     output_path: Union[str, Path],
     width: int = -1,
     height: int = -1,
-    background_color: Union[int, Color] = 0x00000000,
+    background_color: Union[Color, str, None] = None,
     css: Optional[str] = None,
 ) -> None:
     """Renders an SVG source to a PNG file.
@@ -83,16 +85,18 @@ def svg2png(
         the SVG's intrinsic size.
     :param height: Output height in pixels. -1 (default) auto-scales from
         the SVG's intrinsic size.
-    :param background_color: A packed 0xAARRGGBB integer or a
-        :class:`novasvg.Color`. Defaults to fully transparent.
+    :param background_color: A :class:`novasvg.Color` or a CSS colour string
+        such as ``"white"`` or ``"#336699"``. Defaults to fully transparent.
     :param css: Optional CSS rules to apply to the document before
         rendering.
     :raises FileNotFoundError: If the input file does not exist.
     :raises ValueError: If the SVG content is invalid or cannot be rendered.
     :raises IOError: If the output file cannot be written.
     """
-    if isinstance(background_color, int):
-        background_color = Color.from_value(background_color)
+    if background_color is None:
+        background_color = Color.transparent
+    elif isinstance(background_color, str):
+        background_color = Color(background_color)
 
     doc = _handle_input_data(input_data)
 
@@ -104,12 +108,14 @@ def svg2png(
             # this is a warning rather than a raised exception.
             logger.warning(f"Failed to apply CSS stylesheet: {e}")
 
-    bitmap = doc.render_to_bitmap(width, height, background_color)
-    if bitmap.is_null():
-        raise ValueError("Failed to render bitmap (result is null).")
+    image = doc.render_to_image(width, height, background_color)
+    if image.width == 0 or image.height == 0:
+        raise ValueError("Failed to render the image (result is empty).")
 
     output_str = str(output_path)
-    if not bitmap.write_to_png(output_str):
-        raise IOError(f"Failed to write PNG to '{output_str}'")
+    try:
+        image.write_png(output_str)
+    except Exception as e:
+        raise IOError(f"Failed to write PNG to '{output_str}': {e}") from e
 
     logger.info(f"Successfully saved PNG to '{output_str}'")

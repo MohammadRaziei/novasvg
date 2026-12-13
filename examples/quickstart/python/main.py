@@ -10,8 +10,8 @@ doc = novasvg.Document.load_file("nova.svg")
 print(f"{doc.width:.1f}x{doc.height:.1f}")
 
 # The height follows the aspect ratio of the document when only the width is given.
-bitmap = doc.render_to_bitmap(width=400, background_color=Color.white())
-print(f"{bitmap.width}x{bitmap.height}")
+image = doc.render_to_image(width=400, background_color=Color.white)
+print(f"{image.width}x{image.height}")
 
-bitmap.write_to_png(out / "nova.png")
-bitmap.write_to_jpg(out / "nova.jpg", quality=90)
+image.write_png(out / "nova.png")
+image.write_jpg(out / "nova.jpg", quality=90)

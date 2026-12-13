@@ -38,8 +38,7 @@ def svg(rows, css="", svg_id="root"):
 
 def render(doc_or_text):
     doc = novasvg.Document.load_data(doc_or_text) if isinstance(doc_or_text, str) else doc_or_text
-    bitmap = doc.render_to_bitmap(-1, -1, 0)
-    bitmap.convert_to_rgba()
+    bitmap = doc.render_to_image(-1, -1)
     return np.asarray(bitmap.numpy())
 
 

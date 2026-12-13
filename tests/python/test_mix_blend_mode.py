@@ -21,8 +21,7 @@ def svg(body, css="", size=20):
 
 
 def pixel(text, x=10, y=10):
-    bitmap = novasvg.Document.load_data(text).render_to_bitmap(-1, -1, 0)  # transparent background
-    bitmap.convert_to_rgba()
+    bitmap = novasvg.Document.load_data(text).render_to_image(-1, -1)  # transparent background
     return tuple(int(v) for v in bitmap.numpy()[y, x])
 
 

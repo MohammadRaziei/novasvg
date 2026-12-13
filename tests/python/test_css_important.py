@@ -17,8 +17,7 @@ def _svg(body, style=""):
 
 
 def _pixel(svg, x=10, y=10):
-    bitmap = novasvg.Document.load_data(svg).render_to_bitmap(-1, -1, 0)  # transparent background
-    bitmap.convert_to_rgba()
+    bitmap = novasvg.Document.load_data(svg).render_to_image(-1, -1)  # transparent background
     r, g, b, a = (int(v) for v in bitmap.numpy()[y, x])
     return (r, g, b) if a else None
 
@@ -83,6 +82,5 @@ def test_setting_an_attribute_through_the_api_still_beats_everything_in_the_docu
                          ('style="fill:#f00 !important"', "rect{fill:#0f0 !important}")]:
         doc = novasvg.Document.load_data(_svg(rect(f'id="r" {style}'), sheet))
         doc.element_by_id("r").set_attribute("fill", "#00f")
-        bitmap = doc.render_to_bitmap(-1, -1, 0)
-        bitmap.convert_to_rgba()
+        bitmap = doc.render_to_image(-1, -1)
         assert tuple(int(v) for v in bitmap.numpy()[10, 10][:3]) == BLUE, (style, sheet)

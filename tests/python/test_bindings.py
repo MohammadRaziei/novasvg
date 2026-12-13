@@ -1,4 +1,8 @@
+import struct
+import zlib
+
 import novasvg
+import pytest
 from novasvg_fixtures import *
 
 class TestBindings:
@@ -26,27 +30,26 @@ class TestBindings:
         assert m.e == 10.0
         assert m.f == 20.0
 
-    def test_bitmap_properties(self):
-        # Create a 10x10 bitmap
-        bmp = novasvg.Bitmap(10, 10)
-        assert not bmp.is_null()
-        assert bmp.width == 10
-        assert bmp.height == 10
-        assert bmp.stride == 40 # 10 * 4 bytes (ARGB)
+    def test_image_and_matrix_are_libstbs_classes(self):
+        import libstb
+        assert novasvg.Image is libstb.Image
+        assert novasvg.Matrix is libstb.Matrix
 
-    def test_bitmap_clear_and_convert(self):
-        bmp = novasvg.Bitmap(10, 10)
-        # Clear with Red (0xFF0000FF)
-        bmp.clear(0xFF0000FF)
-        # Just ensure it doesn't crash
-        bmp.convert_to_rgba()
+    def test_render_to_image_properties(self):
+        img = novasvg.Document.load_data(_svg("#336699", size=10)).render_to_image(10, 10)
+        assert isinstance(img, novasvg.Image)
+        assert (img.width, img.height, img.channels) == (10, 10, 4)
 
-# --- Bitmap image encoders (to_png / to_bmp / to_tga / to_jpg / to_bytes / write*) ---
+    def test_render_onto_an_existing_image(self):
+        import numpy as np
+        target = novasvg.Image(np.zeros((8, 8, 4), np.uint8))
+        novasvg.Document.load_data(_svg("#336699")).render(target)
+        assert tuple(target.numpy()[4, 4]) == (0x33, 0x66, 0x99, 255)
 
-import struct
-import zlib
-
-import pytest
+    def test_element_render_to_image(self):
+        doc = novasvg.Document.load_data(_svg("#336699"))
+        img = doc.element_by_id("r").render_to_image(4, 4)
+        assert (img.width, img.height) == (4, 4)
 
 
 def _decode_png_rgba(data):
@@ -88,79 +91,46 @@ def _decode_png_rgba(data):
     return width, height, [tuple(r[x * 4:x * 4 + 4]) for r in rows for x in range(width)]
 
 
-def _solid_bitmap(fill, opacity=1.0, size=8):
-    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}">'
-           f'<rect width="{size}" height="{size}" fill="{fill}" fill-opacity="{opacity}"/></svg>')
-    return novasvg.Document.load_data(svg).render_to_bitmap(size, size, 0)
+def _svg(fill, opacity=1.0, size=8):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{size}" height="{size}">'
+            f'<rect id="r" width="{size}" height="{size}" fill="{fill}" fill-opacity="{opacity}"/></svg>')
 
 
-class TestBitmapEncoders:
-    def test_to_png_is_a_valid_png_with_correct_colors(self):
-        # Asymmetric on purpose: a red/blue swap (double unpremultiply/swizzle)
-        # must not be able to hide behind a symmetric color.
-        w, h, px = _decode_png_rgba(_solid_bitmap("#336699").to_png())
+def _solid_image(fill, opacity=1.0, size=8):
+    return novasvg.Document.load_data(_svg(fill, opacity, size)).render_to_image(size, size)
+
+
+class TestRenderedImage:
+    """The pixels of render_to_image() are straight-alpha RGBA, whatever the renderer draws in."""
+
+    def test_colors_are_rgba_in_the_array_and_the_encoded_png(self):
+        # Asymmetric on purpose: a red/blue swap must not be able to hide behind a symmetric color.
+        img = _solid_image("#336699")
+        assert set(map(tuple, img.numpy().reshape(-1, 4))) == {(0x33, 0x66, 0x99, 255)}
+        w, h, px = _decode_png_rgba(img.to_png())
         assert (w, h) == (8, 8)
         assert set(px) == {(0x33, 0x66, 0x99, 255)}
 
-    def test_to_png_keeps_semi_transparent_color(self):
-        _, _, px = _decode_png_rgba(_solid_bitmap("#ff0000", opacity=0.5).to_png())
-        r, g, b, a = px[0]
+    def test_semi_transparent_color_is_straight_alpha(self):
+        r, g, b, a = (int(v) for v in _solid_image("#ff0000", opacity=0.5).numpy()[0, 0])
         assert (r, g, b) == (255, 0, 0)  # straight (not premultiplied) alpha
         assert abs(a - 127) <= 1
 
-    def test_convert_to_rgba_before_encoding_corrupts_colors(self):
-        """Documents *why* the docstrings say not to: the encoders already
-        convert internally, so converting first converts twice."""
-        bmp = _solid_bitmap("#336699")
-        bmp.convert_to_rgba()
-        _, _, px = _decode_png_rgba(bmp.to_png())
-        assert px[0] != (0x33, 0x66, 0x99, 255)
+    def test_background_color_is_a_color(self):
+        doc = novasvg.Document.load_data('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>')
+        assert tuple(doc.render_to_image(4, 4, novasvg.Color.red).numpy()[0, 0]) == (255, 0, 0, 255)
+        assert tuple(doc.render_to_image(4, 4, novasvg.Color.from_value(0xFF0000FF)).numpy()[0, 0]) == (255, 0, 0, 255)
+        assert tuple(doc.render_to_image(4, 4).numpy()[0, 0]) == (0, 0, 0, 0)  # the default is transparent
+        with pytest.raises(TypeError):
+            doc.render_to_image(4, 4, 0xFF0000FF)  # an int is not a colour (as everywhere in libstb)
 
-    def test_to_png_matches_write_to_png_file(self, tmp_path):
-        bmp = _solid_bitmap("#336699")
-        path = tmp_path / "out.png"
-        assert bmp.write_to_png(str(path)) is True
-        assert path.read_bytes() == bmp.to_png()
+    def test_color_and_its_error_are_libstbs(self):
+        import libstb
+        assert novasvg.Color is libstb.Color
+        assert novasvg.InvalidColorError is libstb.InvalidColorError
 
-    def test_to_bmp_tga_jpg_produce_their_formats(self):
-        bmp = _solid_bitmap("#336699")
-        assert bmp.to_bmp()[:2] == b"BM"
-        assert len(bmp.to_tga()) > 18
-        jpg = bmp.to_jpg()
-        assert jpg[:2] == b"\xff\xd8" and jpg[-2:] == b"\xff\xd9"
-
-    def test_to_jpg_quality_changes_output(self):
+    def test_encoded_jpeg_quality_changes_output(self):
         svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">'
                '<circle cx="32" cy="32" r="20" fill="#e91e63"/><rect x="4" y="4" width="20" height="9" fill="#1e88e5"/></svg>')
-        bmp = novasvg.Document.load_data(svg).render_to_bitmap(64, 64, 0xFFFFFFFF)
-        assert len(bmp.to_jpg(quality=10)) < len(bmp.to_jpg(quality=95))
-
-    @pytest.mark.parametrize("fmt,magic", [("png", b"\x89PNG"), ("PNG", b"\x89PNG"), (".png", b"\x89PNG"),
-                                            ("bmp", b"BM"), ("jpg", b"\xff\xd8"), ("jpeg", b"\xff\xd8"), (".JPG", b"\xff\xd8")])
-    def test_to_bytes_dispatches_on_format(self, fmt, magic):
-        assert _solid_bitmap("#336699").to_bytes(fmt).startswith(magic)
-
-    def test_to_bytes_default_is_png(self):
-        assert _solid_bitmap("#336699").to_bytes().startswith(b"\x89PNG")
-
-    def test_to_bytes_rejects_unknown_format(self):
-        with pytest.raises(ValueError, match="unknown image format"):
-            _solid_bitmap("#336699").to_bytes("gif")
-
-    @pytest.mark.parametrize("method", ["to_png", "to_bmp", "to_tga", "to_jpg"])
-    def test_null_bitmap_raises_instead_of_returning_empty(self, method):
-        with pytest.raises(ValueError, match="null Bitmap"):
-            getattr(novasvg.Bitmap(), method)()
-
-    def test_write_picks_format_from_extension(self, tmp_path):
-        bmp = _solid_bitmap("#336699")
-        for name, magic in [("a.png", b"\x89PNG"), ("a.bmp", b"BM"), ("a.jpg", b"\xff\xd8"), ("a.JPEG", b"\xff\xd8"), ("a.unknown", b"\x89PNG")]:
-            path = tmp_path / name
-            assert bmp.write(str(path)) is True
-            assert path.read_bytes().startswith(magic), name
-
-    def test_write_to_bmp_tga_jpg_files(self, tmp_path):
-        bmp = _solid_bitmap("#336699")
-        assert bmp.write_to_bmp(str(tmp_path / "a.bmp")) and (tmp_path / "a.bmp").read_bytes()[:2] == b"BM"
-        assert bmp.write_to_tga(str(tmp_path / "a.tga")) and (tmp_path / "a.tga").stat().st_size > 18
-        assert bmp.write_to_jpg(str(tmp_path / "a.jpg"), 90) and (tmp_path / "a.jpg").read_bytes()[:2] == b"\xff\xd8"
+        img = novasvg.Document.load_data(svg).render_to_image(64, 64, novasvg.Color.white)
+        assert len(img.to_jpg(quality=10)) < len(img.to_jpg(quality=95))

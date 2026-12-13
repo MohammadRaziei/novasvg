@@ -6,7 +6,7 @@ Python bindings for [NovaSVG](README.md), built with nanobind and scikit-build-c
 pip install novasvg
 ```
 
-**No runtime dependencies.** NovaSVG renders and encodes PNG, JPEG, BMP and TGA on its own, with no Pillow and no NumPy. NumPy is only needed for `Bitmap.numpy()` and Pillow only for `to_pil()` / `from_pil()`; if one is missing, that call raises an `ImportError` that says so, and everything else keeps working.
+**One runtime dependency: libstb**, installed with the wheel (it renders and encodes PNG, JPEG, BMP and TGA, and `Image` and `Matrix` are its classes). No Pillow and no NumPy needed: NumPy only for `Image.numpy()`, Pillow only if you hand an `Image` to it; if one is missing, that call raises an `ImportError` that says so, and everything else keeps working.
 
 Requires Python 3.9 or newer. Building from source also needs a C++17 compiler and CMake:
 
@@ -23,15 +23,15 @@ import novasvg
 from novasvg import Color
 
 # One call: SVG file, string, bytes or file object -> PNG
-novasvg.svg2png("artwork.svg", "artwork.png", width=800, background_color=Color.white())
+novasvg.svg2png("artwork.svg", "artwork.png", width=800, background_color=Color.white)
 
 # Or keep the parsed document and render it as many times as you like
 doc = novasvg.Document.load_file("artwork.svg")
 print(doc.width, doc.height)
 
-bitmap = doc.render_to_bitmap(width=800)      # height follows the aspect ratio
-bitmap.write_to_png("artwork.png")
-png_bytes = bitmap.to_png()                   # or in memory, no temp file
+image = doc.render_to_image(width=800)        # height follows the aspect ratio
+image.write_png("artwork.png")
+png_bytes = image.to_png()                    # or in memory, no temp file
 ```
 
 ## API
@@ -45,9 +45,9 @@ doc = novasvg.Document.load_data(svg_string)     # str or bytes
 doc.width, doc.height                  # floats
 doc.bounding_box()                     # Box
 
-bitmap = doc.render_to_bitmap(width=400, height=300)
-bitmap = doc.render_to_bitmap(400, 300, Color.white())    # with a background
-bitmap = doc.render_to_bitmap(400, 300, 0xFFFFFFFF)       # packed 0xRRGGBBAA also works
+image = doc.render_to_image(width=400, height=300)
+image = doc.render_to_image(400, 300, Color.white)      # with a background
+image = doc.render_to_image(400, 300, Color.from_value(0xFFFFFFFF))   # packed 0xRRGGBBAA
 
 root     = doc.document_element()
 element  = doc.element_by_id("my-element")
@@ -55,70 +55,33 @@ elements = doc.query_selector_all("rect, circle")         # CSS selectors
 doc.apply_style_sheet("circle { fill: purple; }")
 ```
 
-### `Bitmap`
+### `Image`
 
-```python
-bitmap = novasvg.Bitmap(800, 600)
-bitmap.clear(Color.white())
-bitmap.width, bitmap.height, bitmap.stride
-
-# Encode in memory
-png  = bitmap.to_png()
-bmp  = bitmap.to_bmp()
-tga  = bitmap.to_tga()
-jpg  = bitmap.to_jpg(quality=90)                 # 1-100, default 80
-data = bitmap.to_bytes("jpeg", quality=90)       # "png" (default), "bmp", "tga", "jpeg"
-
-# Or write to a file; each returns True on success
-bitmap.write_to_png("out.png")
-bitmap.write_to_jpg("out.jpg", quality=90)
-bitmap.write("out.jpg")                          # format picked from the extension
-```
-
-Notes:
-
-- The `to_*` methods raise `ValueError` for a null bitmap and `RuntimeError` if encoding fails. They never return empty `bytes`.
-- **Don't call `convert_to_rgba()` before encoding.** The encoders already convert from premultiplied ARGB to straight RGBA themselves, on a scratch copy. Converting the bitmap in place first makes them convert a second time, which swaps red and blue and corrupts semi-transparent pixels. `convert_to_rgba()` is only for handing the raw buffer to something else.
-- JPEG has no alpha channel. Render onto an opaque background (`doc.render_to_bitmap(w, h, 0xFFFFFFFF)`) before `to_jpg()`, otherwise transparent areas come out black.
-
-#### Interop: memoryview, NumPy, DLPack, Pillow
-
-NumPy and Pillow are optional extras (`pip install "novasvg[numpy]"`, `"novasvg[pillow]"`); `import novasvg` never loads them. [libstb](https://github.com/MohammadRaziei/libstb) is a dependency of the wheel (novasvg loads its shared library), but its Python module is imported only by `to_stb()` / `from_stb()`, and on Windows once by `import novasvg` itself, to register the directory of `stb.dll`.
+`doc.render_to_image()` returns a [libstb](https://github.com/MohammadRaziei/libstb) `Image`: `novasvg.Image` is `libstb.Image` (the C++ `nova::image` is `stb::image`), 8-bit, straight-alpha RGBA, shape `(height, width, 4)`. Everything libstb does with an image works on it:
 
 ```python
 import numpy as np
 import novasvg
 
-bm = novasvg.Document.load_file("art.svg").render_to_bitmap(400)
+image = novasvg.Document.load_file("art.svg").render_to_image(400, background_color=novasvg.Color.white)
 
-# Zero-copy views of the Bitmap's own memory (raw, see "Pixel format" below)
-bm.shape                       # (height, width, 4)
-memoryview(bm)                 # writable 3-D uint8 view, no NumPy needed
-bm.numpy()                     # ndarray view; np.asarray(bm) is the same
-np.from_dlpack(bm)             # DLPack: also torch / jax / cupy.from_dlpack(bm)
-bm.__array_interface__         # NumPy's array interface
+image.width, image.height, image.channels
+image.numpy()                   # ndarray view, no copy (np.asarray(image) is the same)
+memoryview(image)               # writable 3-D uint8 view, no NumPy needed
+np.from_dlpack(image)           # DLPack: also torch / jax / cupy.from_dlpack(image)
+PIL.Image.fromarray(image)      # Pillow, through __array_interface__
 
-# Copies in ordinary straight-alpha RGBA
-bm.tobytes()                   # bytes, (height, width, 4), tightly packed, no NumPy needed
-bm.numpy(rgba=True)            # ndarray
-pil = bm.to_pil()              # Pillow RGBA image
-img = bm.to_stb()              # libstb.Image, 4 channels: resize, convert, write jpg / png / bmp / tga
+# Encode in memory, or write a file
+png = image.to_png()            # also to_jpg(quality=90), to_bmp(), to_tga()
+image.write_png("out.png")      # also write_jpg, write_bmp, write_tga; image.write("out.jpg") picks the format from the suffix
+small = image.resize(200, 150)
 
-# Import (always a copy): uint8 (H, W) or (H, W, 1..4), straight alpha
-bm = novasvg.Bitmap.from_array(arr)       # any buffer, DLPack object or __array_interface__ object
-bm = novasvg.Bitmap(arr)                  # same thing
-bm = novasvg.Bitmap.from_dlpack(tensor)   # numpy / torch / jax / cupy (CPU) -> Bitmap
-bm = novasvg.Bitmap.from_pil(pil_image)   # L, LA, RGB, RGBA, 1, P, ... (see the docstring)
-bm = novasvg.Bitmap.from_stb(stb_image)   # libstb.Image of 1 to 4 channels
-bm = novasvg.Bitmap.from_array(raw, raw=True)   # (H, W, 4) in the Bitmap's own layout, as the views give it
-bm.copy()                                 # an independent Bitmap (a deep copy)
+# Draw onto an image of your own (an Image(array) of straight RGBA), blending over what is there
+canvas = novasvg.Image(np.zeros((600, 800, 4), np.uint8))
+doc.render(canvas)
 ```
 
-**Pixel format.** A `Bitmap` always stores *premultiplied* ARGB32, because that is what the renderer draws in: on little-endian machines the bytes are B, G, R, A. Everything zero-copy (`memoryview`, `numpy()`, DLPack, `__array_interface__`) shows exactly that memory, so the colours are in BGR order and scaled by alpha. Everything that gives ordinary RGBA converts and therefore copies: `tobytes()`, `numpy(rgba=True)`, `to_pil()`. Do not pass the Bitmap straight to `PIL.Image.fromarray()` or `libstb.Image()`; use `to_pil()` / `to_stb()`. `convert_to_rgba()` rewrites the buffer in place to straight RGBA, after which the views are RGBA too; do not combine it with `numpy(rgba=True)` or `tobytes()`, which would convert a second time.
-
-**Import copies.** The Bitmap never views Python memory, so nothing has to be kept alive and writing to the array afterwards does not change it. Both `from_array` and `from_pil` take straight alpha and premultiply while copying. Sizes must stay below 32768 pixels per side.
-
-If NumPy is missing, `numpy()` and `np.asarray(bitmap)` raise an `ImportError` that says so; everything else keeps working.
+JPEG has no alpha channel. Render onto an opaque background (`doc.render_to_image(w, h, Color.white)`) before `to_jpg()`, otherwise transparent areas come out black. NumPy and Pillow are optional extras; `import novasvg` never loads them. The module of libstb is imported by `import novasvg` (it owns `Image` and `Matrix`), and the wheel depends on the libstb wheel.
 
 ### `Element`
 
@@ -134,23 +97,38 @@ rect.global_bounding_box()     # Box
 rect.local_matrix()            # Matrix
 rect.children()
 
-rect.render_to_bitmap(width=200, height=200)       # render just this element
-rect.render(bitmap, matrix)                        # or onto an existing bitmap
+rect.render_to_image(width=200, height=200)       # render just this element
+rect.render(image, matrix)                         # or onto an existing image
 ```
 
 ### `Matrix`, `Box`, `Color`
 
+`Matrix` and `Color` are libstb's (`novasvg.Matrix is libstb.Matrix`, `novasvg.Color is libstb.Color`), `Box` is novasvg's.
+
 ```python
 from novasvg import Matrix, Color
 
-m = Matrix.translated(100, 50).multiply(Matrix.scaled(2.0, 2.0))
-r = Matrix.rotated(45, 100, 100)          # angle, cx, cy
-m.inverse()
+m = Matrix().translate(100, 50).scale(2.0)   # each call applies first, before what the matrix already does
+r = Matrix.rotation(0.785)                   # radians
+m.inverse()                                  # None when there is none
 
-Color(255, 0, 0, 255)
-Color.from_name("orange")
-Color.from_hash("#336699")
-Color.white(), Color.transparent()
+Color(255, 0, 0, 255)           # r, g, b, a
+Color("#336699")                # or any CSS colour: "orange", "rgb(255 0 0 / 50%)", ...
+Color.from_value(0xFF0000FF)    # packed 0xRRGGBBAA
+Color.white, Color.transparent  # the named colours are attributes, no parentheses
+```
+
+A colour argument is a `Color`; an `int` is not a colour (`Color(77)` is the gray 77). `novasvg.InvalidColorError`, a `ValueError`, is raised for a string that is not a colour.
+
+### Logging
+
+novasvg writes to loggers named `novasvg`, `novasvg.svg`, `novasvg.pdf` and `novasvg.font`. They go to Python's `logging` under the same names, so no libstb knowledge is needed:
+
+```python
+import logging
+
+logging.basicConfig()
+logging.getLogger("novasvg").setLevel(logging.DEBUG)   # what is loaded, rendered, skipped
 ```
 
 ### Fonts
@@ -184,7 +162,7 @@ rect.set_attribute("fill", "#00FF00")
 rect.set_attribute("stroke", "black")
 rect.set_attribute("stroke-width", "3")
 
-doc.render_to_bitmap(600).write_to_png("edited.png")
+doc.render_to_image(600).write_png("edited.png")
 ```
 
 ## Command line

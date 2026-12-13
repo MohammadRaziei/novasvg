@@ -1,4 +1,3 @@
-#include "vg/pixmap.h"
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/optional.h>
 #include <optional>
@@ -20,109 +19,19 @@
 #include "vg/canvas.h" // Transform, Path, ...
 #include "vg/font.h"
 #include "svg/svgelement.h" // private: foreignObject text measurement
-#include "bitmap_interop.hpp"
 #include <stb/nanobind/path.hpp>  // str | os.PathLike -> stb::path
 
 namespace nb = nanobind;
 using namespace nb::literals;
 
 
-namespace {
-
-// Python's pixmap stays the premultiplied-ARGB32 render target. Encoding goes through the public pixel type:
-// bitmap_to_rgba_image() makes a straight-alpha stb::image copy (the pixmap itself is left alone), and libstb's
-// encoders write it. One path for every format, so the bytes and the file variants cannot drift apart.
-enum class image_format { png, bmp, tga, jpg };
-
-const char* format_name(image_format format)
-{
-    switch(format) {
-    case image_format::png: return "PNG";
-    case image_format::bmp: return "BMP";
-    case image_format::tga: return "TGA";
-    case image_format::jpg: return "JPEG";
-    }
-    return "?";
-}
-
-// The old writers clamped the JPEG quality instead of rejecting it; keep that.
-int clamp_quality(int quality)
-{
-    return quality < 1 ? 1 : (quality > 100 ? 100 : quality);
-}
-
-// A null bitmap is the caller's mistake (ValueError); an encoder that fails or produces nothing is a
-// RuntimeError, never a silent empty `bytes` (an empty result would look like a valid, empty image).
-nb::bytes encode_to_bytes(const nova::vg::pixmap& bitmap, image_format format, int quality = 80)
-{
-    if(bitmap.is_null())
-        throw std::invalid_argument(std::string("cannot encode a null Bitmap as ") + format_name(format));
-    const stb::image image = nova::vg::bitmap_to_rgba_image(bitmap);
-    std::vector<std::uint8_t> bytes;
-    try {
-        switch(format) {
-        case image_format::png: bytes = image.to_png(); break;
-        case image_format::bmp: bytes = image.to_bmp(); break;
-        case image_format::tga: bytes = image.to_tga(); break;
-        case image_format::jpg: bytes = image.to_jpg(clamp_quality(quality)); break;
-        }
-    } catch(const std::exception&) {
-        bytes.clear();
-    }
-    if(bytes.empty())
-        throw std::runtime_error(std::string("failed to encode Bitmap as ") + format_name(format));
-    return nb::bytes(reinterpret_cast<const char*>(bytes.data()), bytes.size());
-}
-
-// File variants report success as a bool, like they always did.
-bool write_to_file(const nova::vg::pixmap& bitmap, const stb::path& path, image_format format, int quality = 80)
-{
-    if(bitmap.is_null())
-        return false;
-    try {
-        const stb::image image = nova::vg::bitmap_to_rgba_image(bitmap);
-        switch(format) {
-        case image_format::png: image.write_png(path); break;
-        case image_format::bmp: image.write_bmp(path); break;
-        case image_format::tga: image.write_tga(path); break;
-        case image_format::jpg: image.write_jpg(path, clamp_quality(quality)); break;
-        }
-        return true;
-    } catch(const std::exception&) {
-        return false;
-    }
-}
-
-// png/bmp/tga/jpg/jpeg, optionally with a leading '.', any case; nullopt if unknown.
-bool parse_format(std::string text, image_format& out);
-
-std::string lowercase(std::string text)
-{
-    for(auto& c : text)
-        c = char(std::tolower(static_cast<unsigned char>(c)));
-    return text;
-}
-
-bool parse_format(std::string text, image_format& out)
-{
-    text = lowercase(std::move(text));
-    if(!text.empty() && text[0] == '.')
-        text.erase(0, 1);
-    if(text == "png") out = image_format::png;
-    else if(text == "bmp") out = image_format::bmp;
-    else if(text == "tga") out = image_format::tga;
-    else if(text == "jpg" || text == "jpeg") out = image_format::jpg;
-    else return false;
-    return true;
-}
-
-} // namespace
-
 NB_MODULE(novasvg_py, m) {
     m.doc() = "Python bindings for NovaSVG using nanobind";
 
-    // stb::color parse errors: novasvg.InvalidColorError, a ValueError subclass.
-    nb::exception<stb::invalid_color_error>(m, "InvalidColorError", PyExc_ValueError);
+    // Image, Matrix and Color are libstb's classes (nova::image is stb::image, nova::matrix is stb::matrix, nova::color is
+    // stb::color), and InvalidColorError is its exception for them: importing the module registers all of them, so what
+    // is taken and returned below is libstb.Image, libstb.Matrix and libstb.Color.
+    nb::module_::import_("libstb");
 
     // --- Bind Static Utility Functions ---
     m.def("version_string", &nova::svg::version_string, "Get the library version as a string (e.g., '0.1.0').");
@@ -294,67 +203,6 @@ NB_MODULE(novasvg_py, m) {
        "Returns {'height': float, 'width': float, 'line_count': int, 'line_height': float}; "
        "'width' is the widest resulting line.");
 
-    // --- Bind stb::color Class ---
-    nb::class_<stb::color>(m, "Color")
-        .def(nb::init<uint8_t, uint8_t, uint8_t, uint8_t>(),
-             "r"_a = 0, "g"_a = 0, "b"_a = 0, "a"_a = 255,
-             "Construct a color from red, green, blue, alpha components (0-255 each).")
-        .def(nb::init<const std::string&>(), "value"_a,
-             "Construct a color from a CSS color name or hexadecimal string.")
-        .def_static("from_value", &stb::color::from_value, "value"_a,
-                    "Construct a color from a packed 0xRRGGBBAA integer.")
-        .def_static("from_hash", &stb::color::from_hash, "value"_a)
-        .def_static("from_name", &stb::color::from_name, "value"_a)
-        .def("value", &stb::color::value,
-             "Get the color packed as a 0xRRGGBBAA integer.")
-        .def_static("rgba", [](uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
-            return stb::color(r, g, b, a);
-        }, "r"_a, "g"_a, "b"_a, "a"_a = 255)
-        .def_static("black", [] { return stb::color::from_name("black"); })
-        .def_static("white", [] { return stb::color::from_name("white"); })
-        .def_static("red", [] { return stb::color::from_name("red"); })
-        .def_static("green", [] { return stb::color::from_name("green"); })
-        .def_static("blue", [] { return stb::color::from_name("blue"); })
-        .def_static("yellow", [] { return stb::color::from_name("yellow"); })
-        .def_static("cyan", [] { return stb::color::from_name("cyan"); })
-        .def_static("magenta", [] { return stb::color::from_name("magenta"); })
-        .def_static("orange", [] { return stb::color::from_name("orange"); })
-        .def_static("transparent", [] { return stb::color(0, 0, 0, 0); })
-        .def_prop_rw("r", &stb::color::r, &stb::color::set_r)
-        .def_prop_rw("g", &stb::color::g, &stb::color::set_g)
-        .def_prop_rw("b", &stb::color::b, &stb::color::set_b)
-        .def_prop_rw("a", &stb::color::a, &stb::color::set_a)
-        .def("__str__", [](const stb::color& color) {
-            return static_cast<std::string>(color);
-        })
-        .def("__eq__", [](const stb::color& lhs, const stb::color& rhs) {
-            return lhs == rhs;
-        });
-
-    // --- Bind Matrix Class ---
-    nb::class_<stb::matrix>(m, "Matrix")
-        .def(nb::init<>())
-        .def("__init__", [](stb::matrix* self, float a, float b, float c, float d, float e, float f) {
-            new (self) stb::matrix{a, b, c, d, e, f};
-        }, "a"_a, "b"_a, "c"_a, "d"_a, "e"_a, "f"_a)
-        .def_rw("a", &stb::matrix::a, "Horizontal scaling factor.")
-        .def_rw("b", &stb::matrix::b, "Vertical shearing factor.")
-        .def_rw("c", &stb::matrix::c, "Horizontal shearing factor.")
-        .def_rw("d", &stb::matrix::d, "Vertical scaling factor.")
-        .def_rw("e", &stb::matrix::e, "Horizontal translation offset.")
-        .def_rw("f", &stb::matrix::f, "Vertical translation offset.")
-        .def("then", &stb::matrix::then, "next"_a, "This matrix applied first, then `next`.")
-        .def("translate", &stb::matrix::translate, "tx"_a, "ty"_a, nb::rv_policy::reference_internal, "Translate (applied first).")
-        .def("scale", nb::overload_cast<float, float>(&stb::matrix::scale), "sx"_a, "sy"_a, nb::rv_policy::reference_internal, "Scale (applied first).")
-        .def("rotate", &stb::matrix::rotate, "radians"_a, nb::rv_policy::reference_internal, "Rotate by an angle in radians (applied first).")
-        .def("shear", &stb::matrix::shear, "shx"_a, "shy"_a, nb::rv_policy::reference_internal, "Shear (applied first).")
-        .def("inverse", &stb::matrix::inverse, "The inverse matrix, or None when it is singular.")
-        .def("is_identity", &stb::matrix::is_identity)
-        .def_static("translation", &stb::matrix::translation, "tx"_a, "ty"_a, "Create a translation matrix.")
-        .def_static("scaling", nb::overload_cast<float, float>(&stb::matrix::scaling), "sx"_a, "sy"_a, "Create a scaling matrix.")
-        .def_static("rotation", &stb::matrix::rotation, "radians"_a, "Create a rotation matrix.")
-        .def_static("shearing", &stb::matrix::shearing, "shx"_a, "shy"_a, "Create a shear matrix.");
-
     // --- Bind Box Class ---
     nb::class_<nova::vg::box>(m, "Box")
         .def(nb::init<>(), "Construct a box with zero dimensions.")
@@ -365,78 +213,6 @@ NB_MODULE(novasvg_py, m) {
         .def_rw("h", &nova::vg::box::h, "Height of the box.")
         .def("transform", &nova::vg::box::transform, "matrix"_a, "Transform the box by a matrix in place.")
         .def("transformed", &nova::vg::box::transformed, "matrix"_a, "Return a new transformed box.");
-
-    // --- Bind pixmap Class ---
-    // The buffer protocol, DLPack, NumPy, __array_interface__ and array import all live in
-    // bitmap_interop.hpp; bind_bitmap_interop() adds them below, after the chain.
-    nb::class_<nova::vg::pixmap> bitmap_cls(m, "Bitmap", nb::type_slots(novasvg_py_interop::bitmap_slots));
-    bitmap_cls
-        .def(nb::init<>(), "Construct a null bitmap.")
-        .def(nb::init<int, int>(), "width"_a, "height"_a, "Construct a bitmap with specified dimensions.")
-        .def_prop_ro("width", &nova::vg::pixmap::width, "Get the width of the bitmap.")
-        .def_prop_ro("height", &nova::vg::pixmap::height, "Get the height of the bitmap.")
-        .def_prop_ro("stride", &nova::vg::pixmap::stride, "Get the stride (bytes per row) of the bitmap.")
-        .def("is_null", &nova::vg::pixmap::is_null, "Check if the bitmap is null.")
-        .def("clear", &nova::vg::pixmap::clear, "value"_a, "Clear the bitmap with a stb::color.")
-        .def("clear", [](nova::vg::pixmap& bitmap, uint32_t value) {
-            bitmap.clear(stb::color::from_value(value));
-        }, "value"_a, "Clear the bitmap with a packed 0xRRGGBBAA value.")
-        .def("convert_to_rgba", &nova::vg::pixmap::convert_to_rgba, "Convert pixel data in place from ARGB32 Premultiplied to RGBA Plain. Only needed to hand the raw "
-             "buffer to something else (e.g. numpy consumers wanting straight RGBA); NOT before "
-             "write_to_*/to_*/write, which convert internally -- doing both converts twice.")
-        // The encoders below all take the pixmap as it comes out of
-        // render_to_pixmap() (ARGB32 premultiplied) and do their own
-        // premultiplied->straight-RGBA conversion internally, into a
-        // scratch copy. Do NOT call convert_to_rgba() first: that converts
-        // the pixmap in place, and encoding it afterwards converts it a
-        // *second* time -- swapping red/blue channels and corrupting
-        // semi-transparent pixels.
-        .def("write_to_png", [](const nova::vg::pixmap &bmp, const stb::path &path) {
-            return write_to_file(bmp, path, image_format::png);
-        }, "path"_a, "Write the bitmap to a PNG file. Returns True on success.")
-        .def("write_to_bmp", [](const nova::vg::pixmap &bmp, const stb::path &path) {
-            return write_to_file(bmp, path, image_format::bmp);
-        }, "path"_a, "Write the bitmap to a BMP file. Returns True on success.")
-        .def("write_to_tga", [](const nova::vg::pixmap &bmp, const stb::path &path) {
-            return write_to_file(bmp, path, image_format::tga);
-        }, "path"_a, "Write the bitmap to a TGA file. Returns True on success.")
-        .def("write_to_jpg", [](const nova::vg::pixmap &bmp, const stb::path &path, int quality) {
-            return write_to_file(bmp, path, image_format::jpg, quality);
-        }, "path"_a, "quality"_a = 80,
-           "Write the bitmap to a JPEG file (quality 1-100). JPEG has no alpha channel: "
-           "render onto an opaque background first. Returns True on success.")
-        .def("write", [](const nova::vg::pixmap &bmp, const stb::path &path, int jpg_quality) {
-            // The extension picks the encoder; anything unrecognised is PNG, as it always was.
-            std::string ext = path.suffix().str();
-            image_format format = image_format::png;
-            if(!parse_format(ext, format))
-                format = image_format::png;
-            return write_to_file(bmp, path, format, jpg_quality);
-        }, "path"_a, "jpg_quality"_a = 80,
-           "Write the bitmap to a file, picking PNG/BMP/TGA/JPEG from the extension "
-           "(.png/.bmp/.tga/.jpg/.jpeg; PNG if unrecognized). Returns True on success.")
-        .def("to_png", [](const nova::vg::pixmap &bmp) { return encode_to_bytes(bmp, image_format::png); },
-             "Encode the bitmap as PNG and return the file contents as bytes (no temp file).")
-        .def("to_bmp", [](const nova::vg::pixmap &bmp) { return encode_to_bytes(bmp, image_format::bmp); },
-             "Encode the bitmap as BMP and return the file contents as bytes.")
-        .def("to_tga", [](const nova::vg::pixmap &bmp) { return encode_to_bytes(bmp, image_format::tga); },
-             "Encode the bitmap as TGA and return the file contents as bytes.")
-        .def("to_jpg", [](const nova::vg::pixmap &bmp, int quality) {
-            return encode_to_bytes(bmp, image_format::jpg, quality);
-        }, "quality"_a = 80,
-           "Encode the bitmap as JPEG (quality 1-100) and return the file contents as bytes. "
-           "JPEG has no alpha channel: render onto an opaque background first.")
-        .def("to_bytes", [](const nova::vg::pixmap &bmp, const std::string &format, int quality) {
-            image_format parsed;
-            if(!parse_format(format, parsed))
-                throw std::invalid_argument("unknown image format '" + format + "' (expected png, bmp, tga, jpg or jpeg)");
-            return encode_to_bytes(bmp, parsed, quality);
-        }, "format"_a = "png", "quality"_a = 80,
-           "Encode the bitmap in the given format ('png', 'bmp', 'tga', 'jpg'/'jpeg'; a leading '.' "
-           "and any letter case are accepted) and return the file contents as bytes. `quality` "
-           "(1-100) is used only for JPEG.");
-
-    novasvg_py_interop::bind_bitmap_interop(bitmap_cls);
 
     // --- Bind node Class ---
     nb::class_<nova::svg::node>(m, "Node")
@@ -462,15 +238,11 @@ NB_MODULE(novasvg_py, m) {
         .def("has_attribute", &nova::svg::element::has_attribute, "name"_a, "Check if an attribute exists.")
         .def("attribute", &nova::svg::element::attribute, "name"_a, nb::rv_policy::reference, "Get an attribute value.")
         .def("set_attribute", &nova::svg::element::set_attribute, "name"_a, "value"_a, "Set an attribute value.")
-        .def("render", static_cast<void (nova::svg::element::*)(nova::vg::pixmap&, const stb::matrix&) const>(&nova::svg::element::render), "bitmap"_a, "matrix"_a = stb::matrix(), "Render the element onto a bitmap.")
-        .def("render_to_bitmap", &nova::svg::element::render_to_pixmap, 
-             "width"_a = -1, "height"_a = -1, "background_color"_a = stb::color(),
-             "Render the element to a new Bitmap.")
-        .def("render_to_bitmap", [](const nova::svg::element& el, int width, int height,
-                                    uint32_t background_color) {
-            return el.render_to_pixmap(width, height, stb::color::from_value(background_color));
-        }, "width"_a = -1, "height"_a = -1, "background_color"_a = 0u,
-           "Render the element using a packed 0xRRGGBBAA background color.")
+        .def("render", static_cast<void (nova::svg::element::*)(nova::image&, const nova::matrix&) const>(&nova::svg::element::render), "image"_a, "matrix"_a = nova::matrix(),
+             "Render the element onto an existing Image (straight RGBA), blending over what is there.")
+        .def("render_to_image", &nova::svg::element::render_to_image, 
+             "width"_a = -1, "height"_a = -1, "background_color"_a = nova::color::transparent(),
+             "Render the element to a new Image.")
         .def("local_matrix", &nova::svg::element::local_matrix, "Get the local transformation matrix.")
         .def("global_matrix", &nova::svg::element::global_matrix, "Get the global transformation matrix.")
         .def("local_bounding_box", &nova::svg::element::local_bounding_box, "Get the local bounding box.")
@@ -505,15 +277,11 @@ NB_MODULE(novasvg_py, m) {
         .def("bounding_box", &nova::svg::document::bounding_box, "Get the bounding box of the document content.")
         .def("update_layout", &nova::svg::document::update_layout, "Update the layout of the document if needed.")
         .def("force_layout", &nova::svg::document::force_layout, "Force an immediate layout update.")
-        .def("render", static_cast<void (nova::svg::document::*)(nova::vg::pixmap&, const stb::matrix&) const>(&nova::svg::document::render), "bitmap"_a, "matrix"_a = stb::matrix(), "Render the document onto a bitmap.")
-        .def("render_to_bitmap", &nova::svg::document::render_to_pixmap, 
-             "width"_a = -1, "height"_a = -1, "background_color"_a = stb::color(),
-             "Render the document to a new Bitmap.")
-        .def("render_to_bitmap", [](const nova::svg::document& dom, int width, int height,
-                                    uint32_t background_color) {
-            return dom.render_to_pixmap(width, height, stb::color::from_value(background_color));
-        }, "width"_a = -1, "height"_a = -1, "background_color"_a = 0u,
-           "Render the document using a packed 0xRRGGBBAA background color.")
+        .def("render", static_cast<void (nova::svg::document::*)(nova::image&, const nova::matrix&) const>(&nova::svg::document::render), "image"_a, "matrix"_a = nova::matrix(),
+             "Render the document onto an existing Image (straight RGBA), blending over what is there.")
+        .def("render_to_image", &nova::svg::document::render_to_image, 
+             "width"_a = -1, "height"_a = -1, "background_color"_a = nova::color::transparent(),
+             "Render the document to a new Image.")
         .def_prop_ro("title", &nova::svg::document::title,
                      "The text of the root <svg>'s first <title> child, '' when there is none. It is the PDF's /Title.")
         .def("render_to_pdf", [](const nova::svg::document& dom, nova::svg::document::pdf_mode mode, float dpi, nova::svg::document::pdf_text text) {
