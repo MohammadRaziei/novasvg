@@ -99,7 +99,8 @@ def test_cli_environment_puts_libstb_on_path_on_windows_only():
 def test_import_registers_the_libstb_dll_directory_only_where_there_is_one(has_add_dll_directory):
     """
     Where os.add_dll_directory exists (Windows, which has no rpath) `import novasvg` registers the directory of stb.dll, found on
-    sys.path; elsewhere it registers nothing. It imports the Python module of libstb in both cases: Image and Matrix are its classes.
+    sys.path (libstb, which it imports, registers the same one); elsewhere nothing is registered. It imports the Python module of libstb in both
+    cases: Image, Matrix and Color are its classes.
     """
     lib = native_cli._libstb_lib_dir()
     if lib is None:
@@ -117,7 +118,8 @@ def test_import_registers_the_libstb_dll_directory_only_where_there_is_one(has_a
     registered, libstb_imported = json.loads(out.stdout)
     assert libstb_imported is True
     if has_add_dll_directory:
-        assert [os.path.normcase(os.path.realpath(p)) for p in registered if os.path.realpath(p) == os.path.realpath(lib)] == [os.path.normcase(os.path.realpath(lib))]
+        # Once by novasvg and once by libstb's own package (which `import novasvg` imports): the directory is there, and no other is.
+        assert {os.path.normcase(os.path.realpath(p)) for p in registered} == {os.path.normcase(os.path.realpath(lib))}
     else:
         assert registered == []
 
