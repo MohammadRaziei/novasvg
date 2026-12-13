@@ -118,8 +118,9 @@ def test_import_registers_the_libstb_dll_directory_only_where_there_is_one(has_a
     registered, libstb_imported = json.loads(out.stdout)
     assert libstb_imported is True
     if has_add_dll_directory:
-        # Once by novasvg and once by libstb's own package (which `import novasvg` imports): the directory is there, and no other is.
-        assert {os.path.normcase(os.path.realpath(p)) for p in registered} == {os.path.normcase(os.path.realpath(lib))}
+        # The directory of stb.dll is registered (by novasvg, and by libstb's own package, which `import novasvg` imports). A wheel
+        # repaired by delvewheel registers its own "<name>.libs" too: that is not what this tests, so the others are not looked at.
+        assert os.path.normcase(os.path.realpath(lib)) in {os.path.normcase(os.path.realpath(p)) for p in registered}
     else:
         assert registered == []
 
