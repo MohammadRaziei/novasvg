@@ -19,7 +19,6 @@ for these through the top-level namespace:
 # extension below needs the DLL. The module is written into the wheel by the build (polybind_package() in CMake).
 from . import polybind_runtime  # noqa: F401
 
-import libstb as _libstb
 from libstb import Color, Image, InvalidColorError, Matrix  # nova::color, nova::image, nova::matrix are stb's
 
 from .novasvg_py import Box
@@ -34,10 +33,6 @@ from .novasvg_py import version_string
 
 from . import fonts
 from .utils import svg2png
-
-# The C++ loggers of novasvg ("novasvg", "novasvg.svg", "novasvg.pdf", "novasvg.font") write to Python's logging under the
-# same names: logging.getLogger("novasvg").setLevel(logging.DEBUG) is all a caller does.
-_libstb.logging_bridge(True, "novasvg")
 
 __version__ = version_string()
 __author__ = "Mohammad Raziei"

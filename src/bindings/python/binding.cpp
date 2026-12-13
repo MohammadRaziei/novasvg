@@ -20,6 +20,7 @@
 #include "vg/font.h"
 #include "svg/svgelement.h" // private: foreignObject text measurement
 #include <stb/nanobind/path.hpp>  // str | os.PathLike -> stb::path
+#include <stb/nanobind/logging.hpp>  // stb::nanobind::logging_bridge
 
 namespace nb = nanobind;
 using namespace nb::literals;
@@ -32,6 +33,11 @@ NB_MODULE(novasvg_py, m) {
     // stb::color), and InvalidColorError is its exception for them: importing the module registers all of them, so what
     // is taken and returned below is libstb.Image, libstb.Matrix and libstb.Color.
     nb::module_::import_("libstb");
+
+    // The C++ loggers of novasvg ("novasvg", "novasvg.svg", "novasvg.pdf", "novasvg.font") write to Python's `logging` under the
+    // same names. The bridge is installed from this module, not through libstb's Python module: a handler is only seen in the
+    // registry of the libstb this extension is linked with, and on musllinux libstb_py has a static copy of the core of its own.
+    stb::nanobind::logging_bridge(true, "novasvg");
 
     // --- Bind Static Utility Functions ---
     m.def("version_string", &nova::svg::version_string, "Get the library version as a string (e.g., '0.1.0').");

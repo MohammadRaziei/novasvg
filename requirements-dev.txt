@@ -13,7 +13,7 @@ pytest
 pytest-cov
 fonttools
 pillow
-libstb~=0.12.2
+libstb~=0.12.3
 numpy
 
 # documentation: the examples of docs/site run in the test job; pypdfium2 renders the PDFs they write
