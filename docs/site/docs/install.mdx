@@ -67,6 +67,8 @@ target_link_libraries(app PRIVATE novasvg::novasvg)
 
 libstb is declared in `[tool.polybind.deps.libstb]` of `pyproject.toml` and resolved by polybind while CMake configures. `-DPOLYBIND_DEPS_PROVIDER_LIBSTB=fetch` builds libstb from git instead of using the wheel.
 
+`cmake --install build --prefix <dir>` installs libstb beside novasvg, so `<dir>` holds both (`lib/libstb.so`, `include/stb*`, `lib/cmake/libstb/`, `bin/novasvg`, `share/cmake/novasvg/`) and `find_package(novasvg)` from that prefix finds libstb too. It works the same with `fetch` (libstb is built here and installs itself) and with the wheel (`python`, `uv`, `pip`: polybind installs the SDK of the wheel and writes its CMake package, so nothing points into `site-packages`). With `-DPOLYBIND_DEPS_PROVIDER_LIBSTB=system` libstb stays where you installed it.
+
 ## The command line tool
 
 `pip install novasvg` puts `novasvg` on your path, and building from source produces `build/novasvg`. `novasvg in.svg` writes `in.png`; `novasvg --help` lists every option.

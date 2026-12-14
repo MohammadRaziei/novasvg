@@ -244,6 +244,13 @@ option(NOVA_INSTALL "Install the CMake package (novasvgConfig.cmake, novasvg::no
 if(NOVA_INSTALL)
     include(CMakePackageConfigHelpers)
     include(GNUInstallDirs)
+    # The installation holds libstb too, so that find_package(novasvg) from the prefix finds both. `fetch`: libstb is built in this
+    # tree and its own install() rules join ours. python/uv/pip: libstb is the SDK of its wheel (site-packages/libstb/sdk), copied
+    # below the prefix in the layout it has there, so the installed binaries do not point into the environment of the build.
+    # system: libstb stays where it is installed. A wheel (SKBUILD) does not take libstb along: it depends on the libstb wheel.
+    if(NOT SKBUILD)
+        polybind_install_dep(libstb SDK)
+    endif()
     set(NOVA_INSTALL_CMAKEDIR "${CMAKE_INSTALL_DATADIR}/cmake/novasvg" CACHE STRING
         "Where novasvgConfig.cmake is installed (relative to the install prefix)")
 

@@ -9,7 +9,8 @@
 
 @PACKAGE_INIT@
 
-# novasvg links libstb (a shared library); installing novasvg installs libstb beside it.
+# novasvg links libstb (a shared library); installing novasvg installs libstb beside it (unless libstb is a `system` one, which stays where
+# it is installed).
 include(CMakeFindDependencyMacro)
 find_dependency(libstb)
 
