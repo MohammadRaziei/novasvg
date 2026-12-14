@@ -3,5 +3,5 @@
 schema = 1
 
 [deps.libstb]
-tag      = "v0.12.2"
+tag      = "v0.12.3"
 provider = "uv"
