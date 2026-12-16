@@ -43,12 +43,12 @@ TEST_CASE("xml: the predefined entities, character references and CDATA are deco
         if(!child.is_element())
             continue;
         auto e = child.to_element();
-        if(e.attribute("id") == "t")
+        if(e.attribute("id").value() == "t")
             text = e;
         else
             rect = e;
     }
-    CHECK(rect.attribute("id") == "a&b");
+    CHECK(rect.attribute("id").value() == "a&b");
     CHECK(text_of(text) == "x < y <raw> AB");
 }
 
@@ -57,9 +57,9 @@ TEST_CASE("xml: an entity declared in the DTD is NOT expanded (a known limit, se
     auto doc = document::load_data(k_svg);
     REQUIRE(doc);
     for(auto child : doc->document_element().children()) {
-        if(child.is_element() && child.to_element().attribute("id") == "a&b") {
+        if(child.is_element() && child.to_element().attribute("id").value() == "a&b") {
             // When DTD entities are supported this becomes "red" and this check is the one to flip.
-            CHECK(child.to_element().attribute("fill") != "red");
+            CHECK(child.to_element().attribute("fill").value() != "red");
             return;
         }
     }

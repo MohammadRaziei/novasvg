@@ -38,7 +38,7 @@
 
 #define NOVA_VERSION_MAJOR 0
 #define NOVA_VERSION_MINOR 11
-#define NOVA_VERSION_PATCH 5
+#define NOVA_VERSION_PATCH 6
 
 #define NOVA_VERSION_ENCODE(major, minor, patch) (((major) * 10000) + ((minor) * 100) + ((patch) * 1))
 #define NOVA_VERSION NOVA_VERSION_ENCODE(NOVA_VERSION_MAJOR, NOVA_VERSION_MINOR, NOVA_VERSION_PATCH)
@@ -84,12 +84,21 @@ namespace nova::svg {
 using namespace vg;
 
 class svg_node;
+class document;
 class svg_text_node;
 class svg_element;
 
 class element;
 class text_node;
+class attribute;
 
+/**
+ * @brief A handle to a node of a document: cheap to copy, and it keeps the document it belongs to alive.
+ *
+ * A node, an element or a text_node can outlive the `std::shared_ptr<document>` it was taken from: the tree stays
+ * valid until the last handle is gone, so a handle never dangles (the same goes for Python, where an Element keeps
+ * its Document alive without any help from the binding).
+ */
 class NOVA_API node {
 public:
     /**
@@ -157,6 +166,7 @@ protected:
     node(svg_node* nd);
     svg_node* nd() const { return m_node; }
     svg_node* m_node{nullptr};
+    std::shared_ptr<document> m_owner;  // keeps the tree m_node points into alive
     friend class element;
 };
 
@@ -195,6 +205,23 @@ public:
     element() = default;
 
     /**
+     * @brief Returns the name of the element: `circle`, `rect`, `linearGradient`...
+     *
+     * It is the name novasvg knows the element by, so `<a>` is `g` (novasvg draws it as a group), and an empty
+     * string for a null element.
+     */
+    std::string name() const;
+
+    /**
+     * @brief Returns every attribute of the element, as handles (see `attribute`).
+     *
+     * Each one has the value it has now (the file's, its style's and the stylesheets' cascaded into one value per
+     * name, then what set_attribute() changed). The ones novasvg knows come first, in the order they were first
+     * set, then the others (`data-*`, `aria-*`) sorted by name.
+     */
+    std::vector<nova::svg::attribute> attributes() const;
+
+    /**
      * @brief Checks if the el has a specific attribute.
      * @param name The name of the attribute to check.
      * @return True if the el has the specified attribute, false otherwise.
@@ -202,18 +229,27 @@ public:
     bool has_attribute(const std::string& name) const;
 
     /**
-     * @brief Retrieves the value of an attribute.
-     * @param name The name of the attribute to retrieve.
-     * @return The value of the attribute as a string.
+     * @brief Returns the attribute called `name`, as a handle: null while the element has none (set_value() on it
+     * then adds it).
+     * @param name The name it is written with (`stroke-width`, `data-id`).
      */
-    const std::string& attribute(const std::string& name) const;
+    nova::svg::attribute attribute(const std::string& name) const;
 
     /**
      * @brief Sets the value of an attribute.
      * @param name The name of the attribute to set.
      * @param value The value to assign to the attribute.
+     * @return The attribute, or a null one if the element is null.
      */
-    void set_attribute(const std::string& name, const std::string& value);
+    nova::svg::attribute set_attribute(const std::string& name, const std::string& value);
+
+    /**
+     * @brief Takes an attribute away, whichever source gave it its value (the file, its style, a stylesheet), and
+     * puts what it set back to the default.
+     * @return False if the element had no such attribute.
+     * @param name The name of the attribute to remove.
+     */
+    bool remove_attribute(const std::string& name);
 
     /**
      * @brief Renders the el onto an existing image, using a transformation matrix.
@@ -288,42 +324,85 @@ private:
     svg_element* el(bool layout_if_needed = false) const;
     friend class node;
     friend class document;
+    friend class attribute;
 };
+
+/**
+ * @brief An attribute of an element, as a handle: it names the attribute (the element and the name) and reads and
+ * writes the current value, so it is cheap to copy, sees what changes, and keeps the document alive like a node.
+ *
+ * The handle is null while the element has no attribute of that name (before it was set, or after remove()).
+ * set_value() on a null handle adds the attribute, so `el.attribute("cx").set_value("5")` works either way.
+ */
+class NOVA_API attribute {
+public:
+    /// A null attribute: it belongs to no element.
+    attribute() = default;
+
+    /// True if the element has no attribute of this name now.
+    bool is_null() const;
+    explicit operator bool() const { return !is_null(); }
+
+    /// The name the attribute is written with (`stroke-width`, `data-id`); empty for a default-constructed one.
+    const std::string& name() const { return m_name; }
+    /// The current value, entities decoded; empty when null.
+    std::string value() const;
+    /// Sets the value like element::set_attribute(). False for a handle that belongs to no element.
+    bool set_value(const std::string& value);
+    /// Removes the attribute like element::remove_attribute(); false if it was null.
+    bool remove();
+
+    /// The value as a number or a flag, or `def` if it is null or not entirely a number (`1`, `t`, `T`, `y` and `Y` as the first letter mean true).
+    int as_int(int def = 0) const;
+    double as_double(double def = 0) const;
+    bool as_bool(bool def = false) const;
+
+    bool operator==(const attribute& other) const { return m_element == other.m_element && m_name == other.m_name; }
+    bool operator!=(const attribute& other) const { return !(*this == other); }
+
+private:
+    attribute(element owner, std::string name);
+    element m_element;
+    std::string m_name;
+    friend class element;
+};
+
+using attribute_list = std::vector<attribute>;
 
 using element_list = std::vector<element>;
 
 class svg_root_element;
 
-class NOVA_API document {
+class NOVA_API document : public std::enable_shared_from_this<document> {
 public:
     /**
      * @brief Load an svg dom from a file.
      * @param path The svg file. A `std::string` or a string literal converts to `nova::path` implicitly.
-     * @return A pointer to the loaded `document`, or `nullptr` on failure.
+     * @return The loaded `document`, or `nullptr` on failure. The nodes and elements taken from it keep it alive.
      */
-    static std::unique_ptr<document> load_file(const nova::path& path);
+    static std::shared_ptr<document> load_file(const nova::path& path);
 
     /**
      * @brief Load an svg dom from a string.
      * @param string The svg data as a string.
-     * @return A pointer to the loaded `document`, or `nullptr` on failure.
+     * @return The loaded `document`, or `nullptr` on failure. The nodes and elements taken from it keep it alive.
      */
-    static std::unique_ptr<document> load_data(const std::string& string);
+    static std::shared_ptr<document> load_data(const std::string& string);
 
     /**
      * @brief Load an svg dom from a null-terminated string.
      * @param data The string containing the svg data.
-     * @return A pointer to the loaded `document`, or `nullptr` on failure.
+     * @return The loaded `document`, or `nullptr` on failure. The nodes and elements taken from it keep it alive.
      */
-    static std::unique_ptr<document> load_data(const char* data);
+    static std::shared_ptr<document> load_data(const char* data);
 
     /**
      * @brief Load an svg dom from a string with a specified length.
      * @param data The string containing the svg data.
      * @param length The length of the string in bytes.
-     * @return A pointer to the loaded `document`, or `nullptr` on failure.
+     * @return The loaded `document`, or `nullptr` on failure. The nodes and elements taken from it keep it alive.
      */
-    static std::unique_ptr<document> load_data(const char* data, size_t length_);
+    static std::shared_ptr<document> load_data(const char* data, size_t length_);
 
     /**
      * @brief Applies a CSS stylesheet to the dom.
@@ -505,6 +584,15 @@ struct text_metrics {
 };
 
 /**
+ * @brief Whether document::query_selector_all() understands a CSS selector (or a comma-separated list of them).
+ *
+ * query_selector_all() returns an empty list both when nothing matches and when the selector is wrong, so a caller
+ * that wants to tell the two apart asks this first. False means a syntax error, an empty string, or a selector
+ * novasvg does not support.
+ */
+NOVA_API bool is_valid_selector(const std::string& selector);
+
+/**
  * @brief Measures `utf8_text` with the same font lookup, shaping and kerning that `<text>` uses.
  *
  * `font_family` is a CSS `font-family` list (`"Inter", Arial, sans-serif`): the names are tried in order, fonts
@@ -516,15 +604,6 @@ struct text_metrics {
  * @param bold `font-weight: bold` when true, `normal` otherwise.
  * @param italic `font-style: italic` when true, `normal` otherwise.
  */
-/**
- * @brief Whether document::query_selector_all() understands a CSS selector (or a comma-separated list of them).
- *
- * query_selector_all() returns an empty list both when nothing matches and when the selector is wrong, so a caller
- * that wants to tell the two apart asks this first. False means a syntax error, an empty string, or a selector
- * novasvg does not support.
- */
-NOVA_API bool is_valid_selector(const std::string& selector);
-
 NOVA_API text_metrics measure_text(const std::string& utf8_text, const std::string& font_family, float font_size,
                                    bool bold = false, bool italic = false);
 

@@ -220,14 +220,14 @@ TEST_CASE("Element methods") {
         CHECK(rectElement.has_attribute("width"));
         CHECK(rectElement.has_attribute("height"));
         
-        auto xAttr = rectElement.attribute("x");
-        auto yAttr = rectElement.attribute("y");
+        auto xAttr = rectElement.attribute("x").value();
+        auto yAttr = rectElement.attribute("y").value();
         CHECK(xAttr == "4");
         CHECK(yAttr == "4");
         
         // Test set_attribute (commented out as it may not work as expected)
         // rectElement.set_attribute("test", "value");
-        // CHECK(rectElement.attribute("test") == "value");
+        // CHECK(rectElement.attribute("test").value() == "value");
         
         // Test render methods
         nova::vg::pixmap bitmap(64, 64);
@@ -315,13 +315,13 @@ TEST_CASE("CSS selector queries") {
     CHECK(rect1.size() == 1);
     
     if (!rect1.empty()) {
-        CHECK(rect1[0].attribute("id") == "rect1");
+        CHECK(rect1[0].attribute("id").value() == "rect1");
     }
     
     // Test element_by_id
     auto circleElement = dom->element_by_id("circle1");
     CHECK_FALSE(circleElement.is_null());
-    CHECK(circleElement.attribute("id") == "circle1");
+    CHECK(circleElement.attribute("id").value() == "circle1");
 }
 
 TEST_CASE("Apply stylesheet") {

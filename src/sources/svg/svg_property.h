@@ -8,6 +8,7 @@
 #include "vg/pixmap.h"
 
 #include <string>
+#include <type_traits>
 #include <forward_list>
 #include <list>
 #include <map>
@@ -137,8 +138,14 @@ enum class property_id : uint8_t {
 
 property_id propertyid(std::string_view name);
 property_id csspropertyid(std::string_view name);
+// The name an attribute or CSS property is written with (`stroke-width`), or empty for property_id::unknown.
+std::string_view propertyname(property_id id);
 
 class svg_element;
+
+// Defines assign() for a property class: its copy assignment, called through the base.
+#define NOVA_PROPERTY_ASSIGN \
+    void assign(const svg_property& other) override { *this = static_cast<const std::remove_reference_t<decltype(*this)>&>(other); }
 
 class svg_property {
 public:
@@ -147,15 +154,21 @@ public:
     property_id id() const { return m_id; }
 
     virtual bool parse(std::string_view input) = 0;
+    // Takes over the value of `other`, which must be of the same type: how an attribute goes back to its default
+    // (the value another element of this type has when nothing was set).
+    virtual void assign(const svg_property& other) = 0;
+
+protected:
+    svg_property& operator=(const svg_property&) = default;
 
 private:
     svg_property(const svg_property&) = delete;
-    svg_property& operator=(const svg_property&) = delete;
     property_id m_id;
 };
 
 class svg_string final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     explicit svg_string(property_id id)
         : svg_property(id)
     {}
@@ -313,6 +326,7 @@ using svg_enumeration_entry = std::pair<enum_, std::string_view>;
 template<typename enum_>
 class svg_enumeration final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     explicit svg_enumeration(property_id id, enum_ value)
         : svg_property(id)
         , m_value(value)
@@ -329,6 +343,7 @@ private:
 
 class svg_angle final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     enum class orient_type_value {
         auto_,
         auto_start_reverse,
@@ -386,6 +401,7 @@ private:
 
 class svg_length final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     svg_length(property_id id, length_direction direction_, length_negative_mode negative_mode, float value = 0, length_units units_ = length_units::none)
         : svg_property(id)
         , m_direction(direction_)
@@ -401,8 +417,8 @@ public:
     bool parse(std::string_view input) final;
 
 private:
-    const length_direction m_direction;
-    const length_negative_mode m_negative_mode;
+    length_direction m_direction;
+    length_negative_mode m_negative_mode;
     css_length m_value;
 };
 
@@ -425,6 +441,7 @@ using length_list = std::vector<css_length>;
 
 class svg_length_list final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     svg_length_list(property_id id, length_direction direction_, length_negative_mode negative_mode)
         : svg_property(id)
         , m_direction(direction_)
@@ -437,8 +454,8 @@ public:
     bool parse(std::string_view input) final;
 
 private:
-    const length_direction m_direction;
-    const length_negative_mode m_negative_mode;
+    length_direction m_direction;
+    length_negative_mode m_negative_mode;
     length_list m_values;
 };
 
@@ -465,6 +482,7 @@ private:
 
 class svg_number : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     svg_number(property_id id, float value)
         : svg_property(id)
         , m_value(value)
@@ -479,6 +497,7 @@ private:
 
 class svg_number_percentage final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     svg_number_percentage(property_id id, float value)
         : svg_property(id)
         , m_value(value)
@@ -495,6 +514,7 @@ using number_list = std::vector<float>;
 
 class svg_number_list final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     explicit svg_number_list(property_id id)
         : svg_property(id)
     {}
@@ -508,6 +528,7 @@ private:
 
 class svg_path final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     explicit svg_path(property_id id)
         : svg_property(id)
     {}
@@ -521,6 +542,7 @@ private:
 
 class svg_point final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
    explicit svg_point(property_id id)
         : svg_property(id)
     {}
@@ -536,6 +558,7 @@ using point_list = std::vector<point>;
 
 class svg_point_list final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     explicit svg_point_list(property_id id)
         : svg_property(id)
     {}
@@ -549,6 +572,7 @@ private:
 
 class svg_rect final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     explicit svg_rect(property_id id)
         : svg_property(id)
         , m_value(rect::invalid)
@@ -563,6 +587,7 @@ private:
 
 class svg_transform final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     explicit svg_transform(property_id id)
         : svg_property(id)
     {}
@@ -585,6 +610,7 @@ enum class transform_box_type : uint8_t {
 // used for (resolving `transform-origin`'s reference box).
 class svg_transform_box final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     explicit svg_transform_box(property_id id)
         : svg_property(id)
     {}
@@ -605,6 +631,7 @@ private:
 // full CSS <length-percentage> grammar.
 class svg_transform_origin final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     explicit svg_transform_origin(property_id id)
         : svg_property(id)
     {}
@@ -628,6 +655,7 @@ private:
 
 class svg_preserve_aspect_ratio final : public svg_property {
 public:
+    NOVA_PROPERTY_ASSIGN
     enum class align_type_value {
         none,
         x_min_y_min,

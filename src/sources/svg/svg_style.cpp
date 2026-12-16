@@ -864,14 +864,21 @@ void parse_inline_style(std::string_view input, svg_element* el)
         skip_optional_spaces(input);
         if(!skip_delimiter(input, ':'))
             return;
+        skip_optional_spaces(input);  // `fill: red` is the value `red`, as seen by attribute() and attributes()
         std::string value;
         while(!input.empty() && input.front() != ';') {
             value.push_back(input.front());
             input.remove_prefix(1);
         }
+        const auto trim_end = [](std::string& text) {
+            while(!text.empty() && (text.back() == ' ' || text.back() == '\t' || text.back() == '\n' || text.back() == '\r' || text.back() == '\f'))
+                text.pop_back();
+        };
+        trim_end(value);
 
         if(is_custom_property_name(name)) {
             const bool important = strip_important_flag(value);
+            trim_end(value);
             el->set_custom_property(important ? specificity::inline_important : specificity::inline_style, name, value);
             skip_optional_spaces_or_delimiter(input, ';');
             continue;
@@ -880,6 +887,7 @@ void parse_inline_style(std::string_view input, svg_element* el)
         auto id = csspropertyid(name);
         if(id != property_id::unknown) {
             const bool important = strip_important_flag(value);
+            trim_end(value);
             el->set_attribute(important ? specificity::inline_important : specificity::inline_style, id, value);
         }
         skip_optional_spaces_or_delimiter(input, ';');

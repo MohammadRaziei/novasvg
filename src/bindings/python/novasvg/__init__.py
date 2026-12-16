@@ -1,7 +1,7 @@
 """
 novasvg -- an SVG library, with Python bindings.
 
-Core document/rendering classes (Document, Element, Node, Box, Color, and
+Core document/rendering classes (Document, Element, Attribute, Node, Box, Color, and
 libstb's Image and Matrix, which they take and return) live at the top level, alongside svg2png() for the common
 "render this SVG to a PNG file" case (see novasvg.utils for its
 implementation).
@@ -21,6 +21,7 @@ from . import polybind_runtime  # noqa: F401
 
 from libstb import Color, Image, InvalidColorError, Matrix  # nova::color, nova::image, nova::matrix are stb's
 
+from .novasvg_py import Attribute
 from .novasvg_py import Box
 from .novasvg_py import Document
 from .novasvg_py import Element
@@ -38,7 +39,7 @@ __version__ = version_string()
 __author__ = "Mohammad Raziei"
 
 __all__ = [
-    "Box", "Color", "Document", "Element", "Image", "InvalidColorError", "Matrix", "Node", "PdfMode", "PdfText", "TextNode",
+    "Attribute", "Box", "Color", "Document", "Element", "Image", "InvalidColorError", "Matrix", "Node", "PdfMode", "PdfText", "TextNode",
     "is_valid_selector",
     "fonts",
     "svg2png",

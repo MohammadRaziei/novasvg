@@ -96,7 +96,7 @@ private:
     std::string m_value;
 };
 
-using attribute_list = std::forward_list<attribute_entry>;
+using attribute_entry_list = std::forward_list<attribute_entry>;
 
 enum class element_id : uint8_t {
     unknown = 0,
@@ -137,6 +137,8 @@ enum class element_id : uint8_t {
 };
 
 element_id elementid(std::string_view name);
+// The tag an element is written with (`circle`; `g` for both <g> and <a>), or empty for element_id::unknown.
+std::string_view elementname(element_id id);
 
 using svg_node_list = std::list<std::unique_ptr<svg_node>>;
 using svg_property_list = std::forward_list<svg_property*>;
@@ -162,6 +164,9 @@ public:
     bool has_attribute(std::string_view name) const;
     const std::string& attribute(std::string_view name) const;
     bool set_attribute(std::string_view name, const std::string& value);
+    // Takes the attribute away, whichever source gave it its value (the file, its style, a stylesheet), and puts
+    // the property back to its default. False if the el had no such attribute.
+    bool remove_attribute(std::string_view name);
 
     const attribute_entry* find_attribute(property_id id) const;
     bool has_attribute(property_id id) const;
@@ -170,9 +175,10 @@ public:
     // Attributes novasvg does not know (`data-*`, `aria-*`, ...). They paint nothing, but CSS attribute
     // selectors (`[data-k]`, `[data-k="1"]`) match on them.
     const std::string* find_custom_attribute(const std::string& name) const;
+    const std::map<std::string, std::string>& custom_attributes() const { return m_custom_attributes; }
     void set_custom_attribute(const std::string& name, const std::string& value);
     bool set_attribute(int specificity, property_id id, const std::string& value);
-    void set_attributes(const attribute_list& attributes);
+    void set_attributes(const attribute_entry_list& attributes);
     bool set_attribute(const attribute_entry& attribute_);
 
     virtual void parse_attribute(property_id id, const std::string& value);
@@ -195,7 +201,7 @@ public:
     svg_node* last_child() const;
 
     element_id id() const { return m_id; }
-    const attribute_list& attributes() const { return m_attributes; }
+    const attribute_entry_list& attributes() const { return m_attributes; }
     const svg_property_list& properties() const { return m_properties; }
     const svg_node_list& children() const { return m_children; }
 
@@ -271,7 +277,7 @@ private:
     css_pointer_events m_pointer_events = css_pointer_events::auto_;
 
     element_id m_id;
-    attribute_list m_attributes;
+    attribute_entry_list m_attributes;
     // Attributes with a name that is not a property_id, as written; only read by CSS attribute selectors.
     std::map<std::string, std::string> m_custom_attributes;
     svg_property_list m_properties;

@@ -1,5 +1,7 @@
 // Implementation of the public API declared in include/nova/svg/svg.h.
 #include <algorithm>
+#include <cstdlib>
+#include <limits>
 #include "vg/pixmap.h"
 #include "nova/svg/svg.h"
 
@@ -58,6 +60,9 @@ std::string version_string()
 node::node(svg_node* nd)
     : m_node(nd)
 {
+    // weak_from_this(), not shared_from_this(): a handle made while the document is being destroyed owns nothing.
+    if(nd)
+        m_owner = nd->dom()->weak_from_this().lock();
 }
 
 bool node::is_text_node() const
@@ -120,6 +125,95 @@ element::element(svg_element* el)
 {
 }
 
+attribute::attribute(element owner, std::string name)
+    : m_element(std::move(owner))
+    , m_name(std::move(name))
+{
+}
+
+bool attribute::is_null() const
+{
+    return m_element.is_null() || !m_element.has_attribute(m_name);
+}
+
+std::string attribute::value() const
+{
+    return is_null() ? std::string() : m_element.el()->attribute(m_name);
+}
+
+bool attribute::set_value(const std::string& value)
+{
+    if(m_element.is_null())
+        return false;
+    m_element.set_attribute(m_name, value);
+    return true;
+}
+
+bool attribute::remove()
+{
+    return m_element.remove_attribute(m_name);
+}
+
+int attribute::as_int(int def) const
+{
+    const auto text = value();
+    char* end = nullptr;
+    const long number = std::strtol(text.c_str(), &end, 10);
+    if(text.empty() || *end != '\0' || number < std::numeric_limits<int>::min() || number > std::numeric_limits<int>::max())
+        return def;
+    return static_cast<int>(number);
+}
+
+double attribute::as_double(double def) const
+{
+    const auto text = value();
+    char* end = nullptr;
+    const double number = std::strtod(text.c_str(), &end);
+    return (text.empty() || *end != '\0') ? def : number;
+}
+
+bool attribute::as_bool(bool def) const
+{
+    const auto text = value();
+    if(text.empty())
+        return def;
+    return text.front() == '1' || text.front() == 't' || text.front() == 'T' || text.front() == 'y' || text.front() == 'Y';
+}
+
+std::string element::name() const
+{
+    if(m_node)
+        return std::string(elementname(el()->id()));
+    return std::string();
+}
+
+std::vector<nova::svg::attribute> element::attributes() const
+{
+    std::vector<nova::svg::attribute> result;
+    if(m_node == nullptr)
+        return result;
+    // The list keeps the newest first: reversed, it is the order the attributes were first set in.
+    for(const auto& entry : el()->attributes()) {
+        const auto name = propertyname(entry.id());
+        if(!name.empty())
+            result.push_back(nova::svg::attribute(*this, std::string(name)));
+    }
+    std::reverse(result.begin(), result.end());
+    for(const auto& custom : el()->custom_attributes())
+        result.push_back(nova::svg::attribute(*this, custom.first));
+    return result;
+}
+
+nova::svg::attribute element::attribute(const std::string& name) const
+{
+    return m_node ? nova::svg::attribute(*this, name) : nova::svg::attribute();
+}
+
+bool element::remove_attribute(const std::string& name)
+{
+    return m_node && el()->remove_attribute(name);
+}
+
 bool element::has_attribute(const std::string& name) const
 {
     if(m_node)
@@ -127,18 +221,12 @@ bool element::has_attribute(const std::string& name) const
     return false;
 }
 
-const std::string& element::attribute(const std::string& name) const
+nova::svg::attribute element::set_attribute(const std::string& name, const std::string& value)
 {
-    if(m_node)
-        return el()->attribute(name);
-    return empty_string;
-}
-
-void element::set_attribute(const std::string& name, const std::string& value)
-{
-    if(m_node) {
-        el()->set_attribute(name, value);
-    }
+    if(m_node == nullptr)
+        return nova::svg::attribute();
+    el()->set_attribute(name, value);
+    return nova::svg::attribute(*this, name);
 }
 
 namespace {
@@ -267,7 +355,7 @@ svg_element* element::el(bool layout_if_needed) const
     return el;
 }
 
-std::unique_ptr<document> document::load_file(const stb::path& path)
+std::shared_ptr<document> document::load_file(const stb::path& path)
 {
     std::fstream fs = path.open(std::ios::in | std::ios::binary);  // stb::path opens through the wide API on Windows: a non-ASCII name works
     if(!fs.is_open()) {
@@ -281,19 +369,19 @@ std::unique_ptr<document> document::load_file(const stb::path& path)
     return load_data(content);
 }
 
-std::unique_ptr<document> document::load_data(const std::string& string)
+std::shared_ptr<document> document::load_data(const std::string& string)
 {
     return load_data(string.data(), string.size());
 }
 
-std::unique_ptr<document> document::load_data(const char* data)
+std::shared_ptr<document> document::load_data(const char* data)
 {
     return load_data(data, std::strlen(data));
 }
 
-std::unique_ptr<document> document::load_data(const char* data, size_t length_)
+std::shared_ptr<document> document::load_data(const char* data, size_t length_)
 {
-    std::unique_ptr<document> dom(new document);
+    std::shared_ptr<document> dom(new document);  // the handles of the tree own it from here on
     if(!dom->parse(data, length_)) {
         svg_log().error("cannot parse the document (%zu bytes)", length_);
         return nullptr;

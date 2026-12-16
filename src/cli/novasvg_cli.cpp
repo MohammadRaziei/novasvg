@@ -125,7 +125,7 @@ int cmd_convert(const std::string& input,
                 const std::string& pdf_text) {
     
     // Load svg
-    std::unique_ptr<nova::svg::document> doc = nova::svg::document::load_file(input);
+    std::shared_ptr<nova::svg::document> doc = nova::svg::document::load_file(input);
     if (!doc) {
         cli_log().error("Failed to load SVG file: %s", std::string(input).c_str());
         return 1;
@@ -226,7 +226,7 @@ size_t count_all_elements(const nova::svg::element& el) {
 }
 
 int cmd_info(const std::string& input, bool json_output = false) {
-    std::unique_ptr<nova::svg::document> doc = nova::svg::document::load_file(input);
+    std::shared_ptr<nova::svg::document> doc = nova::svg::document::load_file(input);
     if (!doc) {
         cli_log().error("Failed to load SVG file: %s", std::string(input).c_str());
         return 1;
@@ -285,7 +285,7 @@ int cmd_query(const std::string& selector, const std::string& input, bool json_o
         cli_log().error("Invalid or unsupported selector: %s", selector.c_str());
         return 1;
     }
-    std::unique_ptr<nova::svg::document> doc = nova::svg::document::load_file(input);
+    std::shared_ptr<nova::svg::document> doc = nova::svg::document::load_file(input);
     if (!doc) {
         cli_log().error("Failed to load SVG file: %s", std::string(input).c_str());
         return 1;
@@ -313,22 +313,22 @@ int cmd_query(const std::string& selector, const std::string& input, bool json_o
             std::cout << ",\"attributes\":{";
             bool first_attr = true;
             if (elem.has_attribute("id")) {
-                std::cout << "\"id\":\"" << json_escape(elem.attribute("id")) << "\"";
+                std::cout << "\"id\":\"" << json_escape(elem.attribute("id").value()) << "\"";
                 first_attr = false;
             }
             if (elem.has_attribute("class")) {
                 if (!first_attr) std::cout << ",";
-                std::cout << "\"class\":\"" << json_escape(elem.attribute("class")) << "\"";
+                std::cout << "\"class\":\"" << json_escape(elem.attribute("class").value()) << "\"";
                 first_attr = false;
             }
             if (elem.has_attribute("fill")) {
                 if (!first_attr) std::cout << ",";
-                std::cout << "\"fill\":\"" << json_escape(elem.attribute("fill")) << "\"";
+                std::cout << "\"fill\":\"" << json_escape(elem.attribute("fill").value()) << "\"";
                 first_attr = false;
             }
             if (elem.has_attribute("stroke")) {
                 if (!first_attr) std::cout << ",";
-                std::cout << "\"stroke\":\"" << json_escape(elem.attribute("stroke")) << "\"";
+                std::cout << "\"stroke\":\"" << json_escape(elem.attribute("stroke").value()) << "\"";
                 first_attr = false;
             }
             std::cout << "}}";
@@ -355,10 +355,10 @@ int cmd_query(const std::string& selector, const std::string& input, bool json_o
                   << global_bbox.x << "," << global_bbox.y << " "
                   << global_bbox.w << "x" << global_bbox.h << "\n";
         
-        if (elem.has_attribute("id")) std::cout << "  ID: " << elem.attribute("id") << "\n";
-        if (elem.has_attribute("class")) std::cout << "  Class: " << elem.attribute("class") << "\n";
-        if (elem.has_attribute("fill")) std::cout << "  Fill: " << elem.attribute("fill") << "\n";
-        if (elem.has_attribute("stroke")) std::cout << "  Stroke: " << elem.attribute("stroke") << "\n";
+        if (elem.has_attribute("id")) std::cout << "  ID: " << elem.attribute("id").value() << "\n";
+        if (elem.has_attribute("class")) std::cout << "  Class: " << elem.attribute("class").value() << "\n";
+        if (elem.has_attribute("fill")) std::cout << "  Fill: " << elem.attribute("fill").value() << "\n";
+        if (elem.has_attribute("stroke")) std::cout << "  Stroke: " << elem.attribute("stroke").value() << "\n";
         std::cout << "\n";
     }
     return 0;
@@ -386,7 +386,7 @@ int cmd_batch(const std::string& input_dir, const std::string& output_dir) {
         std::cout << "Processing: " << path_.filename() << " -> " 
                   << fs::path(output_file).filename() << "\n";
         
-        std::unique_ptr<nova::svg::document> doc = nova::svg::document::load_file(input_file);
+        std::shared_ptr<nova::svg::document> doc = nova::svg::document::load_file(input_file);
         if (!doc) { cli_log().error("Failed to load"); failed++; continue; }
         
         auto image = doc->render_to_image();

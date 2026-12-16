@@ -1,0 +1,171 @@
+#include "doctest.h"
+
+#include <cstdint>
+#include <cstdio>
+#include <string>
+
+#include <nova/svg/svg.h>
+
+using nova::svg::document;
+
+namespace {
+
+std::shared_ptr<document> load(const std::string& body)
+{
+    auto doc = document::load_data("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'>" + body + "</svg>");
+    REQUIRE(doc != nullptr);
+    return doc;
+}
+
+nova::svg::element first(const document& doc, const std::string& selector)
+{
+    auto found = doc.query_selector_all(selector);
+    REQUIRE(found.size() == 1);
+    return found.front();
+}
+
+// "rrggbbaa" of a pixel of an 8-bit RGBA image.
+std::string pixel(const nova::image& image, int x, int y)
+{
+    const std::uint8_t* p = image.data() + y * image.stride() + x * 4;
+    char text[9];
+    std::snprintf(text, sizeof(text), "%02x%02x%02x%02x", p[0], p[1], p[2], p[3]);
+    return text;
+}
+
+std::string flat(const std::vector<nova::svg::attribute>& attributes)
+{
+    std::string text;
+    for(const auto& attribute : attributes)
+        text += attribute.name() + "=" + attribute.value() + ";";
+    return text;
+}
+
+}
+
+TEST_CASE("element::name is the tag, g for a")
+{
+    auto doc = load("<rect id='r' width='4' height='4'/><linearGradient id='g'/><a id='a'><circle id='c' r='2'/></a>");
+    CHECK(first(*doc, "#r").name() == "rect");
+    CHECK(first(*doc, "#g").name() == "linearGradient");
+    CHECK(first(*doc, "#c").name() == "circle");
+    CHECK(first(*doc, "#a").name() == "g");
+    CHECK(nova::svg::element().name().empty());
+}
+
+TEST_CASE("element::attributes lists the known ones in order, then the unknown ones sorted")
+{
+    auto doc = load("<rect id='r' x='1' data-z='9' width='4' data-a='1' fill='red' height='4'/>");
+    CHECK(flat(first(*doc, "#r").attributes()) == "id=r;x=1;width=4;fill=red;height=4;data-a=1;data-z=9;");
+}
+
+TEST_CASE("element::attributes is a copy of the cascaded values")
+{
+    auto doc = load("<style>rect { fill: blue }</style><rect id='r' style='stroke:green' fill='red' width='4' height='4'/>");
+    auto rect = first(*doc, "#r");
+    const auto before = rect.attributes();
+    CHECK(flat(before) == "id=r;stroke=green;fill=blue;width=4;height=4;");
+    rect.set_attribute("x", "3");
+    CHECK(flat(before).find("x=3") == std::string::npos);
+    CHECK(flat(rect.attributes()).find("x=3") != std::string::npos);
+}
+
+TEST_CASE("the unknown attributes are read, written and removed")
+{
+    auto doc = load("<rect id='r' data-k='1' width='4' height='4'/>");
+    auto rect = first(*doc, "#r");
+    CHECK(rect.has_attribute("data-k"));
+    CHECK(rect.attribute("data-k").value() == "1");
+    rect.set_attribute("data-k", "2");
+    rect.set_attribute("data-new", "x");
+    CHECK(rect.attribute("data-k").value() == "2");
+    CHECK(doc->query_selector_all("[data-new='x']").size() == 1);
+    rect.remove_attribute("data-k");
+    CHECK_FALSE(rect.has_attribute("data-k"));
+    rect.remove_attribute("data-k");
+    CHECK_FALSE(rect.has_attribute("data-k"));
+}
+
+TEST_CASE("remove_attribute puts the default back, whatever the source of the value")
+{
+    auto doc = load("<style>rect { fill: blue }</style><rect id='r' width='40' height='20' fill='red' rx='10'/>");
+    auto image = doc->render_to_image();
+    CHECK(pixel(image, 20, 10) == "0000ffff");
+    CHECK(pixel(image, 0, 0).substr(6) == "00");
+
+    auto rect = first(*doc, "#r");
+    rect.remove_attribute("fill");
+    rect.remove_attribute("rx");
+    CHECK_FALSE(rect.has_attribute("fill"));
+    image = doc->render_to_image();
+    CHECK(pixel(image, 20, 10) == "000000ff");
+    CHECK(pixel(image, 0, 0).substr(6) == "ff");
+}
+
+TEST_CASE("a null element has no attributes and removes nothing")
+{
+    nova::svg::element null;
+    CHECK(null.attributes().empty());
+    null.remove_attribute("fill");
+}
+
+TEST_CASE("a handle keeps its document alive")
+{
+    nova::svg::element rect;
+    nova::svg::element root;
+    nova::svg::node child;
+    {
+        auto doc = load("<g id='g'><rect id='r' width='4' height='4'/></g>");
+        rect = first(*doc, "#r");
+        root = doc->document_element();
+        child = first(*doc, "#g").children().front();
+    }  // the last shared_ptr<document> is gone
+    CHECK(rect.name() == "rect");
+    CHECK(rect.parent_element().name() == "g");
+    CHECK(root.name() == "svg");
+    CHECK(child.to_element().name() == "rect");
+    CHECK(rect.bounding_box().w == doctest::Approx(4));
+}
+
+TEST_CASE("an attribute is a live handle: it sees changes, sets, removes and converts")
+{
+    auto doc = load("<circle id='c' cx='5' r='2' data-on='yes' data-n='x7'/>");
+    auto circle = first(*doc, "#c");
+
+    auto cx = circle.attribute("cx");
+    REQUIRE(cx);
+    CHECK(cx.name() == "cx");
+    CHECK(cx.value() == "5");
+    CHECK(cx.as_int() == 5);
+    CHECK(cx.as_double() == doctest::Approx(5));
+    circle.set_attribute("cx", "9");
+    CHECK(cx.value() == "9");  // the handle was not a copy
+    CHECK(cx.set_value("12"));
+    CHECK(circle.attribute("cx").value() == "12");
+
+    CHECK(circle.attribute("data-on").as_bool());
+    CHECK_FALSE(circle.attribute("data-n").as_bool(true));  // it is there, and `x` is not a yes
+    CHECK(circle.attribute("data-n").as_int(-1) == -1);  // not a number: the default
+    CHECK(circle.attribute("data-absent").as_double(3.5) == doctest::Approx(3.5));
+
+    CHECK(cx.remove());
+    CHECK(cx.is_null());
+    CHECK(cx.value().empty());
+    CHECK_FALSE(cx.remove());
+    CHECK(cx.set_value("4"));  // a null handle adds the attribute
+    CHECK_FALSE(cx.is_null());
+    CHECK(circle.attribute("cx").value() == "4");
+
+    auto absent = circle.attribute("cy");
+    CHECK(absent.is_null());
+    CHECK(absent.name() == "cy");
+    CHECK(absent == circle.attribute("cy"));
+    CHECK(absent != cx);
+
+    nova::svg::attribute none;
+    CHECK(none.is_null());
+    CHECK_FALSE(none.set_value("1"));
+    CHECK(nova::svg::element().attribute("x").is_null());
+    CHECK(circle.set_attribute("r", "3").value() == "3");
+    CHECK(nova::svg::element().set_attribute("r", "3").is_null());
+}

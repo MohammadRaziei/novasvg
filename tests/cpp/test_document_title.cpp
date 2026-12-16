@@ -8,7 +8,7 @@ using nova::svg::document;
 
 namespace {
 
-std::unique_ptr<document> load(const std::string& body)
+std::shared_ptr<document> load(const std::string& body)
 {
     auto doc = document::load_data("<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'>" + body + "</svg>");
     REQUIRE(doc != nullptr);

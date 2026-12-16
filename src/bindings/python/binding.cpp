@@ -3,7 +3,7 @@
 #include <optional>
 #include <nanobind/stl/string.h>
 #include <nanobind/stl/vector.h>
-#include <nanobind/stl/unique_ptr.h>
+#include <nanobind/stl/shared_ptr.h>
 #include <nanobind/ndarray.h>
 #include <cstdint>
 #include <cstdlib>
@@ -238,12 +238,31 @@ NB_MODULE(novasvg_py, m) {
         .def("data", &nova::svg::text_node::data, nb::rv_policy::reference, "Get the text content.")
         .def("set_data", &nova::svg::text_node::set_data, "data"_a, "Set the text content.");
 
+    // --- Bind attribute Class ---
+    nb::class_<nova::svg::attribute>(m, "Attribute")
+        .def(nb::init<>(), "Construct a null attribute.")
+        .def_prop_ro("name", &nova::svg::attribute::name, "The name the attribute is written with (`stroke-width`, `data-id`).")
+        .def_prop_rw("value", &nova::svg::attribute::value,
+                     [](nova::svg::attribute& self, const std::string& value) { self.set_value(value); },
+                     "The current value; assigning sets it (and adds the attribute if the element has none).")
+        .def("is_null", &nova::svg::attribute::is_null, "True if the element has no attribute of this name now.")
+        .def("__bool__", [](const nova::svg::attribute& self) { return !self.is_null(); })
+        .def("remove", &nova::svg::attribute::remove, "Remove the attribute; False if it was null.")
+        .def("as_int", &nova::svg::attribute::as_int, "default"_a = 0, "The value as an int, or `default` if it is null or not a whole number.")
+        .def("as_double", &nova::svg::attribute::as_double, "default"_a = 0.0, "The value as a float, or `default` if it is null or not a number.")
+        .def("as_bool", &nova::svg::attribute::as_bool, "default"_a = false, "The value as a flag (`1`, `t`, `T`, `y`, `Y` first letter mean True), or `default` if null.")
+        .def("__eq__", &nova::svg::attribute::operator==, "Check equality.")
+        .def("__ne__", &nova::svg::attribute::operator!=, "Check inequality.");
+
     // --- Bind element Class ---
     nb::class_<nova::svg::element, nova::svg::node>(m, "Element")
         .def(nb::init<>(), "Construct a null element.")
+        .def_prop_ro("name", &nova::svg::element::name, "The name of the element (`circle`, `rect`...); `g` for `<a>`; empty for a null element.")
+        .def("attributes", &nova::svg::element::attributes, "Every attribute (as Attribute handles): the known ones in the order they were set, then the others sorted by name.")
+        .def("remove_attribute", &nova::svg::element::remove_attribute, "name"_a, "Remove an attribute and put what it set back to the default; False if there was none.")
         .def("has_attribute", &nova::svg::element::has_attribute, "name"_a, "Check if an attribute exists.")
-        .def("attribute", &nova::svg::element::attribute, "name"_a, nb::rv_policy::reference, "Get an attribute value.")
-        .def("set_attribute", &nova::svg::element::set_attribute, "name"_a, "value"_a, "Set an attribute value.")
+        .def("attribute", &nova::svg::element::attribute, "name"_a, "Get the attribute called `name` as an Attribute handle (null while the element has none).")
+        .def("set_attribute", &nova::svg::element::set_attribute, "name"_a, "value"_a, "Set an attribute value; returns the Attribute.")
         .def("render", static_cast<void (nova::svg::element::*)(nova::image&, const nova::matrix&) const>(&nova::svg::element::render), "image"_a, "matrix"_a = nova::matrix(),
              "Render the element onto an existing Image (straight RGBA), blending over what is there.")
         .def("render_to_image", &nova::svg::element::render_to_image, 

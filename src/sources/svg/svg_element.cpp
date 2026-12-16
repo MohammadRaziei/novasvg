@@ -1,6 +1,8 @@
 #include <cmath>
 #include "vg/pixmap.h"
 #include "svgelement.h"
+#include "svg_style.h"
+#include "svg_style.h"
 
 namespace nova::svg {
 using namespace vg;
@@ -108,15 +110,17 @@ bool svg_element::has_attribute(std::string_view name) const
 {
     auto id = propertyid(name);
     if(id == property_id::unknown)
-        return false;
+        return m_custom_attributes.count(std::string(name)) > 0;
     return has_attribute(id);
 }
 
 const std::string& svg_element::attribute(std::string_view name) const
 {
     auto id = propertyid(name);
-    if(id == property_id::unknown)
-        return empty_string;
+    if(id == property_id::unknown) {
+        auto custom = find_custom_attribute(std::string(name));
+        return custom ? *custom : empty_string;
+    }
     return attribute(id);
 }
 
@@ -134,9 +138,34 @@ void svg_element::set_custom_attribute(const std::string& name, const std::strin
 bool svg_element::set_attribute(std::string_view name, const std::string& value)
 {
     auto id = propertyid(name);
-    if(id == property_id::unknown)
-        return false;
+    if(id == property_id::unknown) {
+        set_custom_attribute(std::string(name), value);
+        return true;
+    }
+    if(id == property_id::style) {
+        // `style` is not a value of its own: its declarations are the attributes it sets.
+        parse_inline_style(value, this);
+        return true;
+    }
     return set_attribute(specificity::api, id, value);
+}
+
+bool svg_element::remove_attribute(std::string_view name)
+{
+    const auto id = propertyid(name);
+    if(id == property_id::unknown)
+        return m_custom_attributes.erase(std::string(name)) > 0;
+    if(!has_attribute(id))
+        return false;
+    m_attributes.remove_if([id](const attribute_entry& entry) { return entry.id() == id; });
+    m_variable_sources.erase(id);
+    if(auto property = get_property(id)) {
+        // A new el of the same kind holds the default of every property.
+        if(auto defaults = svg_element::create(dom(), m_id)->get_property(id))
+            property->assign(*defaults);
+    }
+    parse_attribute(id, std::string());
+    return true;
 }
 
 const attribute_entry* svg_element::find_attribute(property_id id) const
@@ -242,7 +271,7 @@ void svg_element::resolve_variables()
     }
 }
 
-void svg_element::set_attributes(const attribute_list& attributes)
+void svg_element::set_attributes(const attribute_entry_list& attributes)
 {
     for(const auto& attribute : attributes) {
         set_attribute(attribute);
