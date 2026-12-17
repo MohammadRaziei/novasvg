@@ -291,3 +291,14 @@ TEST_CASE("the spelling of a, xlink:href and xml:space is kept")
     CHECK(first(*doc, "#u2").last_child().is_null());
     CHECK(doc->query_selector_all("#g").size() == 1);
 }
+
+TEST_CASE("an unclosed unknown element does not swallow the rest of the document")
+{
+    const std::string head = "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'>";
+    // `<br>` is not XML: the end tag of the g finds no open unknown element of its name, so the load fails
+    CHECK(document::load_data(head + "<g><br><rect width='4' height='4'/></g></svg>") == nullptr);
+    // an unknown element closed by its own end tag after something left open inside it is fine
+    CHECK(document::load_data(head + "<metadata><br></metadata><rect width='4' height='4'/></svg>") != nullptr);
+    // and so is what an author writes right: `<br/>`
+    CHECK(document::load_data(head + "<g><br/><rect width='4' height='4'/></g></svg>") != nullptr);
+}

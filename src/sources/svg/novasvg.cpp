@@ -818,12 +818,13 @@ bool document::parse(const char* data, size_t length_)
             if(!read_identifier(input, buffer))
                 return false;
             if(ignoring == 0 && current_element->is_unknown_element()) {
-                // Up to the nearest unknown element of that name (an end tag with no start tag is passed over).
+                // Up to the nearest unknown element of that name (what is left open between, like a `<br>`, is closed with it).
                 svg_element* target = current_element;
                 while(target && target->is_unknown_element() && target->tag_name() != buffer)
                     target = target->parent_element();
-                if(target && target->is_unknown_element())
-                    current_element = target->parent_element();
+                if(target == nullptr || !target->is_unknown_element())
+                    return false;  // an end tag for nothing that is open: not XML
+                current_element = target->parent_element();
             } else if(ignoring == 0) {
                 auto id = elementid(buffer);
                 if(id != current_element->id())
