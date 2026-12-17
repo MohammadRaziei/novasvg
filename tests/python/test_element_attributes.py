@@ -154,3 +154,53 @@ def test_attribute_handle_keeps_the_document_alive():
     assert width.value == "4"
     width.value = "7"
     assert width.as_int() == 7
+
+
+def test_navigation():
+    doc = _doc("<g id='g'><rect id='a'/><circle id='b'/><rect id='c'/></g>"
+               "<text id='t'>one<tspan id='s'>two</tspan>three</text><g id='empty'/>")
+    group = doc.element_by_id("g")
+    assert group.first_child().to_element().attribute("id").value == "a"
+    assert group.last_child().to_element().attribute("id").value == "c"
+
+    walked, child = "", group.first_child()
+    while child:
+        walked += child.to_element().attribute("id").value
+        child = child.next_sibling()
+    assert walked == "abc"
+    walked, child = "", group.last_child()
+    while child:
+        walked += child.to_element().attribute("id").value
+        child = child.previous_sibling()
+    assert walked == "cba"
+
+    assert group.child("circle").attribute("id").value == "b"
+    assert group.child("rect").attribute("id").value == "a"
+    assert not group.child("ellipse")
+    assert doc.document_element().child("g").attribute("id").value == "g"
+
+    one = doc.element_by_id("t").first_child()
+    assert one.is_text_node()
+    assert one.next_sibling().to_element().attribute("id").value == "s"
+    assert one.next_sibling().next_sibling().is_text_node()
+    assert not one.next_sibling().next_sibling().next_sibling()
+    assert not one.previous_sibling()
+    assert not doc.element_by_id("empty").first_child()
+    assert not novasvg.Element().next_sibling() and not novasvg.Element().first_child()
+
+
+def test_unknown_elements_stay_in_the_tree():
+    doc = _doc("<title>T</title>"
+               "<metadata id='m' x:k='v' style='a:b'>hi<rdf:RDF><inner a='1'/></rdf:RDF></metadata>"
+               "<g id='g'><desc>d</desc><rect id='r' width='40' height='20' fill='red'/></g>")
+    root = doc.document_element()
+    assert root.first_child().to_element().name == "title"
+    metadata = root.child("metadata")
+    assert metadata.name == "metadata"
+    assert [(a.name, a.value) for a in metadata.attributes()] == [("id", "m"), ("style", "a:b"), ("x:k", "v")]
+    assert metadata.first_child().to_text_node().data() == "hi"
+    rdf = metadata.first_child().next_sibling().to_element()
+    assert rdf.name == "rdf:RDF" and rdf.child("inner").attribute("a").as_int() == 1
+    assert len(doc.query_selector_all("metadata")) == 1 and len(doc.query_selector_all("g > *")) == 2
+    assert doc.element_by_id("m").name == "metadata"
+    assert _pixel(doc)[:3] == (255, 0, 0)

@@ -106,10 +106,27 @@ svg_element::svg_element(document* dom, element_id id)
 {
 }
 
+svg_unknown_element::svg_unknown_element(document* dom, std::string name)
+    : svg_element(dom, element_id::unknown)
+    , m_name(std::move(name))
+{
+}
+
+std::unique_ptr<svg_node> svg_unknown_element::clone(bool deep) const
+{
+    auto el = std::make_unique<svg_unknown_element>(dom(), m_name);
+    el->set_attributes(attributes());
+    for(const auto& custom : custom_attributes())
+        el->set_custom_attribute(custom.first, custom.second);
+    if(deep)
+        clone_children(el.get());
+    return el;
+}
+
 bool svg_element::has_attribute(std::string_view name) const
 {
     auto id = propertyid(name);
-    if(id == property_id::unknown)
+    if(keeps_by_name(id))
         return m_custom_attributes.count(std::string(name)) > 0;
     return has_attribute(id);
 }
@@ -117,7 +134,7 @@ bool svg_element::has_attribute(std::string_view name) const
 const std::string& svg_element::attribute(std::string_view name) const
 {
     auto id = propertyid(name);
-    if(id == property_id::unknown) {
+    if(keeps_by_name(id)) {
         auto custom = find_custom_attribute(std::string(name));
         return custom ? *custom : empty_string;
     }
@@ -138,7 +155,7 @@ void svg_element::set_custom_attribute(const std::string& name, const std::strin
 bool svg_element::set_attribute(std::string_view name, const std::string& value)
 {
     auto id = propertyid(name);
-    if(id == property_id::unknown) {
+    if(keeps_by_name(id)) {
         set_custom_attribute(std::string(name), value);
         return true;
     }
@@ -153,7 +170,7 @@ bool svg_element::set_attribute(std::string_view name, const std::string& value)
 bool svg_element::remove_attribute(std::string_view name)
 {
     const auto id = propertyid(name);
-    if(id == property_id::unknown)
+    if(keeps_by_name(id))
         return m_custom_attributes.erase(std::string(name)) > 0;
     if(!has_attribute(id))
         return false;
@@ -336,6 +353,7 @@ svg_element* svg_element::next_element() const
 svg_node* svg_element::add_child(std::unique_ptr<svg_node> child)
 {
     child->set_parent_element(this);
+    child->link_after(m_children.empty() ? nullptr : &*m_children.back());
     m_children.push_back(std::move(child));
     return &*m_children.back();
 }
@@ -920,7 +938,7 @@ void svg_use_element::build()
 
 std::unique_ptr<svg_element> svg_use_element::clone_target_element(svg_element* target_element)
 {
-    if(target_element == this || is_disallowed_element(target_element))
+    if(target_element == this || target_element->is_unknown_element() || is_disallowed_element(target_element))
         return nullptr;
     const auto& id_attr = target_element->attribute(property_id::id);
     auto parent = parent_element();

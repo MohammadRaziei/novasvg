@@ -72,6 +72,8 @@ inline constexpr bool dashequals(std::string_view value, std::string_view subval
     return false;
 }
 
+static bool same_tag(const svg_element* a, const svg_element* b);
+
 static bool match_attribute_value(const attribute_selector& selector, std::string_view value)
 {
     if(selector.match_type_ == attribute_selector::match_type::none)
@@ -146,7 +148,7 @@ static bool match_pseudo_class_selector(const pseudo_class_selector& selector, c
     if(selector.type_ == pseudo_class_selector::type::first_of_type) {
         auto sibling = el->previous_element();
         while(sibling) {
-            if(sibling->id() == el->id())
+            if(same_tag(sibling, el))
                 return false;
             sibling = sibling->previous_element();
         }
@@ -157,7 +159,7 @@ static bool match_pseudo_class_selector(const pseudo_class_selector& selector, c
     if(selector.type_ == pseudo_class_selector::type::last_of_type) {
         auto sibling = el->next_element();
         while(sibling) {
-            if(sibling->id() == el->id())
+            if(same_tag(sibling, el))
                 return false;
             sibling = sibling->next_element();
         }
@@ -176,7 +178,7 @@ static bool match_pseudo_class_selector(const pseudo_class_selector& selector, c
         long position = 1;
         auto sibling = from_end ? el->next_element() : el->previous_element();
         while(sibling) {
-            if(!of_type || sibling->id() == el->id())
+            if(!of_type || same_tag(sibling, el))
                 ++position;
             sibling = from_end ? sibling->next_element() : sibling->previous_element();
         }
@@ -192,10 +194,26 @@ static bool match_pseudo_class_selector(const pseudo_class_selector& selector, c
     return false;
 }
 
+// The same tag: the same element_id, and for the unknown elements (they all have one id) the same name.
+static bool same_tag(const svg_element* a, const svg_element* b)
+{
+    return a->id() == b->id() && (a->id() != element_id::unknown || a->tag_name() == b->tag_name());
+}
+
 static bool match_simple_selector(const css_simple_selector& selector, const svg_element* el)
 {
-    if(selector.id != element_id::star && selector.id != el->id())
+    if(selector.id == element_id::unknown) {
+        // A tag novasvg does not know: it can only be an unknown element with that name (the selector's is lower case).
+        if(!el->is_unknown_element() || selector.tag.size() != el->tag_name().size())
+            return false;
+        const auto name = el->tag_name();
+        for(size_t i = 0; i < name.size(); ++i) {
+            if(utils::to_lower(name[i]) != selector.tag[i])
+                return false;
+        }
+    } else if(selector.id != element_id::star && selector.id != el->id()) {
         return false;
+    }
     for(const auto& sel : selector.attribute_selectors) {
         if(!match_attribute_selector(sel, el)) {
             return false;

@@ -226,6 +226,8 @@ NB_MODULE(novasvg_py, m) {
         .def("is_element", &nova::svg::node::is_element, "Check if the node is an element node.")
         .def("to_text_node", &nova::svg::node::to_text_node, "Convert the node to a TextNode.")
         .def("to_element", &nova::svg::node::to_element, "Convert the node to an Element.")
+        .def("next_sibling", &nova::svg::node::next_sibling, "The next node among the parent's children; null for the last one.")
+        .def("previous_sibling", &nova::svg::node::previous_sibling, "The previous node among the parent's children; null for the first one.")
         .def("parent_element", &nova::svg::node::parent_element, "Get the parent element.")
         .def("is_null", &nova::svg::node::is_null, "Check if the node is null.")
         .def("__bool__", &nova::svg::node::operator bool, "Check if the node is valid.")
@@ -273,7 +275,10 @@ NB_MODULE(novasvg_py, m) {
         .def("local_bounding_box", &nova::svg::element::local_bounding_box, "Get the local bounding box.")
         .def("global_bounding_box", &nova::svg::element::global_bounding_box, "Get the global bounding box.")
         .def("bounding_box", &nova::svg::element::bounding_box, "Get the bounding box without transformations.")
-        .def("children", &nova::svg::element::children, "Get child nodes.");
+        .def("children", &nova::svg::element::children, "Get child nodes.")
+        .def("first_child", &nova::svg::element::first_child, "The first child node; null if there is none.")
+        .def("last_child", &nova::svg::element::last_child, "The last child node; null if there is none.")
+        .def("child", &nova::svg::element::child, "name"_a, "The first child element called `name`; null if there is none.");
 
     // --- Bind document Class ---
     nb::enum_<nova::svg::document::pdf_mode>(m, "PdfMode")

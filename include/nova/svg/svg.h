@@ -131,6 +131,18 @@ public:
     element to_element() const;
 
     /**
+     * @brief Returns the next node in the children of the parent element (an element or a text node).
+     * @return The next sibling, or a null node if this is the last child, has no parent, or is null.
+     */
+    node next_sibling() const;
+
+    /**
+     * @brief Returns the previous node in the children of the parent element.
+     * @return The previous sibling, or a null node if this is the first child, has no parent, or is null.
+     */
+    node previous_sibling() const;
+
+    /**
      * @brief Returns the parent el.
      * @return The parent el of this nd. If this nd has no parent, a null `element` is returned.
      */
@@ -318,6 +330,16 @@ public:
      * @return A NodeList containing the child nodes.
      */
     node_list children() const;
+
+    /// The first and the last of children(), or a null node if the element has none.
+    node first_child() const;
+    node last_child() const;
+
+    /**
+     * @brief Returns the first child element called `name` (see name(): `g` also finds `<a>`).
+     * @return The element, or a null element if there is none.
+     */
+    element child(const std::string& name) const;
 
 private:
     element(svg_element* el);

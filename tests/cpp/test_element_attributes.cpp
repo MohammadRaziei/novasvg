@@ -169,3 +169,94 @@ TEST_CASE("an attribute is a live handle: it sees changes, sets, removes and con
     CHECK(circle.set_attribute("r", "3").value() == "3");
     CHECK(nova::svg::element().set_attribute("r", "3").is_null());
 }
+
+TEST_CASE("navigation: first_child, last_child, siblings and child(name)")
+{
+    auto doc = load("<g id='g'><rect id='a'/><circle id='b'/><rect id='c'/></g>"
+                    "<text id='t'>one<tspan id='s'>two</tspan>three</text><g id='empty'/>");
+    auto group = first(*doc, "#g");
+    CHECK(group.first_child().to_element().attribute("id").value() == "a");
+    CHECK(group.last_child().to_element().attribute("id").value() == "c");
+
+    std::string walked;
+    for(auto child = group.first_child(); child; child = child.next_sibling())
+        walked += child.to_element().attribute("id").value();
+    CHECK(walked == "abc");
+    walked.clear();
+    for(auto child = group.last_child(); child; child = child.previous_sibling())
+        walked += child.to_element().attribute("id").value();
+    CHECK(walked == "cba");
+
+    CHECK(group.child("circle").attribute("id").value() == "b");
+    CHECK(group.child("rect").attribute("id").value() == "a");  // the first one
+    CHECK(group.child("ellipse").is_null());
+    CHECK(doc->document_element().child("g").attribute("id").value() == "g");
+
+    auto text = first(*doc, "#t");
+    auto first_text = text.first_child();  // a text node in the middle of elements: siblings reach it too
+    CHECK(first_text.is_text_node());
+    CHECK(first_text.next_sibling().to_element().attribute("id").value() == "s");
+    CHECK(first_text.next_sibling().next_sibling().is_text_node());
+    CHECK(first_text.next_sibling().next_sibling().next_sibling().is_null());
+    CHECK(first_text.previous_sibling().is_null());
+
+    CHECK(first(*doc, "#empty").first_child().is_null());
+    CHECK(first(*doc, "#empty").last_child().is_null());
+    CHECK(doc->document_element().next_sibling().is_null());
+    CHECK(doc->document_element().previous_sibling().is_null());
+    CHECK(nova::svg::node().next_sibling().is_null());
+    CHECK(nova::svg::element().first_child().is_null());
+    CHECK(nova::svg::element().child("g").is_null());
+}
+
+TEST_CASE("an element novasvg does not know stays in the tree, with what it holds")
+{
+    auto doc = load("<title>T</title>"
+                    "<metadata id='m' x:k='v' style='a:b'>hi<rdf:RDF><inner a='1'/></rdf:RDF><br></metadata>"
+                    "<g id='g'><desc>d</desc><rect id='r' width='40' height='20' fill='red'/><use href='#m'/></g>");
+    const auto root = doc->document_element();
+
+    auto title = root.first_child().to_element();
+    CHECK(title.name() == "title");
+    CHECK(title.first_child().to_text_node().data() == "T");
+
+    auto metadata = root.child("metadata");
+    REQUIRE_FALSE(metadata.is_null());
+    CHECK(metadata.name() == "metadata");
+    CHECK(flat(metadata.attributes()) == "id=m;style=a:b;x:k=v;");  // id, class: properties; the rest as written
+    CHECK(metadata.attribute("style").value() == "a:b");
+    CHECK(metadata.set_attribute("x:k", "w").value() == "w");
+    CHECK(metadata.attribute("x:k").value() == "w");
+    CHECK(metadata.remove_attribute("style"));
+    CHECK_FALSE(metadata.has_attribute("style"));
+
+    CHECK(metadata.first_child().to_text_node().data() == "hi");
+    auto rdf = metadata.first_child().next_sibling().to_element();
+    CHECK(rdf.name() == "rdf:RDF");
+    CHECK(rdf.child("inner").attribute("a").as_int() == 1);
+    CHECK(rdf.next_sibling().to_element().name() == "br");
+
+    CHECK(doc->query_selector_all("metadata").size() == 1);
+    CHECK(doc->query_selector_all("#m").size() == 1);
+    CHECK(doc->query_selector_all("inner").size() == 1);
+    CHECK(doc->query_selector_all("foo").empty());
+    CHECK(doc->query_selector_all("g > *").size() == 3);    // desc, rect and use
+    CHECK(doc->query_selector_all("rect:nth-child(2)").size() == 1);  // desc counts
+    CHECK(doc->query_selector_all("desc:first-child").size() == 1);
+    CHECK(doc->query_selector_all("rdf").empty());
+    CHECK(doc->element_by_id("m").name() == "metadata");
+
+    // nothing of it is drawn, and a use does not draw it
+    const auto image = doc->render_to_image();
+    CHECK(pixel(image, 20, 10) == "ff0000ff");
+    CHECK(pixel(image, 1, 1) == "ff0000ff");
+}
+
+TEST_CASE("an unknown element's end tag finds its start tag")
+{
+    auto doc = load("<a1><b1><c1/></a1><rect id='r' width='4' height='4'/>");
+    CHECK(doc->query_selector_all("a1").size() == 1);
+    CHECK(doc->query_selector_all("b1").size() == 1);
+    CHECK(doc->query_selector_all("rect").size() == 1);
+    CHECK(doc->query_selector_all("a1 > rect").empty());  // the rect is a sibling of a1, not inside it
+}

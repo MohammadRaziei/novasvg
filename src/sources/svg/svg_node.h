@@ -30,6 +30,9 @@ public:
     virtual bool is_graphics_element() const { return false; }
     virtual bool is_geometry_element() const { return false; }
     virtual bool is_text_positioning_element() const { return false; }
+    // An element novasvg does not know (`metadata`, `sodipodi:namedview`...): kept in the tree for the API and for
+    // to_svg(), skipped by everything that draws.
+    virtual bool is_unknown_element() const { return false; }
 
     document* dom() const { return m_document; }
     svg_root_element* root_element() const { return m_document->root_element(); }
@@ -39,6 +42,17 @@ public:
 
     bool is_root_element() const { return m_parent_element == nullptr; }
 
+    // The siblings in the parent's children, kept as links so that walking them is O(1) a step.
+    svg_node* previous_sibling() const { return m_previous_sibling; }
+    svg_node* next_sibling() const { return m_next_sibling; }
+    // Called when this node is appended after `previous`, the parent's last child so far (null for the first).
+    void link_after(svg_node* previous)
+    {
+        m_previous_sibling = previous;
+        if(previous)
+            previous->m_next_sibling = this;
+    }
+
     virtual std::unique_ptr<svg_node> clone(bool deep) const = 0;
 
 private:
@@ -46,6 +60,8 @@ private:
     svg_node& operator=(const svg_node&) = delete;
     document* m_document;
     svg_element* m_parent_element = nullptr;
+    svg_node* m_previous_sibling = nullptr;
+    svg_node* m_next_sibling = nullptr;
 };
 
 class svg_text_node final : public svg_node {
@@ -161,6 +177,9 @@ public:
     svg_element(document* dom, element_id id);
     virtual ~svg_element() = default;
 
+    // The tag the element is written with: `circle`; the name as written for an unknown element.
+    virtual std::string_view tag_name() const { return elementname(m_id); }
+
     bool has_attribute(std::string_view name) const;
     const std::string& attribute(std::string_view name) const;
     bool set_attribute(std::string_view name, const std::string& value);
@@ -176,6 +195,12 @@ public:
     // selectors (`[data-k]`, `[data-k="1"]`) match on them.
     const std::string* find_custom_attribute(const std::string& name) const;
     const std::map<std::string, std::string>& custom_attributes() const { return m_custom_attributes; }
+    // True for the names kept as strings, as written: the ones novasvg has no property for, and on an unknown
+    // element every name but id and class (those two stay properties, for the selectors).
+    bool keeps_by_name(property_id id) const
+    {
+        return id == property_id::unknown || (m_id == element_id::unknown && id != property_id::id && id != property_id::class_);
+    }
     void set_custom_attribute(const std::string& name, const std::string& value);
     bool set_attribute(int specificity, property_id id, const std::string& value);
     void set_attributes(const attribute_entry_list& attributes);
@@ -220,6 +245,9 @@ public:
 
     template<typename T>
     void transverse(T callback);
+    // Like transverse(), and it also visits the unknown elements (and what they hold).
+    template<typename T>
+    void transverse_all(T callback);
 
     void add_property(svg_property& value);
     svg_property* get_property(property_id id) const;
@@ -227,7 +255,7 @@ public:
     float font_size() const { return m_font_size; }
 
     void clone_children(svg_element* parent_element) const;
-    std::unique_ptr<svg_node> clone(bool deep) const final;
+    std::unique_ptr<svg_node> clone(bool deep) const override;
 
     virtual void build();
 
@@ -292,14 +320,14 @@ private:
 
 inline const svg_element* to_svg_element(const svg_node* nd)
 {
-    if(nd && nd->is_element())
+    if(nd && nd->is_element() && !nd->is_unknown_element())
         return static_cast<const svg_element*>(nd);
     return nullptr;
 }
 
 inline svg_element* to_svg_element(svg_node* nd)
 {
-    if(nd && nd->is_element())
+    if(nd && nd->is_element() && !nd->is_unknown_element())
         return static_cast<svg_element*>(nd);
     return nullptr;
 }
@@ -319,6 +347,33 @@ inline void svg_element::transverse(T callback)
         }
     }
 }
+
+template<typename T>
+inline void svg_element::transverse_all(T callback)
+{
+    callback(this);
+    for(const auto& child : m_children) {
+        if(child->is_element())
+            static_cast<svg_element*>(child.get())->transverse_all(callback);
+    }
+}
+
+// An element with a name novasvg does not know. It holds its attributes (the ones other than id and class as
+// strings, by the name they were written with), its text and its children, and never draws.
+class svg_unknown_element final : public svg_element {
+public:
+    svg_unknown_element(document* dom, std::string name);
+
+    bool is_unknown_element() const final { return true; }
+    std::string_view tag_name() const final { return m_name; }
+
+    void build() final {}
+    void layout(svg_layout_state&) final {}
+    std::unique_ptr<svg_node> clone(bool deep) const final;
+
+private:
+    std::string m_name;
+};
 
 } // namespace nova::svg
 

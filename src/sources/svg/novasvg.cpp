@@ -89,6 +89,16 @@ element node::to_element() const
     return element();
 }
 
+node node::next_sibling() const
+{
+    return m_node ? node(m_node->next_sibling()) : node();
+}
+
+node node::previous_sibling() const
+{
+    return m_node ? node(m_node->previous_sibling()) : node();
+}
+
 element node::parent_element() const
 {
     if(m_node)
@@ -183,7 +193,7 @@ bool attribute::as_bool(bool def) const
 std::string element::name() const
 {
     if(m_node)
-        return std::string(elementname(el()->id()));
+        return std::string(el()->tag_name());
     return std::string();
 }
 
@@ -345,6 +355,27 @@ node_list element::children() const
     for(const auto& child : el()->children())
         children.push_back(child.get());
     return children;
+}
+
+node element::first_child() const
+{
+    return m_node ? node(el()->first_child()) : node();
+}
+
+node element::last_child() const
+{
+    return m_node ? node(el()->last_child()) : node();
+}
+
+element element::child(const std::string& name) const
+{
+    if(m_node == nullptr)
+        return element();
+    for(const auto& child : el()->children()) {
+        if(child->is_element() && static_cast<svg_element*>(child.get())->tag_name() == name)
+            return element(static_cast<svg_element*>(child.get()));
+    }
+    return element();
 }
 
 svg_element* element::el(bool layout_if_needed) const
@@ -651,6 +682,16 @@ bool document::parse(const char* data, size_t length_)
     auto handle_text = [&](std::string_view text, bool in_cdata) {
         if(text.empty() || current_element == nullptr || ignoring > 0)
             return;
+        if(current_element->is_unknown_element()) {
+            if(in_cdata)
+                buffer.assign(text);
+            else
+                decode_text(text, buffer);
+            auto nd = std::make_unique<svg_text_node>(this);
+            nd->set_data(buffer);
+            current_element->add_child(std::move(nd));
+            return;
+        }
         if(current_element->id() != element_id::text && current_element->id() != element_id::tspan && current_element->id() != element_id::style) {
             return;
         }
@@ -711,7 +752,8 @@ bool document::parse(const char* data, size_t length_)
                 auto n = input.find("-->");
                 if(n == std::string_view::npos)
                     return false;
-                handle_text(input.substr(0, n), false);
+                if(current_element == nullptr || !current_element->is_unknown_element())
+                    handle_text(input.substr(0, n), false);
                 input.remove_prefix(n + 3);
                 continue;
             }
@@ -753,7 +795,14 @@ bool document::parse(const char* data, size_t length_)
                 return false;
             if(!read_identifier(input, buffer))
                 return false;
-            if(ignoring == 0) {
+            if(ignoring == 0 && current_element->is_unknown_element()) {
+                // Up to the nearest unknown element of that name (an end tag with no start tag is passed over).
+                svg_element* target = current_element;
+                while(target && target->is_unknown_element() && target->tag_name() != buffer)
+                    target = target->parent_element();
+                if(target && target->is_unknown_element())
+                    current_element = target->parent_element();
+            } else if(ignoring == 0) {
                 auto id = elementid(buffer);
                 if(id != current_element->id())
                     return false;
@@ -776,9 +825,17 @@ bool document::parse(const char* data, size_t length_)
             ++ignoring;
         } else {
             auto id = elementid(buffer);
-            if(id == element_id::unknown) {
-                title_of_root = buffer == "title" && current_element == m_root_element.get() && m_title.empty();
-                ignoring = 1;
+            if(id == element_id::unknown || (current_element && current_element->is_unknown_element())) {
+                // What novasvg does not know is kept in the tree under the name it is written with (whatever it
+                // holds is unknown too); outside the root there is nothing to attach it to, and it is passed over.
+                title_of_root = id == element_id::unknown && buffer == "title" && current_element == m_root_element.get() && m_title.empty();
+                if(current_element == nullptr) {
+                    ignoring = 1;
+                } else {
+                    auto child = std::make_unique<svg_unknown_element>(this, buffer);
+                    el = child.get();
+                    current_element->add_child(std::move(child));
+                }
             } else {
                 if(m_root_element && current_element == nullptr)
                     return false;
@@ -811,7 +868,7 @@ bool document::parse(const char* data, size_t length_)
             auto id = property_id::unknown;
             if(el != nullptr)
                 id = propertyid(buffer);
-            if(id != property_id::unknown) {
+            if(id != property_id::unknown && !el->keeps_by_name(id)) {
                 decode_text(input.substr(0, n), buffer);
                 if(id == property_id::style) {
                     remove_style_comments(buffer);
@@ -960,7 +1017,7 @@ element_list document::query_selector_all(const std::string& content) const
     if(selectors.empty())
         return element_list();
     element_list elements;
-    m_root_element->transverse([&](svg_element* el) {
+    m_root_element->transverse_all([&](svg_element* el) {
         for(const auto& selector : selectors) {
             if(match_selector(selector, el)) {
                 elements.push_back(el);
