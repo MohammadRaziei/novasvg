@@ -218,3 +218,35 @@ def test_spelling_of_a_and_prefixed_attributes():
     assert len(doc.query_selector_all("a")) == 1 and len(doc.query_selector_all("g")) == 1
     assert doc.element_by_id("u2").children() == [] and not doc.element_by_id("u2").first_child()
     assert len(doc.query_selector_all("#g")) == 1
+
+
+def test_to_svg_round_trip_of_the_sample_files():
+    """Loading what to_svg() wrote draws the same, and writing that gives the same text."""
+    import glob
+    import os
+    import numpy as np
+
+    data = os.path.join(os.path.dirname(__file__), "..", "..", "data")
+    files = sorted(glob.glob(os.path.join(data, "*.svg")))
+    assert files
+    for path in files:
+        doc = novasvg.Document.load_file(path)
+        size = (min(max(int(doc.width) or 100, 8), 400), min(max(int(doc.height) or 100, 8), 400))
+        text = doc.to_svg()
+        again = novasvg.Document.load_data(text)
+        assert again is not None, path
+        assert again.to_svg() == text, path
+        assert np.array_equal(doc.render_to_image(*size).numpy(), again.render_to_image(*size).numpy()), path
+
+
+def test_to_svg_and_save_svg(tmp_path):
+    doc = _doc("<style>rect { fill: blue }</style><g id='g'><rect id='r' width='40' height='20' style='stroke:green'/></g>")
+    assert doc.to_svg("") == (
+        '<svg width="40" height="20" xmlns="http://www.w3.org/2000/svg"><style><![CDATA[rect { fill: blue }]]></style>'
+        '<g id="g"><rect id="r" width="40" height="20" style="stroke:green"/></g></svg>')
+    assert doc.element_by_id("r").to_svg("") == '<rect id="r" width="40" height="20" stroke="green" fill="blue"/>'
+    assert novasvg.Element().to_svg() == ""
+    path = tmp_path / "out.svg"
+    assert doc.save_svg(str(path))
+    assert novasvg.Document.load_file(str(path)).to_svg() == doc.to_svg()
+    assert not doc.save_svg(str(tmp_path / "missing" / "out.svg"))

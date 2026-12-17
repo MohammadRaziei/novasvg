@@ -276,6 +276,8 @@ NB_MODULE(novasvg_py, m) {
         .def("global_bounding_box", &nova::svg::element::global_bounding_box, "Get the global bounding box.")
         .def("bounding_box", &nova::svg::element::bounding_box, "Get the bounding box without transformations.")
         .def("children", &nova::svg::element::children, "Get child nodes.")
+        .def("to_svg", &nova::svg::element::to_svg, "indent"_a = "  ",
+             "The element and what it holds as SVG text, standing alone (every value it has now is a plain attribute). `indent` goes in front of a line once per level; empty writes one line.")
         .def("first_child", &nova::svg::element::first_child, "The first child node; null if there is none.")
         .def("last_child", &nova::svg::element::last_child, "The last child node; null if there is none.")
         .def("child", &nova::svg::element::child, "name"_a, "The first child element called `name`; null if there is none.");
@@ -323,6 +325,10 @@ NB_MODULE(novasvg_py, m) {
            "`text` (PdfText, vector mode): OUTLINES draws letters as shapes (with an invisible text layer for selecting and "
            "searching), EMBED writes real text with an embedded subset of the font (a font whose license forbids it, or that "
            "cannot be subset, stays outlines, with a warning), EMBED_IGNORE_LICENSE embeds without reading the license: you answer for it.")
+        .def("to_svg", &nova::svg::document::to_svg, "indent"_a = "  ",
+             "The document as SVG text: what novasvg understood of the file, drawing the same when loaded again. `indent` goes in front of a line once per level; empty writes one line.")
+        .def("save_svg", [](const nova::svg::document& self, const std::string& path, const std::string& indent) { return self.save_svg(path, indent); },
+             "path"_a, "indent"_a = "  ", "Write to_svg() to a file; False if it could not be written.")
         .def("save_pdf", &nova::svg::document::save_pdf, "path"_a,
              "mode"_a = nova::svg::document::pdf_mode::vector, "dpi"_a = 192.f, "text"_a = nova::svg::document::pdf_text::outlines,
              "Write render_to_pdf() to a file; False when nothing could be rendered or written.")

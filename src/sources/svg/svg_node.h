@@ -129,6 +129,8 @@ inline bool is_prefixed_spelling(property_id id, std::string_view name)
 
 // The name an attribute is written with: its canonical name, or the prefixed one it was set with.
 std::string_view attribute_name(const attribute_entry& entry);
+// Whether `id` is a CSS property (one a stylesheet or a `style` can set), as opposed to an attribute only (`cx`, `href`).
+bool is_css_property(property_id id);
 
 using attribute_entry_list = std::forward_list<attribute_entry>;
 
@@ -235,6 +237,13 @@ public:
     // The el (this one or the nearest ancestor: custom properties inherit) that gives `name` a value.
     const svg_element* find_custom_property_owner(const std::string& name) const;
     const std::string& custom_property(const std::string& name) const;
+    const std::map<std::string, std::pair<int, std::string>>& custom_properties() const { return m_custom_properties; }
+    // What was written for `id` when it uses var() (the attribute's own value is that, resolved), or null.
+    const std::string* variable_source(property_id id) const
+    {
+        auto it = m_variable_sources.find(id);
+        return it == m_variable_sources.end() ? nullptr : &it->second;
+    }
     // Gives every attribute whose value uses `var()` its value, now that the custom properties are known.
     // An attribute whose `var()` cannot be resolved (no such property and no fallback) is left as it was.
     void resolve_variables();

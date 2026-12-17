@@ -180,6 +180,14 @@ std::string_view propertyname(property_id id)
     return {};
 }
 
+bool is_css_property(property_id id)
+{
+    for(const auto& entry : css_property_table)
+        if(entry.value == id)
+            return true;
+    return false;
+}
+
 std::string_view attribute_name(const attribute_entry& entry)
 {
     if(entry.prefixed()) {

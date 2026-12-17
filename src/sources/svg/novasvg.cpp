@@ -30,6 +30,7 @@
 #include <stb/logging.hpp>
 #include "svgelement.h"
 #include "svg_style.h"
+#include "svg_serialize.h"
 
 namespace nova::svg {
 namespace {
@@ -389,6 +390,11 @@ node element::last_child() const
     return node(child);
 }
 
+std::string element::to_svg(const std::string& indent) const
+{
+    return m_node ? serialize_element(el(), indent) : std::string();
+}
+
 element element::child(const std::string& name) const
 {
     if(m_node == nullptr)
@@ -571,6 +577,23 @@ std::vector<uint8_t> document::render_to_pdf(pdf_mode mode, float dpi, pdf_text 
     svg_render_state state(nullptr, nullptr, transform(), svg_render_mode::painting, pdf);
     root_element(true)->render(state);
     return pdf->data();
+}
+
+std::string document::to_svg(const std::string& indent) const
+{
+    return serialize_document(m_root_element.get(), indent);
+}
+
+bool document::save_svg(const stb::path& path, const std::string& indent) const
+{
+    const auto text = to_svg(indent);
+    if(text.empty())
+        return false;
+    std::fstream out = path.open(std::ios::out | std::ios::binary);
+    if(!out)
+        return false;
+    out.write(text.data(), static_cast<std::streamsize>(text.size()));
+    return static_cast<bool>(out);
 }
 
 bool document::save_pdf(const stb::path& path, pdf_mode mode, float dpi, pdf_text text) const

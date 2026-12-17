@@ -336,6 +336,19 @@ public:
     node last_child() const;
 
     /**
+     * @brief Writes the element and what it holds as SVG text.
+     *
+     * The element stands alone: every value it has now (the file's, its style's, the stylesheets', what
+     * set_attribute() changed) is written as a plain attribute, so the text draws the same wherever it is put.
+     * What novasvg does not draw (`<metadata>`, `<desc>`...) is written too, with the names as written; comments
+     * are not kept. The content of a `foreignObject` is written as it was read.
+     *
+     * @param indent What goes in front of a line once per level; empty writes everything on one line. Nothing is
+     * added inside an element that holds text, so the text is not changed.
+     */
+    std::string to_svg(const std::string& indent = "  ") const;
+
+    /**
      * @brief Returns the first child element called `name` (see name(): `g` also finds `<a>`).
      * @return The element, or a null element if there is none.
      */
@@ -543,6 +556,32 @@ public:
      * @brief render_to_pdf() written to a file.
      * @return false if nothing could be rendered or the file could not be written.
      */
+    /**
+     * @brief Writes the document as SVG text: what novasvg understood of the file, not the file itself.
+     *
+     * Loading the text gives a document that draws the same, and writing that gives the same text. Kept: the
+     * elements and attributes under the names they were written with (also what novasvg does not draw, like
+     * `<metadata>`), the text, the content of a `foreignObject`, and the stylesheets, written as `<style>` elements
+     * first in the root (each `<style>` of the file is merged into one, and a stylesheet given to
+     * apply_style_sheet() is one more). Changed: a `style` attribute is written as it is where it set something
+     * a stylesheet could not take back, values a stylesheet gave are not written (the stylesheet gives them
+     * again), the formatting and the order of the attributes, and `<a>` stays `a`. Lost: comments, processing
+     * instructions, the XML declaration and DOCTYPE.
+     *
+     * @param indent What goes in front of a line once per level; empty writes everything on one line. Nothing is
+     * added inside an element that holds text, so the text is not changed.
+     * @return The text, or an empty string for a document without a root.
+     */
+    std::string to_svg(const std::string& indent = "  ") const;
+
+    /**
+     * @brief Writes to_svg() to a file.
+     * @param path The file to write.
+     * @param indent As in to_svg().
+     * @return True if the file was written.
+     */
+    bool save_svg(const nova::path& path, const std::string& indent = "  ") const;
+
     bool save_pdf(const nova::path& path, pdf_mode mode = pdf_mode::vector, float dpi = 192.f, pdf_text text = pdf_text::outlines) const;
 
     /**

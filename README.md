@@ -163,7 +163,7 @@ In Python it is `novasvg.fonts.set_system_fonts_enabled(False)`, and on the comm
 |---|---|
 | `nova::svg::document` | `load_file()` · `load_data()` · `render_to_image()` · `render_to_pixmap()` · `query_selector_all()` · `apply_style_sheet()` · `width()` / `height()` · `bounding_box()` |
 | `nova::svg::document` (PDF) | `render_to_pdf()` · `save_pdf()`: a one-page vector PDF (C++, Python and the CLI); masks and clip masks stay vector, text can be selected and searched, or embedded as real text in a font subset (`pdf_text`, `--pdf-text`), `title()` is the PDF's title |
-| `nova::svg::element` | `name()` · `attribute()` / `attributes()` / `set_attribute()` / `remove_attribute()` / `has_attribute()` · `children()` / `first_child()` / `last_child()` / `child()` · `render()` · `local_bounding_box()` / `global_bounding_box()` · `local_matrix()` / `global_matrix()` |
+| `nova::svg::element` | `name()` · `attribute()` / `attributes()` / `set_attribute()` / `remove_attribute()` / `has_attribute()` · `to_svg()` · `children()` / `first_child()` / `last_child()` / `child()` · `render()` · `local_bounding_box()` / `global_bounding_box()` · `local_matrix()` / `global_matrix()` |
 | `nova::svg` (free functions) | `measure_text()` size a text without building a document · `is_valid_selector()` tell a wrong selector from one that matches nothing |
 | `nova::vg` | `add_font_file()` register a font file · `set_system_fonts_enabled()` / `system_fonts_enabled()` use the installed fonts or not (`nova/vg/font.h`) |
 | `nova::image` (libstb) | `write_png()` / `write_jpg()` / `write_bmp()` / `write_tga()` · `data()` · `width()` / `height()` / `stride()` |

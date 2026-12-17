@@ -302,3 +302,105 @@ TEST_CASE("an unclosed unknown element does not swallow the rest of the document
     // and so is what an author writes right: `<br/>`
     CHECK(document::load_data(head + "<g><br/><rect width='4' height='4'/></g></svg>") != nullptr);
 }
+
+namespace {
+
+std::string svg_head()
+{
+    return "<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'>";
+}
+
+std::shared_ptr<document> load_all(const std::string& text)
+{
+    auto doc = document::load_data(text);
+    REQUIRE(doc != nullptr);
+    return doc;
+}
+
+// Loading what to_svg() wrote draws the same, and writing that gives the same text.
+void check_round_trip(const document& doc)
+{
+    const auto text = doc.to_svg();
+    auto again = document::load_data(text);
+    REQUIRE(again != nullptr);
+    CHECK(again->to_svg() == text);
+    const auto a = doc.render_to_image(40, 20);
+    const auto b = again->render_to_image(40, 20);
+    REQUIRE(a.stride() == b.stride());
+    CHECK(std::equal(a.data(), a.data() + 20 * a.stride(), b.data()));
+}
+
+}
+
+TEST_CASE("to_svg writes the sheets once and what a sheet gave is not written")
+{
+    auto doc = load_all(svg_head() + "<style>rect { fill: blue }</style>"
+                                     "<rect id='r' width='4' height='4' fill='red' style='stroke:green'/></svg>");
+    CHECK(doc->to_svg("") ==
+          "<svg width=\"40\" height=\"20\" xmlns=\"http://www.w3.org/2000/svg\">"
+          "<style><![CDATA[rect { fill: blue }]]></style>"
+          "<rect id=\"r\" width=\"4\" height=\"4\" style=\"stroke:green\"/></svg>");
+    check_round_trip(*doc);
+}
+
+TEST_CASE("to_svg keeps what set_attribute() changed winning over a stylesheet")
+{
+    auto doc = load_all(svg_head() + "<style>rect { fill: blue }</style>"
+                                     "<rect id='r' width='40' height='20' style='stroke:green'/></svg>");
+    first(*doc, "#r").set_attribute("fill", "#ffff00");
+    first(*doc, "#r").set_attribute("width", "30");  // not a CSS property: a plain attribute
+    CHECK(pixel(doc->render_to_image(), 5, 5) == "ffff00ff");
+    CHECK(doc->to_svg("").find("<rect id=\"r\" width=\"30\" height=\"20\" style=\"stroke:green;fill:#ffff00 !important\"/>") != std::string::npos);
+    auto again = load_all(doc->to_svg());
+    CHECK(pixel(again->render_to_image(), 5, 5) == "ffff00ff");
+    check_round_trip(*doc);
+}
+
+TEST_CASE("to_svg: text is not indented, foreignObject is as read, unknown elements and escapes are kept")
+{
+    auto doc = load_all(svg_head() +
+        "<metadata><rdf:RDF a='1'>x &amp; y</rdf:RDF></metadata>"
+        "<text id='t' x='1' y='10'>a <tspan>b</tspan>  c</text>"
+        "<foreignObject width='20' height='10'><div xmlns=\"http://www.w3.org/1999/xhtml\">hi<br/>there</div></foreignObject>"
+        "<g data-k='a&amp;b&quot;&#10;c'><use xlink:href='#t'/></g></svg>");
+    const auto text = doc->to_svg();
+    CHECK(text.find("<rdf:RDF a=\"1\">x &amp; y</rdf:RDF>") != std::string::npos);
+    CHECK(text.find("<text id=\"t\" x=\"1\" y=\"10\">a <tspan>b</tspan>  c</text>") != std::string::npos);
+    CHECK(text.find("<div xmlns=\"http://www.w3.org/1999/xhtml\">hi<br/>there</div></foreignObject>") != std::string::npos);
+    CHECK(text.find("data-k=\"a&amp;b&quot;&#10;c\"") != std::string::npos);
+    CHECK(first(*doc, "g").attribute("data-k").value() == "a&b\"\nc");
+    CHECK(text.find("xmlns:xlink=\"http://www.w3.org/1999/xlink\"") != std::string::npos);  // added: xlink:href is used
+    CHECK(text.find("<use xlink:href=\"#t\"/>") != std::string::npos);
+    CHECK(text.find("\n    <rdf:RDF") != std::string::npos);  // elements only: indented
+    check_round_trip(*doc);
+}
+
+TEST_CASE("to_svg: an a stays a, a use does not write what it instantiated, an empty indent is one line")
+{
+    auto doc = load_all(svg_head() + "<g id='g'><rect width='4' height='4'/></g><a><use href='#g'/></a></svg>");
+    CHECK(doc->to_svg("") ==
+          "<svg width=\"40\" height=\"20\" xmlns=\"http://www.w3.org/2000/svg\">"
+          "<g id=\"g\"><rect width=\"4\" height=\"4\"/></g><a><use href=\"#g\"/></a></svg>");
+    check_round_trip(*doc);
+}
+
+TEST_CASE("element::to_svg writes the element alone, every value it has now as an attribute")
+{
+    auto doc = load_all(svg_head() + "<style>rect { fill: blue }</style>"
+                                     "<g id='g'><rect id='r' width='4' height='4' fill='red' style='stroke:green'/></g></svg>");
+    CHECK(first(*doc, "#r").to_svg("") == "<rect id=\"r\" width=\"4\" height=\"4\" fill=\"blue\" stroke=\"green\"/>");
+    CHECK(first(*doc, "#g").to_svg("") == "<g id=\"g\"><rect id=\"r\" width=\"4\" height=\"4\" fill=\"blue\" stroke=\"green\"/></g>");
+    CHECK(nova::svg::element().to_svg().empty());
+}
+
+TEST_CASE("save_svg writes the file to_svg gives")
+{
+    auto doc = load_all(svg_head() + "<rect width='4' height='4'/></svg>");
+    const std::string file = "test_element_attributes_save.svg";
+    REQUIRE(doc->save_svg(file));
+    auto read = document::load_file(file);
+    REQUIRE(read != nullptr);
+    CHECK(read->to_svg() == doc->to_svg());
+    std::remove(file.c_str());
+    CHECK_FALSE(doc->save_svg("no/such/directory/x.svg"));
+}
