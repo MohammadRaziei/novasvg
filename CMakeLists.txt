@@ -74,21 +74,11 @@ if(NOVA_SANITIZE AND NOT POLYBIND_DEPS_PROVIDER_LIBSTB)
     # A wheel's libstb is not sanitized, and the flags above are directory-scoped: libstb has to be built here.
     set(POLYBIND_DEPS_PROVIDER_LIBSTB fetch)
 endif()
-find_package(Python COMPONENTS Interpreter REQUIRED)
-execute_process(COMMAND "${Python_EXECUTABLE}" -m polybind cmake-dir
-    OUTPUT_VARIABLE _novasvg_polybind_dir OUTPUT_STRIP_TRAILING_WHITESPACE RESULT_VARIABLE _novasvg_polybind_rc ERROR_QUIET)
-if(NOT _novasvg_polybind_rc EQUAL 0)
-    message(FATAL_ERROR "novasvg resolves libstb with polybind, which ${Python_EXECUTABLE} does not have: "
-                        "pip install polybind (or pass -DPython_EXECUTABLE=<an interpreter that has it>)")
-endif()
-include("${_novasvg_polybind_dir}/PolybindDeps.cmake")
-# polybind reads the settings and runs its python providers with the interpreter checked above, not with the Python3_EXECUTABLE
-# that an embedding project (the benchmarks, the tests) found for itself: its default would be that one, which need not have polybind.
-if(NOT POLYBIND_DEPS_PYTHON)
-    set(POLYBIND_DEPS_PYTHON "${Python_EXECUTABLE}" CACHE FILEPATH "Python interpreter of the python providers" FORCE)
-endif()
-# ROOT: the settings are novasvg's own, also when it is embedded (FetchContent, add_subdirectory) in another project.
-polybind_deps_load(ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
+# The resolver and the settings are vendored (`polybind vendor --deps --root . cmake/vendor`, run it again after a change of
+# [tool.polybind] or of polybind.lock: `polybind vendor --check --deps --root . cmake/vendor`), so a C++ build needs no Python:
+# the fetch provider clones libstb from git, and `auto` uses the libstb wheel first only when an interpreter is found.
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/vendor/polybind/PolybindDeps.cmake")
+polybind_deps_load(ROOT "${CMAKE_CURRENT_SOURCE_DIR}" JSON "${CMAKE_CURRENT_SOURCE_DIR}/cmake/vendor/polybind/deps.json")
 polybind_resolve_dep(libstb)
 if(PROJECT_IS_TOP_LEVEL)
     polybind_deps_record_target()   # no `polybind_deps_record` target in the parent's build when embedded
