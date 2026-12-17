@@ -43,13 +43,13 @@ std::string flat(const std::vector<nova::svg::attribute>& attributes)
 
 }
 
-TEST_CASE("element::name is the tag, g for a")
+TEST_CASE("element::name is the tag as written, a included")
 {
     auto doc = load("<rect id='r' width='4' height='4'/><linearGradient id='g'/><a id='a'><circle id='c' r='2'/></a>");
     CHECK(first(*doc, "#r").name() == "rect");
     CHECK(first(*doc, "#g").name() == "linearGradient");
     CHECK(first(*doc, "#c").name() == "circle");
-    CHECK(first(*doc, "#a").name() == "g");
+    CHECK(first(*doc, "#a").name() == "a");
     CHECK(nova::svg::element().name().empty());
 }
 
@@ -259,4 +259,35 @@ TEST_CASE("an unknown element's end tag finds its start tag")
     CHECK(doc->query_selector_all("b1").size() == 1);
     CHECK(doc->query_selector_all("rect").size() == 1);
     CHECK(doc->query_selector_all("a1 > rect").empty());  // the rect is a sibling of a1, not inside it
+}
+
+TEST_CASE("the spelling of a, xlink:href and xml:space is kept")
+{
+    auto doc = load("<g id='g'/><a id='a' xlink:href='#g'><text id='t' xml:space='preserve'>x</text></a>"
+                    "<use id='u1' xlink:href='#g'/><use id='u2' href='#g'/>");
+    CHECK(first(*doc, "#a").name() == "a");
+    CHECK(first(*doc, "#g").name() == "g");
+    CHECK(flat(first(*doc, "#a").attributes()) == "id=a;xlink:href=#g;");
+    CHECK(flat(first(*doc, "#u1").attributes()) == "id=u1;xlink:href=#g;");
+    CHECK(flat(first(*doc, "#u2").attributes()) == "id=u2;href=#g;");
+    CHECK(flat(first(*doc, "#t").attributes()) == "id=t;xml:space=preserve;");
+    // either name finds it
+    CHECK(first(*doc, "#u1").attribute("href").value() == "#g");
+    CHECK(first(*doc, "#u2").attribute("xlink:href").value() == "#g");
+    // setting by a name writes that name
+    auto u2 = first(*doc, "#u2");
+    u2.set_attribute("xlink:href", "#a");
+    CHECK(flat(u2.attributes()) == "id=u2;xlink:href=#a;");
+    u2.set_attribute("href", "#g");
+    CHECK(flat(u2.attributes()) == "id=u2;href=#g;");
+    // `a` and `g` are not the same tag for a selector
+    CHECK(doc->query_selector_all("a").size() == 1);
+    CHECK(doc->query_selector_all("g").size() == 1);
+    CHECK(doc->query_selector_all("a:first-of-type").size() == 1);
+    CHECK(doc->query_selector_all("g:first-of-type").size() == 1);
+    // what a use instantiates is not part of the document: not a child, not found by a selector
+    CHECK(first(*doc, "#u2").children().empty());
+    CHECK(first(*doc, "#u2").first_child().is_null());
+    CHECK(first(*doc, "#u2").last_child().is_null());
+    CHECK(doc->query_selector_all("#g").size() == 1);
 }

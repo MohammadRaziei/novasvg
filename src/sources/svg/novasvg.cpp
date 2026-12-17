@@ -91,12 +91,22 @@ element node::to_element() const
 
 node node::next_sibling() const
 {
-    return m_node ? node(m_node->next_sibling()) : node();
+    if(m_node == nullptr)
+        return node();
+    auto sibling = m_node->next_sibling();
+    while(sibling && sibling->is_shadow())
+        sibling = sibling->next_sibling();
+    return node(sibling);
 }
 
 node node::previous_sibling() const
 {
-    return m_node ? node(m_node->previous_sibling()) : node();
+    if(m_node == nullptr)
+        return node();
+    auto sibling = m_node->previous_sibling();
+    while(sibling && sibling->is_shadow())
+        sibling = sibling->previous_sibling();
+    return node(sibling);
 }
 
 element node::parent_element() const
@@ -204,7 +214,7 @@ std::vector<nova::svg::attribute> element::attributes() const
         return result;
     // The list keeps the newest first: reversed, it is the order the attributes were first set in.
     for(const auto& entry : el()->attributes()) {
-        const auto name = propertyname(entry.id());
+        const auto name = attribute_name(entry);
         if(!name.empty())
             result.push_back(nova::svg::attribute(*this, std::string(name)));
     }
@@ -352,19 +362,31 @@ node_list element::children() const
     if(m_node == nullptr)
         return node_list();
     node_list children;
-    for(const auto& child : el()->children())
-        children.push_back(child.get());
+    for(const auto& child : el()->children()) {
+        if(!child->is_shadow())
+            children.push_back(child.get());
+    }
     return children;
 }
 
 node element::first_child() const
 {
-    return m_node ? node(el()->first_child()) : node();
+    if(m_node == nullptr)
+        return node();
+    auto child = el()->first_child();
+    while(child && child->is_shadow())
+        child = child->next_sibling();
+    return node(child);
 }
 
 node element::last_child() const
 {
-    return m_node ? node(el()->last_child()) : node();
+    if(m_node == nullptr)
+        return node();
+    auto child = el()->last_child();
+    while(child && child->is_shadow())
+        child = child->previous_sibling();
+    return node(child);
 }
 
 element element::child(const std::string& name) const
@@ -372,7 +394,7 @@ element element::child(const std::string& name) const
     if(m_node == nullptr)
         return element();
     for(const auto& child : el()->children()) {
-        if(child->is_element() && static_cast<svg_element*>(child.get())->tag_name() == name)
+        if(child->is_element() && !child->is_shadow() && static_cast<svg_element*>(child.get())->tag_name() == name)
             return element(static_cast<svg_element*>(child.get()));
     }
     return element();
@@ -846,6 +868,7 @@ bool document::parse(const char* data, size_t length_)
                     el = m_root_element.get();
                 } else {
                     auto child = svg_element::create(this, id);
+                    child->set_anchor(id == element_id::G && buffer == "a");
                     el = child.get();
                     current_element->add_child(std::move(child));
                 }
@@ -869,6 +892,7 @@ bool document::parse(const char* data, size_t length_)
             if(el != nullptr)
                 id = propertyid(buffer);
             if(id != property_id::unknown && !el->keeps_by_name(id)) {
+                const bool prefixed = is_prefixed_spelling(id, buffer);
                 decode_text(input.substr(0, n), buffer);
                 if(id == property_id::style) {
                     remove_style_comments(buffer);
@@ -876,7 +900,7 @@ bool document::parse(const char* data, size_t length_)
                 } else {
                     if(id == property_id::id)
                         m_root_element->add_element_by_id(buffer, el);
-                    el->set_attribute(specificity::presentation_attribute, id, buffer);
+                    el->set_attribute(specificity::presentation_attribute, id, buffer, prefixed);
                 }
             } else if(el != nullptr) {
                 // Not an attribute novasvg knows: keep it for CSS attribute selectors.

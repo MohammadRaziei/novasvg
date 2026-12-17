@@ -180,6 +180,17 @@ std::string_view propertyname(property_id id)
     return {};
 }
 
+std::string_view attribute_name(const attribute_entry& entry)
+{
+    if(entry.prefixed()) {
+        if(entry.id() == property_id::href)
+            return "xlink:href";
+        if(entry.id() == property_id::white_space_)
+            return "xml:space";
+    }
+    return propertyname(entry.id());
+}
+
 std::string_view elementname(element_id id)
 {
     // `a` and `g` are one element_id: the last match, `g`, is the canonical name.

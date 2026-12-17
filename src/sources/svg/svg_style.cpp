@@ -197,7 +197,10 @@ static bool match_pseudo_class_selector(const pseudo_class_selector& selector, c
 // The same tag: the same element_id, and for the unknown elements (they all have one id) the same name.
 static bool same_tag(const svg_element* a, const svg_element* b)
 {
-    return a->id() == b->id() && (a->id() != element_id::unknown || a->tag_name() == b->tag_name());
+    if(a->id() != b->id())
+        return false;
+    // unknown elements share one id, and so do <g> and <a>: their names tell them apart
+    return (a->id() != element_id::unknown && a->id() != element_id::G) || a->tag_name() == b->tag_name();
 }
 
 static bool match_simple_selector(const css_simple_selector& selector, const svg_element* el)
@@ -213,6 +216,8 @@ static bool match_simple_selector(const css_simple_selector& selector, const svg
         }
     } else if(selector.id != element_id::star && selector.id != el->id()) {
         return false;
+    } else if(selector.id == element_id::G && selector.tag != el->tag_name()) {
+        return false;  // `g` does not match an <a>, nor `a` a <g>
     }
     for(const auto& sel : selector.attribute_selectors) {
         if(!match_attribute_selector(sel, el)) {

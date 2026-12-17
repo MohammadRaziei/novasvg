@@ -18,7 +18,7 @@ def test_name():
     assert doc.query_selector_all("#r")[0].name == "rect"
     assert doc.query_selector_all("#g")[0].name == "linearGradient"
     assert doc.query_selector_all("#c")[0].name == "circle"
-    assert doc.query_selector_all("#a")[0].name == "g"
+    assert doc.query_selector_all("#a")[0].name == "a"
     assert novasvg.Element().name == ""
 
 
@@ -204,3 +204,17 @@ def test_unknown_elements_stay_in_the_tree():
     assert len(doc.query_selector_all("metadata")) == 1 and len(doc.query_selector_all("g > *")) == 2
     assert doc.element_by_id("m").name == "metadata"
     assert _pixel(doc)[:3] == (255, 0, 0)
+
+
+def test_spelling_of_a_and_prefixed_attributes():
+    doc = _doc("<g id='g'/><a id='a' xlink:href='#g'><text id='t' xml:space='preserve'>x</text></a>"
+               "<use id='u1' xlink:href='#g'/><use id='u2' href='#g'/>")
+    names = lambda i: [(a.name, a.value) for a in doc.element_by_id(i).attributes()]
+    assert doc.element_by_id("a").name == "a" and doc.element_by_id("g").name == "g"
+    assert names("a") == [("id", "a"), ("xlink:href", "#g")]
+    assert names("u2") == [("id", "u2"), ("href", "#g")]
+    assert names("t") == [("id", "t"), ("xml:space", "preserve")]
+    assert doc.element_by_id("u1").attribute("href").value == "#g"
+    assert len(doc.query_selector_all("a")) == 1 and len(doc.query_selector_all("g")) == 1
+    assert doc.element_by_id("u2").children() == [] and not doc.element_by_id("u2").first_child()
+    assert len(doc.query_selector_all("#g")) == 1

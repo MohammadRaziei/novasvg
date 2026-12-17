@@ -42,6 +42,11 @@ public:
 
     bool is_root_element() const { return m_parent_element == nullptr; }
 
+    // Content a <use> instantiates from its target when the tree is built: drawn, but not part of the document
+    // (the API, the selectors and to_svg() leave it out).
+    bool is_shadow() const { return m_shadow; }
+    void set_shadow(bool shadow) { m_shadow = shadow; }
+
     // The siblings in the parent's children, kept as links so that walking them is O(1) a step.
     svg_node* previous_sibling() const { return m_previous_sibling; }
     svg_node* next_sibling() const { return m_next_sibling; }
@@ -62,6 +67,7 @@ private:
     svg_element* m_parent_element = nullptr;
     svg_node* m_previous_sibling = nullptr;
     svg_node* m_next_sibling = nullptr;
+    bool m_shadow = false;
 };
 
 class svg_text_node final : public svg_node {
@@ -98,19 +104,31 @@ constexpr int api = 0x4000;
 class attribute_entry {
 public:
     attribute_entry() = default;
-    attribute_entry(int specificity, property_id id, std::string value)
-        : m_specificity(specificity), m_id(id), m_value(std::move(value))
+    attribute_entry(int specificity, property_id id, std::string value, bool prefixed = false)
+        : m_specificity(specificity), m_id(id), m_value(std::move(value)), m_prefixed(prefixed)
     {}
 
     int specificity() const { return m_specificity; }
     property_id id() const { return m_id; }
     const std::string& value() const { return m_value; }
+    // Written with its prefix (`xlink:href`, `xml:space`), the two names that have a second spelling.
+    bool prefixed() const { return m_prefixed; }
 
 private:
     int m_specificity;
     property_id m_id;
+    bool m_prefixed = false;  // in the padding after the id
     std::string m_value;
 };
+
+// Whether `name` is the prefixed spelling of the attribute `id`: `xlink:href` for href, `xml:space` for white_space_.
+inline bool is_prefixed_spelling(property_id id, std::string_view name)
+{
+    return (id == property_id::href && name == "xlink:href") || (id == property_id::white_space_ && name == "xml:space");
+}
+
+// The name an attribute is written with: its canonical name, or the prefixed one it was set with.
+std::string_view attribute_name(const attribute_entry& entry);
 
 using attribute_entry_list = std::forward_list<attribute_entry>;
 
@@ -178,7 +196,10 @@ public:
     virtual ~svg_element() = default;
 
     // The tag the element is written with: `circle`; the name as written for an unknown element.
-    virtual std::string_view tag_name() const { return elementname(m_id); }
+    virtual std::string_view tag_name() const { return m_anchor ? std::string_view("a") : elementname(m_id); }
+    // `<a>` is drawn as a group (it has the id of `g`) and written as `a`.
+    bool is_anchor() const { return m_anchor; }
+    void set_anchor(bool anchor) { m_anchor = anchor; }
 
     bool has_attribute(std::string_view name) const;
     const std::string& attribute(std::string_view name) const;
@@ -202,7 +223,7 @@ public:
         return id == property_id::unknown || (m_id == element_id::unknown && id != property_id::id && id != property_id::class_);
     }
     void set_custom_attribute(const std::string& name, const std::string& value);
-    bool set_attribute(int specificity, property_id id, const std::string& value);
+    bool set_attribute(int specificity, property_id id, const std::string& value, bool prefixed = false);
     void set_attributes(const attribute_entry_list& attributes);
     bool set_attribute(const attribute_entry& attribute_);
 
@@ -305,6 +326,7 @@ private:
     css_pointer_events m_pointer_events = css_pointer_events::auto_;
 
     element_id m_id;
+    bool m_anchor = false;  // an <a>, in the padding after the id
     attribute_entry_list m_attributes;
     // Attributes with a name that is not a property_id, as written; only read by CSS attribute selectors.
     std::map<std::string, std::string> m_custom_attributes;
@@ -353,7 +375,7 @@ inline void svg_element::transverse_all(T callback)
 {
     callback(this);
     for(const auto& child : m_children) {
-        if(child->is_element())
+        if(child->is_element() && !child->is_shadow())
             static_cast<svg_element*>(child.get())->transverse_all(callback);
     }
 }

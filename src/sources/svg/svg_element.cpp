@@ -164,7 +164,7 @@ bool svg_element::set_attribute(std::string_view name, const std::string& value)
         parse_inline_style(value, this);
         return true;
     }
-    return set_attribute(specificity::api, id, value);
+    return set_attribute(specificity::api, id, value, is_prefixed_spelling(id, name));
 }
 
 bool svg_element::remove_attribute(std::string_view name)
@@ -218,7 +218,7 @@ const std::string& svg_element::attribute(property_id id) const
     return empty_string;
 }
 
-bool svg_element::set_attribute(int specificity, property_id id, const std::string& value)
+bool svg_element::set_attribute(int specificity, property_id id, const std::string& value, bool prefixed)
 {
     // A value with var() cannot be parsed before the custom properties it names are all known (a stylesheet
     // can come after the el): it is kept, and parsed by resolveVariables() when the dom is complete.
@@ -233,7 +233,7 @@ bool svg_element::set_attribute(int specificity, property_id id, const std::stri
                 m_variable_sources.erase(id);
                 parse_attribute(id, value);
             }
-            attribute_ = attribute_entry(specificity, id, value);
+            attribute_ = attribute_entry(specificity, id, value, prefixed);
             return true;
         }
     }
@@ -242,7 +242,7 @@ bool svg_element::set_attribute(int specificity, property_id id, const std::stri
         m_variable_sources[id] = value;
     else
         parse_attribute(id, value);
-    m_attributes.emplace_front(specificity, id, value);
+    m_attributes.emplace_front(specificity, id, value, prefixed);
     return true;
 }
 
@@ -280,7 +280,7 @@ void svg_element::resolve_variables()
             continue;
         for(auto& attribute_ : m_attributes) {
             if(attribute_.id() == id) {
-                attribute_ = attribute_entry(attribute_.specificity(), id, resolved);
+                attribute_ = attribute_entry(attribute_.specificity(), id, resolved, attribute_.prefixed());
                 break;
             }
         }
@@ -530,6 +530,7 @@ void svg_element::clone_children(svg_element* parent_element) const
 std::unique_ptr<svg_node> svg_element::clone(bool deep) const
 {
     auto el = svg_element::create(dom(), m_id);
+    el->set_anchor(m_anchor);
     el->set_attributes(m_attributes);
     el->m_custom_attributes = m_custom_attributes;
     if(deep) { clone_children(el.get()); }
@@ -929,6 +930,7 @@ void svg_use_element::build()
 {
     if(auto target_element = get_target_element(dom())) {
         if(auto new_element = clone_target_element(target_element)) {
+            new_element->set_shadow(true);
             add_child(std::move(new_element));
         }
     }
