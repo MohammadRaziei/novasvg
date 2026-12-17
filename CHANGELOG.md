@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-17
+
 ### Changed
 
 - **What a `<use>` instantiates is not part of the document.** The copy of the target that `<use>` builds under itself was visible to `children()`, `query_selector_all()` (a `g` selector found the `<g>` and its copy under every `<use>`) and the sibling functions; it is hidden from them now. It is drawn as before.

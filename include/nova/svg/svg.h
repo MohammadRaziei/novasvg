@@ -37,8 +37,8 @@
 #include "../types.h"
 
 #define NOVA_VERSION_MAJOR 0
-#define NOVA_VERSION_MINOR 11
-#define NOVA_VERSION_PATCH 6
+#define NOVA_VERSION_MINOR 12
+#define NOVA_VERSION_PATCH 0
 
 #define NOVA_VERSION_ENCODE(major, minor, patch) (((major) * 10000) + ((minor) * 100) + ((patch) * 1))
 #define NOVA_VERSION NOVA_VERSION_ENCODE(NOVA_VERSION_MAJOR, NOVA_VERSION_MINOR, NOVA_VERSION_PATCH)
