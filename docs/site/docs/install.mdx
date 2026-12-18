@@ -30,7 +30,9 @@ novasvg --version
 
 <Only lang="cpp">
 
-You need CMake 3.21 or newer and a C++17 compiler. novasvg is built on [libstb](https://github.com/mohammadraziei/libstb), a shared library that CMake gets for you, in one of two ways below.
+You need CMake 3.21 or newer and a C++17 compiler. There are four ways to get novasvg; the first two build it from source, the last two use the Python wheel. Start with 1 if you do not use Python.
+
+novasvg is built on [libstb](https://github.com/mohammadraziei/libstb), a shared library. In 1 and 2 CMake gets it for you (from git, or from its Python wheel); in 3 and 4 it comes from the libstb wheel.
 
 ## 1. Plain C++, no Python
 
