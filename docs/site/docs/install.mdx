@@ -170,4 +170,4 @@ The namespaces are `nova::svg` and `nova::vg`, and the pixel type is `nova::imag
 
 ## The command line tool
 
-`pip install novasvg` puts `novasvg` on your path, and building from source produces `build/novasvg`. `novasvg in.svg` writes `in.png`; `novasvg --help` lists every option.
+Building from source produces `build/novasvg`: `novasvg in.svg` writes `in.png`, and `novasvg --help` lists every option. `pip install novasvg` puts the same program on your path as `novasvg-cli` (also reachable as `novasvg cli`), so there it is `novasvg-cli in.svg`. The bare `novasvg` command of the wheel is a launcher whose subcommands are `install` and `cli`.

@@ -69,7 +69,7 @@ them, as CSS says.
 novasvg query "rect[fill='red']" input.svg --json
 ```
 
-(Installed with pip, the command line tool is a subcommand: `novasvg cli query ...`.)
+(Installed with pip, the command is `novasvg-cli query ...`, see [Install](install.mdx).)
 
 ```python
 import novasvg
@@ -81,7 +81,7 @@ doc.apply_style_sheet("path { stroke: black; }")
 ```
 
 A selector that is wrong and a selector that matches nothing both return an empty list from `query_selector_all()`;
-`is_valid_selector()` tells them apart, and `novasvg query` exits with an error for a bad selector.
+`is_valid_selector()` tells them apart, and the command line `query` exits with status 1 for a bad selector.
 
 ## Writing it back
 

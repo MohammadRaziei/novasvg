@@ -13,9 +13,9 @@ decision; each records the context, the options that were weighed, what was chos
 | [0006](0006-fonts-on-libstb.md) | Build fonts on libstb; add a glyph-outline API to libstb | Accepted; implemented in step D3 |
 | [0007](0007-refactor-in-verified-steps.md) | Refactor in verified steps, gated by tests and a pixel-level golden diff | Accepted |
 | [0008](0008-gfx-canvas-interface-and-layout.md) | Abstract `canvas` with a pixel backend and a PDF backend; `gfx/` layout | Accepted; steps A, C, F (parts 1 and 2) done |
-| [0009](0009-namespaces-nova-svg-and-nova-vg.md) | Namespaces `nova::svg` and `nova::vg`; the drawing layer is a library of its own | Accepted (direction), not implemented |
+| [0009](0009-namespaces-nova-svg-and-nova-vg.md) | Namespaces `nova::svg` and `nova::vg`; the drawing layer is a library of its own | Accepted; namespaces, directories, `NOVA_` prefix, the `nova::vg` target and its layering test are done, the installable `nova::vg` package is not |
 | [0010](0010-foreign-object-extension.md) | foreignObject is an extension (public renderer interface, painter, per-document registration), not part of the core | Accepted, implemented |
-| [0012](0012-shape-text-runs-not-fragments.md) | Shape a text run once with libstb and split the glyphs into fragments, instead of shaping each fragment alone | Proposed, not implemented |
+| [0012](0012-shape-text-runs-not-fragments.md) | Shape a text run once with libstb and split the glyphs into fragments, instead of shaping each fragment alone | Accepted and implemented (step 36), except `glyph_kind` |
 | [0013](0013-measure-then-speed-up-the-parser.md) | Measure the parser first; borrow pugixml's techniques (in-place parse, arena, char table) instead of its DOM | Measured, step 2 not done |
 | [0014](0014-layers-patterns-and-the-pdf-backend.md) | Layers and patterns become virtual calls on `canvas`; PDF fidelity (gradient spread, metadata) after that | Accepted, implemented in STEP 54 |
 | [0015](0015-pdf-fade-gradients-as-soft-masks.md) | A gradient whose stops differ in alpha is a luminosity soft mask in PDF output | Accepted |

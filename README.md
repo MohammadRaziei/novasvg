@@ -57,6 +57,10 @@ int main() {
 
 ### Command line
 
+The examples use `novasvg`, the program that building from source produces. With `pip install novasvg` the same program is
+`novasvg-cli` (or `novasvg cli`): `novasvg-cli input.svg`, `novasvg-cli query "circle" input.svg`. The bare `novasvg` command of the wheel
+is a launcher whose subcommands are `install` and `cli`.
+
 ```bash
 novasvg input.svg                                  # -> input.png
 novasvg input.svg -o out.png -w 800 -b FFFFFF      # width 800, white background
@@ -184,7 +188,7 @@ Documentation: [mohammadraziei.github.io/novasvg](https://mohammadraziei.github.
 
 | Subcommand | Description |
 |---|---|
-| `convert` | Convert to an image or PDF. This is the default, so `novasvg in.svg` works on its own |
+| `convert` | Convert to an image or PDF. This is the default, so `novasvg in.svg` works on its own (`novasvg-cli in.svg` with pip) |
 | `info` | Size, bounding box and element count; add `--json` for machine-readable output |
 | `query` | Find elements by CSS selector, e.g. `novasvg query "rect[fill='red']" in.svg`; a selector that is not valid is an error (exit 1), `--json` for machine-readable output |
 | `batch` | Convert every SVG in a directory |
