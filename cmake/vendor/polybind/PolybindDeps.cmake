@@ -906,12 +906,32 @@ function(_polybind_bundle_licenses out name)
     set(${out} "${_files}" PARENT_SCOPE)
 endfunction()
 
+# _polybind_wheel_libs_dir(<out> <file>): the `<package>.libs` directory that auditwheel (Linux wheels) puts beside the package of <file>
+# for the libraries it vendored (libstdc++, libgcc_s, ... with a hash in their names, as the musllinux wheels need), or "".
+function(_polybind_wheel_libs_dir out file)
+    set(${out} "" PARENT_SCOPE)
+    cmake_path(GET file PARENT_PATH _dir)
+    while(TRUE)
+        cmake_path(GET _dir PARENT_PATH _parent)
+        if(_parent STREQUAL _dir)
+            return()
+        endif()
+        if(IS_DIRECTORY "${_dir}.libs")
+            set(${out} "${_dir}.libs" PARENT_SCOPE)
+            return()
+        endif()
+        set(_dir "${_parent}")
+    endwhile()
+endfunction()
+
 # _polybind_install_dep_sdk(<name> <uname> <entry-json> [DESTINATION <dir>]): `polybind_install_dep(<name> SDK ...)`. For a dependency
 # that came from a Python package (providers python, uv, pip) it installs, below the destination (default: the install prefix
 # itself), what a C++ installation needs of it, in the usual layout:
 #   <libdir>/<shared library>           (and the import library on Windows; the DLL goes to <bindir>)
 #   <includedir>/...                    the include directories of the targets
 #   <libdir>/cmake/<name>/<name>Config.cmake, <name>ConfigVersion.cmake
+#   <libdir>/<vendored libraries>       (Linux) the `<package>.libs/` of an auditwheel-repaired wheel, next to the copy of the library, whose RPATH
+#                                       is set to $ORIGIN: in the wheel it points at ../../../<package>.libs, which does not exist in the installation
 # so `cmake --install` of a project whose dependency lives in site-packages leaves the project and its dependency side by side, and
 # find_package(<name>) from that prefix finds the copy. The CMake package is written here, from the targets as they were resolved
 # (library file, include directory, interface compile and link options): the one in the Python package is relative to the root of the wheel
@@ -977,6 +997,25 @@ function(_polybind_install_dep_sdk name uname entry)
             endif()
             get_filename_component(_file "${_location}" NAME)
             install(IMPORTED_RUNTIME_ARTIFACTS ${_real} RUNTIME DESTINATION "${_dest}/${_runtimedir}" LIBRARY DESTINATION "${_dest}/${_runtimedir}")
+            if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+                _polybind_wheel_libs_dir(_wheel_libs "${_location}")
+                if(_wheel_libs)
+                    file(GLOB _vendored LIST_DIRECTORIES false "${_wheel_libs}/*")
+                    install(FILES ${_vendored} DESTINATION "${_dest}/${_runtimedir}")
+                    install(CODE "set(_polybind_vendored_user \"${_dest}/${_runtimedir}/${_file}\")")
+                    install(CODE [[
+                        set(_polybind_f "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/${_polybind_vendored_user}")
+                        file(READ "${_polybind_f}" _polybind_magic LIMIT 4 HEX)
+                        if(NOT _polybind_magic STREQUAL "7f454c46")
+                            # not an ELF file: nothing to change
+                        elseif(CMAKE_VERSION VERSION_LESS 3.21)
+                            message(WARNING "deps: the vendored libraries of ${_polybind_f} are installed beside it, but its RPATH needs CMake 3.21 to be set to $ORIGIN")
+                        else()
+                            file(RPATH_SET FILE "${_polybind_f}" NEW_RPATH "$ORIGIN")
+                        endif()
+                    ]])
+                endif()
+            endif()
             set(_props "IMPORTED_LOCATION \"\${_polybind_prefix}/${_runtimedir}/${_file}\"")
             set(_implib "")
             foreach(_property IMPORTED_IMPLIB IMPORTED_IMPLIB_RELEASE IMPORTED_IMPLIB_RELWITHDEBINFO IMPORTED_IMPLIB_MINSIZEREL
