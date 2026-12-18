@@ -96,11 +96,12 @@ if(DEFINED SKBUILD)
     )
 
     # Installation
-    # The CLI sits in novasvg/bin, so the libstb wheel is two levels up (the plain-install runpath, ../lib, does not exist here).
+    # The CLI sits in novasvg/sdk/bin (the shape of an SDK prefix, like httpp and libstb), so the libstb wheel is three levels up,
+    # in site-packages (the plain-install runpath, ../lib, does not exist here).
     if(APPLE)
-        set_target_properties(novasvg_cli PROPERTIES INSTALL_RPATH "@loader_path/../../libstb/sdk/lib")
+        set_target_properties(novasvg_cli PROPERTIES INSTALL_RPATH "@loader_path/../../../libstb/sdk/lib")
     elseif(UNIX)
-        set_target_properties(novasvg_cli PROPERTIES INSTALL_RPATH "$ORIGIN/../../libstb/sdk/lib")
+        set_target_properties(novasvg_cli PROPERTIES INSTALL_RPATH "$ORIGIN/../../../libstb/sdk/lib")
     endif()
     # SKBUILD=2 is the install tree of the CMake-driven build (cmake --build, ctest), not a wheel: there is no libstb wheel next
     # to the package, so the module and the CLI also look in the directory of the libstb they were linked against.
@@ -111,7 +112,11 @@ if(DEFINED SKBUILD)
         endforeach()
     endif()
     install(TARGETS novasvg_cli
-        RUNTIME DESTINATION novasvg/bin
+        RUNTIME DESTINATION novasvg/sdk/bin
+    )
+    # The `novasvg` command: a module next to the package, not in it, so starting it does not import the package (and libstb).
+    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/novasvg_cli.py
+        DESTINATION .
     )
 
     return()

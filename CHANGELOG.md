@@ -7,6 +7,8 @@
 
 ### Changed
 
+- **One `novasvg` command, the same with pip as from a source build** ([ADR-0023](docs/adr/0023-command-line-launcher.md), the strategy of httpp). `novasvg in.svg`, `novasvg info`, `novasvg query`, `novasvg batch` and `novasvg --version` all work after `pip install novasvg`: before, the `novasvg` command of the wheel was a Python program with the subcommands `install` and `cli`, and everything else was an error (`invalid choice: 'query'`); the executable was `novasvg-cli`. The command is now `novasvg_cli.main`, a stdlib-only module next to the package (so starting it does not import the extension or libstb) that replaces itself with the native executable (`exec` on POSIX, a child process on Windows). `python -m novasvg ARGS` is the same program. The executable is at `novasvg/sdk/bin/novasvg` (was `novasvg/bin/novasvg`), the shape of an SDK prefix. `novasvg cli ARGS` and `novasvg-cli` still work. `novasvg.native_cli` stays as the Python API (`novasvg_cli_path()`, `run()`).
+- **Removed: `novasvg install cpp|matlab`** (it printed that it had installed something and did nothing) and the launcher's `--log-level` (it set Python's `logging` for that command; the executable has its own `--log-level`).
 - `python -m novasvg --include-path` and `--cmake-path` printed directories that did not exist; they are aliases of `--include-dir` and `--cmake-dir` now, which point into `novasvg/sdk`.
 
 ## [0.12.0] - 2026-12-17

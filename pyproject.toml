@@ -30,8 +30,9 @@ classifiers = [
 ]
 # dependencies come from [tool.polybind.deps] (libstb, which the wheel loads as a shared library). NumPy is only needed
 # if you call Image.numpy(), which raises a clear ImportError when it is missing.
-scripts.novasvg = "novasvg.__main__:main"
-scripts.novasvg-cli = "novasvg.native_cli:run"
+# One launcher (src/bindings/python/novasvg_cli.py, a module next to the package) that runs the native executable. novasvg-cli is the old name.
+scripts.novasvg = "novasvg_cli:main"
+scripts.novasvg-cli = "novasvg_cli:main"
 
 [project.optional-dependencies]
 numpy = ["numpy"]
