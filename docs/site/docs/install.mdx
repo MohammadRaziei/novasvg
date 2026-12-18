@@ -88,10 +88,10 @@ The snippets above work as they are: just remove the `fetch` line, or the `-DPOL
 
 ## 3. From the Python wheel
 
-The wheel also carries the C++ SDK (headers, static libraries and the CMake package, about 7 MB), so a project can use the wheel without building novasvg at all:
+From the first release after 0.12.0, the wheel also carries the C++ SDK (headers, static libraries and the CMake package, about 7 MB), so a project can use the wheel without building novasvg at all. The wheels up to 0.12.0 do not: they hold the Python module and the command line tool only, and `--cmake-dir` prints a directory that does not exist there. For those, use section 1 or 2.
 
 ```bash
-pip install novasvg
+pip install -U novasvg
 ```
 
 ```cmake
@@ -137,7 +137,15 @@ add_executable(app main.cpp)
 target_link_libraries(app PRIVATE novasvg::novasvg)
 ```
 
-With Python, the wheel is used. Without it, or with `-DPOLYBIND_DEPS_PROVIDER_NOVASVG=fetch`, novasvg is built from git, and then a tag must be pinned in your `polybind.lock`; `-DPOLYBIND_DEPS_PIN=OFF` takes the newest tag that `version-spec` allows instead. `polybind vendor --check --deps third_party` tells you when `deps.json` is out of date.
+With Python, a wheel that carries the C++ SDK is used (see section 3). The wheels up to 0.12.0 do not, so polybind rejects them (`python package 'novasvg' ~=0.12.0 not usable`) and builds novasvg from git, which is also what happens without Python or with `-DPOLYBIND_DEPS_PROVIDER_NOVASVG=fetch`. A build from git needs a tag pinned in your `polybind.lock`, and the first configure fails with `polybind.lock has no tag` until there is one. Configure once with `-DPOLYBIND_DEPS_PIN=OFF`, which takes the newest tag that `version-spec` allows, and then record that tag:
+
+```bash
+cmake -S . -B build -DPOLYBIND_DEPS_PIN=OFF
+polybind deps record --build-dir build
+polybind vendor --deps third_party
+```
+
+`record` writes `polybind.lock`, and the second `vendor` copies it into `deps.json`; after that a plain `cmake -S . -B build` works. `polybind vendor --check --deps third_party` tells you when `deps.json` is out of date.
 
 <details>
 <summary>All the ways libstb can be provided</summary>
