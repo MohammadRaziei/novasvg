@@ -61,6 +61,20 @@ if(NOVA_SANITIZE)
     endif()
 endif()
 
+# Where the SDK (headers, static libraries, CMake package) is installed. A normal install: the usual prefix layout. A wheel
+# (scikit-build-core installs below the site-packages root): novasvg/sdk, like the libstb and httpp wheels, so that
+# `python -m novasvg --cmake-dir` and novasvg.get_include_dir() / get_lib_dir() / get_cmake_dir() can point at it.
+option(NOVA_WHEEL_SDK "Wheel only: ship the C++ SDK (headers, static libraries, CMake package) in novasvg/sdk, about 7 MB more" ON)
+if(SKBUILD)
+    set(NOVA_SDK_INCLUDEDIR "novasvg/sdk/include")
+    set(NOVA_SDK_LIBDIR "novasvg/sdk/lib")     # not CMAKE_INSTALL_LIBDIR: lib64 on some distributions
+    set(NOVA_SDK_CMAKEDIR "novasvg/sdk/lib/cmake/novasvg")
+else()
+    set(NOVA_SDK_INCLUDEDIR "include")
+    set(NOVA_SDK_LIBDIR "")                    # filled in with GNUInstallDirs below
+    set(NOVA_SDK_CMAKEDIR "")
+endif()
+
 # ---- libstb: image/zlib/font engine, linked DYNAMICALLY ---------------------------------------
 # Declared in pyproject.toml ([tool.polybind.deps.libstb]) and resolved by polybind (`pip install polybind`; scikit-build-core
 # installs it from [build-system].requires). Python is needed at configure time. Where libstb comes from:
@@ -108,7 +122,7 @@ if(_nova_vg_type STREQUAL "STATIC_LIBRARY")
 endif()
 target_include_directories(nova_vg PUBLIC
     "$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>"
-    "$<INSTALL_INTERFACE:include>")
+    "$<INSTALL_INTERFACE:${NOVA_SDK_INCLUDEDIR}>")
 # Everything that links novasvg links libstb too (dynamic).
 target_link_libraries(nova_vg PUBLIC libstb::libstb)
 if(NOT NOVA_EMBED_DEFAULT_FONT)
@@ -183,6 +197,63 @@ endif()
 novasvg_optimize(novasvg_cli)
 
 
+# Installation
+if(NOT SKBUILD OR NOVA_WHEEL_SDK)
+    install(DIRECTORY include/ DESTINATION ${NOVA_SDK_INCLUDEDIR})
+endif()
+
+# CMake package: find_package(novasvg) -> novasvg::novasvg (optimised) / novasvg::noflag.
+# Only the top-level project installs it by default, so that embedding novasvg through
+# FetchContent/add_subdirectory doesn't change the parent project's install tree.
+set(_nova_install_default ${PROJECT_IS_TOP_LEVEL})
+if(SKBUILD AND NOT NOVA_WHEEL_SDK)
+    set(_nova_install_default OFF)
+endif()
+option(NOVA_INSTALL "Install the CMake package (novasvgConfig.cmake, novasvg::novasvg, novasvg::noflag)" ${_nova_install_default})
+if(NOVA_INSTALL)
+    include(CMakePackageConfigHelpers)
+    include(GNUInstallDirs)
+    if(NOT SKBUILD)
+        set(NOVA_SDK_LIBDIR "${CMAKE_INSTALL_LIBDIR}")
+        set(NOVA_SDK_CMAKEDIR "${CMAKE_INSTALL_DATADIR}/cmake/novasvg")
+    endif()
+    # The installation holds libstb too, so that find_package(novasvg) from the prefix finds both. `fetch`: libstb is built in this
+    # tree and its own install() rules join ours. python/uv/pip: libstb is the SDK of its wheel (site-packages/libstb/sdk), copied
+    # below the prefix in the layout it has there, so the installed binaries do not point into the environment of the build.
+    # system: libstb stays where it is installed. A wheel (SKBUILD) does not take libstb along: it depends on the libstb wheel.
+    if(NOT SKBUILD)
+        polybind_install_dep(libstb SDK)
+    endif()
+    set(NOVA_INSTALL_CMAKEDIR "${NOVA_SDK_CMAKEDIR}" CACHE STRING
+        "Where novasvgConfig.cmake is installed (relative to the install prefix)")
+    set(NOVA_IN_WHEEL OFF)
+    if(SKBUILD)
+        set(NOVA_IN_WHEEL ON)   # novasvgConfig.cmake then looks for libstb in the libstb wheel beside this package
+    endif()
+
+    install(TARGETS nova_vg novasvg_core novasvg_noflag novasvg EXPORT novasvgTargets
+        ARCHIVE DESTINATION ${NOVA_SDK_LIBDIR})
+    install(EXPORT novasvgTargets
+        FILE novasvgTargets.cmake
+        NAMESPACE novasvg::
+        DESTINATION "${NOVA_INSTALL_CMAKEDIR}")
+
+    configure_package_config_file(
+        "${PROJECT_SOURCE_DIR}/cmake/novasvgConfig.cmake.in"
+        "${PROJECT_BINARY_DIR}/novasvgConfig.cmake"
+        INSTALL_DESTINATION "${NOVA_INSTALL_CMAKEDIR}")
+    # 0.x: the API is not frozen yet, so only the same minor version is considered compatible.
+    write_basic_package_version_file(
+        "${PROJECT_BINARY_DIR}/novasvgConfigVersion.cmake"
+        VERSION ${PROJECT_VERSION}
+        COMPATIBILITY SameMinorVersion
+        ARCH_INDEPENDENT)
+    install(FILES
+        "${PROJECT_BINARY_DIR}/novasvgConfig.cmake"
+        "${PROJECT_BINARY_DIR}/novasvgConfigVersion.cmake"
+        DESTINATION "${NOVA_INSTALL_CMAKEDIR}")
+endif()
+
 if(NOVA_BUILD_PYTHON OR DEFINED SKBUILD)
     add_subdirectory(${PROJECT_SOURCE_DIR}/src/bindings/python)
     if(DEFINED SKBUILD)
@@ -221,48 +292,4 @@ if(NOVA_BUILD_EXAMPLES)
         message(STATUS "Added example target: ${TARGET_NAME}")
         add_dependencies(novasvg_build_examples ${TARGET_NAME})
     endforeach()
-endif()
-
-
-# Installation
-install(DIRECTORY include/ DESTINATION include)
-
-# CMake package: find_package(novasvg) -> novasvg::novasvg (optimised) / novasvg::noflag.
-# Only the top-level project installs it by default, so that embedding novasvg through
-# FetchContent/add_subdirectory doesn't change the parent project's install tree.
-option(NOVA_INSTALL "Install the CMake package (novasvgConfig.cmake, novasvg::novasvg, novasvg::noflag)" ${PROJECT_IS_TOP_LEVEL})
-if(NOVA_INSTALL)
-    include(CMakePackageConfigHelpers)
-    include(GNUInstallDirs)
-    # The installation holds libstb too, so that find_package(novasvg) from the prefix finds both. `fetch`: libstb is built in this
-    # tree and its own install() rules join ours. python/uv/pip: libstb is the SDK of its wheel (site-packages/libstb/sdk), copied
-    # below the prefix in the layout it has there, so the installed binaries do not point into the environment of the build.
-    # system: libstb stays where it is installed. A wheel (SKBUILD) does not take libstb along: it depends on the libstb wheel.
-    if(NOT SKBUILD)
-        polybind_install_dep(libstb SDK)
-    endif()
-    set(NOVA_INSTALL_CMAKEDIR "${CMAKE_INSTALL_DATADIR}/cmake/novasvg" CACHE STRING
-        "Where novasvgConfig.cmake is installed (relative to the install prefix)")
-
-    install(TARGETS nova_vg novasvg_core novasvg_noflag novasvg EXPORT novasvgTargets
-        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
-    install(EXPORT novasvgTargets
-        FILE novasvgTargets.cmake
-        NAMESPACE novasvg::
-        DESTINATION "${NOVA_INSTALL_CMAKEDIR}")
-
-    configure_package_config_file(
-        "${PROJECT_SOURCE_DIR}/cmake/novasvgConfig.cmake.in"
-        "${PROJECT_BINARY_DIR}/novasvgConfig.cmake"
-        INSTALL_DESTINATION "${NOVA_INSTALL_CMAKEDIR}")
-    # 0.x: the API is not frozen yet, so only the same minor version is considered compatible.
-    write_basic_package_version_file(
-        "${PROJECT_BINARY_DIR}/novasvgConfigVersion.cmake"
-        VERSION ${PROJECT_VERSION}
-        COMPATIBILITY SameMinorVersion
-        ARCH_INDEPENDENT)
-    install(FILES
-        "${PROJECT_BINARY_DIR}/novasvgConfig.cmake"
-        "${PROJECT_BINARY_DIR}/novasvgConfigVersion.cmake"
-        DESTINATION "${NOVA_INSTALL_CMAKEDIR}")
 endif()

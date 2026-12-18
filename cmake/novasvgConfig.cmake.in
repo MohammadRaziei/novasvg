@@ -12,6 +12,15 @@
 # novasvg links libstb (a shared library); installing novasvg installs libstb beside it (unless libstb is a `system` one, which stays where
 # it is installed).
 include(CMakeFindDependencyMacro)
+# In a wheel (site-packages/novasvg/sdk/lib/cmake/novasvg) libstb is the SDK of the libstb wheel next to the novasvg package: the
+# CMake package of a wheel only works in place, so it is used where it is.
+if("@NOVA_IN_WHEEL@" AND NOT libstb_DIR AND NOT TARGET libstb::libstb)
+    set(_novasvg_libstb_dir "${CMAKE_CURRENT_LIST_DIR}/../../../../../libstb/sdk/lib/cmake/libstb")
+    if(EXISTS "${_novasvg_libstb_dir}/libstbConfig.cmake")
+        set(libstb_DIR "${_novasvg_libstb_dir}")
+    endif()
+    unset(_novasvg_libstb_dir)
+endif()
 find_dependency(libstb)
 
 include("${CMAKE_CURRENT_LIST_DIR}/novasvgTargets.cmake")

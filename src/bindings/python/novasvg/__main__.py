@@ -3,7 +3,7 @@ import argparse
 import logging
 from pathlib import Path
 from . import native_cli
-from . import __version__, __author__
+from . import __version__, __author__, get_cmake_dir, get_include_dir, get_lib_dir
 
 def setup_logging(log_level):
     """
@@ -102,9 +102,14 @@ def main():
         help="Print path to header file and exit"
     )
     parser.add_argument(
-        "--include-path", 
-        action="store_true", 
-        help="Print path to include directory and exit"
+        "--include-dir", "--include-path", dest="include_dir",
+        action="store_true",
+        help="Print the directory with the C++ headers and exit"
+    )
+    parser.add_argument(
+        "--lib-dir", dest="lib_dir",
+        action="store_true",
+        help="Print the directory with the static libraries and exit"
     )
     parser.add_argument(
         "--binary-path", 
@@ -112,9 +117,9 @@ def main():
         help="Print path to binary executable and exit"
     )
     parser.add_argument(
-        "--cmake-path", 
-        action="store_true", 
-        help="Print path to CMake config directory and exit"
+        "--cmake-dir", "--cmake-path", dest="cmake_dir",
+        action="store_true",
+        help="Print the directory with novasvgConfig.cmake and exit (for find_package(novasvg))"
     )
 
     # Parse arguments
@@ -133,9 +138,12 @@ def main():
         sys.stdout.write(f"{header_path}\n")
         sys.exit(0)
 
-    if args.include_path:
-        include_path = base_path / "include"
-        sys.stdout.write(f"{include_path}\n")
+    if args.include_dir:
+        sys.stdout.write(f"{get_include_dir()}\n")
+        sys.exit(0)
+
+    if args.lib_dir:
+        sys.stdout.write(f"{get_lib_dir()}\n")
         sys.exit(0)
 
     if args.binary_path:
@@ -143,10 +151,8 @@ def main():
         sys.stdout.write(f"{binary_path}\n")
         sys.exit(0)
 
-    if args.cmake_path:
-        # Assuming CMake files are in a 'cmake' or 'lib/cmake' directory
-        cmake_path = base_path / "lib" / "cmake" / "novasvg"
-        sys.stdout.write(f"{cmake_path}\n")
+    if args.cmake_dir:
+        sys.stdout.write(f"{get_cmake_dir()}\n")
         sys.exit(0)
 
     # args.func(args)

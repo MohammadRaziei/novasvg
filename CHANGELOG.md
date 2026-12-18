@@ -1,5 +1,14 @@
 ## [Unreleased]
 
+### Added
+
+- **The wheel carries the C++ SDK, like the libstb and httpp wheels.** `novasvg/sdk/{include,lib,lib/cmake/novasvg}` holds the headers, the static libraries (`libnova_vg.a`, `libnovasvg_core.a`) and `novasvgConfig.cmake` (about 7 MB more). `novasvg.get_include_dir()`, `get_lib_dir()` and `get_cmake_dir()` return the directories, and `python -m novasvg --cmake-dir` (also `--include-dir`, `--lib-dir`) prints them, so a C++ project can use the wheel with `execute_process` and `find_package(novasvg CONFIG)`, or declare `python.package = "novasvg"` for polybind. libstb is not bundled: `novasvgConfig.cmake` finds it in the libstb wheel beside the package. `-DNOVA_WHEEL_SDK=OFF` leaves the SDK out of the wheel.
+- **A C++ build needs no Python.** polybind's resolver and the settings (`deps.json`) are vendored in `cmake/vendor/polybind` (`polybind vendor --deps`), so CMake clones libstb from git with `-DPOLYBIND_DEPS_PROVIDER_LIBSTB=fetch` and never looks for an interpreter. With Python (the default, `auto`), the libstb wheel is installed into the build directory with `uv` or `pip` and libstb is not compiled; if that fails it falls back to git.
+
+### Changed
+
+- `python -m novasvg --include-path` and `--cmake-path` printed directories that did not exist; they are aliases of `--include-dir` and `--cmake-dir` now, which point into `novasvg/sdk`.
+
 ## [0.12.0] - 2026-12-17
 
 ### Changed

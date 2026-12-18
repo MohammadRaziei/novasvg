@@ -11,28 +11,80 @@ import Only from '@site/src/components/Only';
 pip install novasvg
 ```
 
-Python 3.9 or newer. The wheel contains the Python package and the `novasvg` command line tool. Its one dependency is libstb, which pip installs with it. NumPy is needed only by `Bitmap.numpy()` and Pillow only by `to_pil()` and `from_pil()`, and each raises an `ImportError` that says so when it is missing. Two extras install them: `pip install "novasvg[numpy]"` and `pip install "novasvg[pillow]"`.
+Python 3.9 or newer. The wheel contains the Python package and the `novasvg` command line tool; its one dependency, libstb, is installed with it.
+
+NumPy is needed only by `Bitmap.numpy()` and Pillow only by `to_pil()` and `from_pil()`; each raises an `ImportError` that says so when it is missing. Two extras install them:
+
+```bash
+pip install "novasvg[numpy]"
+pip install "novasvg[pillow]"
+```
+
+Check the install:
+
+```bash
+novasvg --version
+```
 
 </Only>
 
 <Only lang="cpp">
 
-The C++ library is built from source with CMake. Switch to Python in the top bar for the one-line install.
+You need CMake 3.21 or newer and a C++17 compiler. novasvg is built on [libstb](https://github.com/mohammadraziei/libstb), a shared library that CMake gets for you, in one of two ways below.
 
-</Only>
+## 1. Plain C++, no Python
 
-## Use it from C++
+Only git is needed besides CMake and the compiler: libstb is cloned and built together with novasvg.
 
-You need CMake 3.21 or newer, a C++17 compiler and Python with `pip install polybind libstb`: novasvg is built on [libstb](https://github.com/mohammadraziei/libstb), and both CMake and the program that you link find it through Python.
+```cmake
+cmake_minimum_required(VERSION 3.21)
+project(app LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 17)
 
-**As an installed package.** Build and install novasvg once, then use it from any CMake project:
+set(POLYBIND_DEPS_PROVIDER_LIBSTB fetch CACHE STRING "")   # build libstb from git, never use Python
+
+include(FetchContent)
+FetchContent_Declare(novasvg
+    GIT_REPOSITORY https://github.com/mohammadraziei/novasvg.git
+    GIT_TAG v0.12.0)
+FetchContent_MakeAvailable(novasvg)
+
+add_executable(app main.cpp)
+target_link_libraries(app PRIVATE novasvg::novasvg)
+```
+
+Add `-DNOVA_BUILD_TESTS=OFF -DNOVA_BUILD_EXAMPLES=OFF -DNOVA_BUILD_PYTHON=OFF` when you configure to skip what you do not use.
+
+To install novasvg once and use it from any project instead:
 
 ```bash
 git clone https://github.com/mohammadraziei/novasvg
 cd novasvg
-cmake -B build -DNOVA_BUILD_PYTHON=OFF -DNOVA_BUILD_TESTS=OFF -DNOVA_BUILD_EXAMPLES=OFF
+cmake -B build -DPOLYBIND_DEPS_PROVIDER_LIBSTB=fetch -DNOVA_BUILD_PYTHON=OFF -DNOVA_BUILD_TESTS=OFF -DNOVA_BUILD_EXAMPLES=OFF
 cmake --build build -j
 cmake --install build --prefix ~/novasvg-sdk
+```
+
+```cmake
+find_package(novasvg REQUIRED)
+add_executable(app main.cpp)
+target_link_libraries(app PRIVATE novasvg::novasvg)
+```
+
+Configure your project with `-DCMAKE_PREFIX_PATH=~/novasvg-sdk`. The install puts libstb next to novasvg, so `find_package(novasvg)` finds both.
+
+## 2. With Python: a faster build
+
+If Python is available, leave the setting out. CMake takes libstb from its prebuilt wheel instead of compiling it, and the build is quicker. It uses `uv` if it is found and `pip` otherwise, installs the wheel into the build directory only, and needs access to PyPI. You do not install polybind or libstb yourself. If this fails (for example offline), CMake falls back to building libstb from git as in section 1.
+
+The snippets above work as they are: just remove the `fetch` line, or the `-DPOLYBIND_DEPS_PROVIDER_LIBSTB=fetch` option.
+
+## 3. From the Python wheel
+
+The wheel also carries the C++ SDK (headers, static libraries and the CMake package, about 7 MB), so a project can use the wheel without building novasvg at all:
+
+```bash
+pip install novasvg
 ```
 
 ```cmake
@@ -40,34 +92,74 @@ cmake_minimum_required(VERSION 3.21)
 project(app LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
-execute_process(
-    COMMAND ${Python3_EXECUTABLE} -m libstb --cmake-dir
-    OUTPUT_VARIABLE libstb_DIR
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    COMMAND_ERROR_IS_FATAL ANY
-)
-find_package(novasvg REQUIRED)
+find_package(Python REQUIRED COMPONENTS Interpreter)
+execute_process(COMMAND "${Python_EXECUTABLE}" -m novasvg --cmake-dir
+    OUTPUT_VARIABLE novasvg_DIR OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
+find_package(novasvg CONFIG REQUIRED)
 
 add_executable(app main.cpp)
 target_link_libraries(app PRIVATE novasvg::novasvg)
 ```
 
-Configure your project with `-DCMAKE_PREFIX_PATH=~/novasvg-sdk`. Use `novasvg::noflag` instead of `novasvg::novasvg` for no extra compile flags. In your code, `#include <nova/svg/svg.h>` is the header you need; the namespaces are `nova::svg` and `nova::vg`, and the pixel type is `nova::image` from libstb.
+libstb is found in the libstb wheel that pip installed with novasvg. `novasvg.get_include_dir()`, `get_lib_dir()` and `get_cmake_dir()` give the directories in Python, and `python -m novasvg --include-dir` and `--lib-dir` print the first two. The wheel, the interpreter and the libstb wheel must stay where they are: the CMake package of a wheel works in place.
 
-**With FetchContent.** Let CMake fetch the repository:
+## 4. With polybind
+
+[polybind](https://github.com/mohammadraziei/polybind) resolves a dependency from its wheel, or from git if there is none, and its CMake files can live in your repository, so the build needs neither polybind nor Python when the wheel is not used. Declare novasvg in `polybind.toml`:
+
+```toml
+[deps.novasvg]
+version-spec = "~=0.12.0"
+targets = ["novasvg::novasvg"]
+python.package = "novasvg"
+fetch.url = "https://github.com/mohammadraziei/novasvg.git"
+```
+
+Copy the resolver and the settings into your repository once (`pip install "polybind>=0.10"`), and again after every change of `polybind.toml`:
+
+```bash
+polybind vendor --deps third_party
+```
 
 ```cmake
-include(FetchContent)
-FetchContent_Declare(novasvg GIT_REPOSITORY https://github.com/mohammadraziei/novasvg.git GIT_TAG master)
-FetchContent_MakeAvailable(novasvg)
+include(${CMAKE_SOURCE_DIR}/third_party/polybind/PolybindDeps.cmake)
+polybind_deps_load(JSON ${CMAKE_SOURCE_DIR}/third_party/polybind/deps.json)
+polybind_resolve_dep(novasvg)
 
+add_executable(app main.cpp)
 target_link_libraries(app PRIVATE novasvg::novasvg)
 ```
 
-libstb is declared in `[tool.polybind.deps.libstb]` of `pyproject.toml` and resolved by polybind while CMake configures. `-DPOLYBIND_DEPS_PROVIDER_LIBSTB=fetch` builds libstb from git instead of using the wheel.
+With Python, the wheel is used. Without it, or with `-DPOLYBIND_DEPS_PROVIDER_NOVASVG=fetch`, novasvg is built from git, and then a tag must be pinned in your `polybind.lock`; `-DPOLYBIND_DEPS_PIN=OFF` takes the newest tag that `version-spec` allows instead. `polybind vendor --check --deps third_party` tells you when `deps.json` is out of date.
 
-`cmake --install build --prefix <dir>` installs libstb beside novasvg, so `<dir>` holds both (`lib/libstb.so`, `include/stb*`, `lib/cmake/libstb/`, `bin/novasvg`, `share/cmake/novasvg/`) and `find_package(novasvg)` from that prefix finds libstb too. It works the same with `fetch` (libstb is built here and installs itself) and with the wheel (`python`, `uv`, `pip`: polybind installs the SDK of the wheel and writes its CMake package, so nothing points into `site-packages`). With `-DPOLYBIND_DEPS_PROVIDER_LIBSTB=system` libstb stays where you installed it.
+<details>
+<summary>All the ways libstb can be provided</summary>
+
+`-DPOLYBIND_DEPS_PROVIDER_LIBSTB=` takes one of:
+
+- `fetch`: build libstb from git (no Python).
+- `python`, `uv` or `pip`: use the libstb wheel, installing it into the build directory if needed. With no Python found this is an error, not a fallback.
+- `system`: use a libstb that you installed yourself.
+- not set (`auto`): the wheel first, then git.
+
+The tested version is recorded in `polybind.lock`. `cmake --install` installs libstb beside novasvg whichever way it came.
+
+</details>
+
+## In your code
+
+```cpp
+#include <nova/svg/svg.h>
+
+int main() {
+    auto doc = nova::svg::document::load_file("in.svg");
+    doc->render_to_image(400, -1, nova::color(255, 255, 255, 255)).write_png("out.png");
+}
+```
+
+The namespaces are `nova::svg` and `nova::vg`, and the pixel type is `nova::image` from libstb. Use `novasvg::noflag` instead of `novasvg::novasvg` for no extra compile flags.
+
+</Only>
 
 ## The command line tool
 
