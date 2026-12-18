@@ -5,6 +5,8 @@ const sidebars: SidebarsConfig = {
     'intro',
     'install',
     'quickstart',
+    'architecture',
+    'parser',
     {type: 'category', label: 'Benchmarks', items: ['benchmarks/overview', 'benchmarks/gallery']},
   ],
 };

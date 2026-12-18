@@ -1,0 +1,135 @@
+---
+id: architecture
+title: Architecture
+---
+
+novasvg is three layers. Each one only knows the layer below it.
+
+```text
+  your program          novasvg CLI          Python module `novasvg`
+        \                   |                   /
+         v                  v                  v
+  +---------------------------------------------------+
+  |  nova::svg    SVG: document, DOM, parser, CSS,    |
+  |               layout, filters, foreignObject      |
+  +---------------------------------------------------+
+                          | uses
+  +---------------------------------------------------+
+  |  nova::vg     vector graphics: canvas, raster and |
+  |               PDF backends, fonts, paths          |
+  +---------------------------------------------------+
+                          | uses
+  +---------------------------------------------------+
+  |  libstb       image, color, matrix, path, font,   |
+  |               outline, rasterizer, zlib, logging  |
+  +---------------------------------------------------+
+```
+
+The project, the pip package, the command line tool and the Python module are all called `novasvg`. In C++ the code lives
+in the namespace `nova`, with `nova::svg` and `nova::vg` below it.
+
+## nova::svg
+
+Everything that knows SVG:
+
+- the **document** (`nova::svg::document`) and its tree: `node`, `element`, `text_node` and `attribute`;
+- the [parser](parser.mdx) and the CSS reader, selectors and `query_selector_all()`;
+- layout, painting, gradients, masks, filters and text;
+- rendering to an image (`render_to_image()`) and to PDF (`render_to_pdf()`, `save_pdf()`), and writing the document back
+  as SVG (`to_svg()`);
+- the `<foreignObject>` extension point, described below.
+
+The public headers are `include/nova/svg/svg.h` and `include/nova/svg/foreign_object.h`.
+
+## nova::vg
+
+The vector-graphics layer. It draws paths, text and images, and does not know what SVG is:
+
+- an abstract `canvas` with two backends, `raster_canvas` (pixels) and `pdf_canvas` (a vector PDF page);
+- fonts: finding, loading and caching faces, and the fallback fonts built into the library;
+- path, outline and rasterizing helpers.
+
+`nova::svg` draws through the `canvas` interface, which is what lets the same document render to pixels or to PDF.
+
+The dependency goes one way. `nova::svg` uses `nova::vg`, never the other way round, and the build enforces it: the
+sources of `vg` cannot reach the `svg` headers, and the test `nova_vg_layering` checks the headers and the sources for
+`svg` includes.
+
+**What is public today.** The `canvas` and its backends are internal: their headers live in `src/sources/vg/`, not
+under `include/`. The public part of `nova::vg` is small:
+
+| Header | What it gives you |
+|---|---|
+| `nova/vg/font.h` | `add_font_file()`, `set_system_fonts_enabled()`, `system_fonts_enabled()` |
+| `nova/vg/geometry.h` | `box`, the bounding box that the SVG API returns |
+
+`nova::svg` has a `using namespace vg`, so these names are also visible there. A drawing API on top of `nova::vg` (for
+plotting, say) is a goal of the design
+([ADR-0009](https://github.com/mohammadraziei/novasvg/blob/master/docs/adr/0009-namespaces-nova-svg-and-nova-vg.md)),
+but it is not published, and `nova::vg` is not an installable CMake package yet.
+
+## libstb
+
+[libstb](https://github.com/MohammadRaziei/libstb) is a separate library that novasvg depends on and does not
+duplicate: it provides images and their codecs (PNG, JPEG, BMP, TGA), colours, matrices, paths, outlines, the
+rasterizer, fonts and text shaping, zlib and logging. It is the only dependency, it is linked dynamically, and pip
+installs it together with novasvg.
+
+## The nova:: names
+
+The header `nova/types.h` gives libstb's types a name under `nova`:
+
+| Name | Is |
+|---|---|
+| `nova::image` | `stb::image` |
+| `nova::color` | `stb::color` |
+| `nova::matrix` | `stb::matrix` |
+| `nova::path` | `stb::path` |
+| `nova::logging` | `stb::logging` |
+
+These are aliases, not wrappers: `nova::image` is the same type as `stb::image`, so a value moves between novasvg and
+libstb code with no conversion. You do not need to know libstb to use novasvg, but nothing is hidden if you do. In
+Python the same holds: `novasvg.Image` is `libstb.Image` and `novasvg.Color` is `libstb.Color`. A compiler may print the
+`stb::` name in a message.
+
+`render_to_pixmap()` returns a `pixmap`, the premultiplied internal render surface. The public pixel type is
+`nova::image`.
+
+## CMake targets
+
+| Target | What it is |
+|---|---|
+| `novasvg::novasvg` | the library, with optimization flags: what nearly everybody links |
+| `novasvg::noflag` | the same, without the optimization flags on the consumer |
+
+Inside this repository the two layers are separate targets, `nova::vg` and the SVG core that links it. Installing
+exports `novasvg::novasvg` and `novasvg::noflag`. See [Install](install.mdx) for how to use them.
+
+## Build options that change the layers
+
+- `NOVA_FOREIGN_OBJECT_SIMPLE` (ON by default) builds a small built-in HTML renderer for `<foreignObject>`. With OFF, the
+  core has no HTML code at all, and `<foreignObject>` elements are skipped unless
+  `document::set_foreign_object_renderer()` gives the document one. The renderer interface is public
+  (`include/nova/svg/foreign_object.h`), so you can plug in your own
+  ([ADR-0010](https://github.com/mohammadraziei/novasvg/blob/master/docs/adr/0010-foreign-object-extension.md)).
+- `NOVA_EMBED_DEFAULT_FONT` (ON by default) compiles in the last-resort fonts: DejaVu Sans, DejaVu Sans Mono and
+  Tinos (the serif), as zlib-compressed Latin subsets. A document that names a family nothing else provides still
+  draws text, the same on every machine.
+
+## Where the code is
+
+| Path | What is there |
+|---|---|
+| `include/nova/` | public headers: `svg/`, `vg/`, `types.h`, `logging.h`, `config.h` |
+| `src/sources/svg/` | the SVG layer, with `foreign_object/` for the HTML renderer |
+| `src/sources/vg/` | the vector-graphics layer |
+| `src/sources/utils/` | small helpers shared by both |
+| `src/cli/` | the command line tool |
+| `src/bindings/python/` | the Python module |
+| `docs/adr/` | the design records: why each of the above is the way it is |
+
+## Names
+
+C++ names are `snake_case` and follow the standard library (`load_file`, `query_selector_all`, `element_by_id`). The
+Python names are the same as the C++ ones. The old CamelCase names and their replacements are in
+[`docs/naming-table.md`](https://github.com/mohammadraziei/novasvg/blob/master/docs/naming-table.md).

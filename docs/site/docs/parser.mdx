@@ -1,0 +1,113 @@
+---
+id: parser
+title: The SVG parser
+---
+
+novasvg does not hand your file to an XML library. It reads the SVG with its own parser, in one pass, and builds the typed
+element tree (rect, path, text, gradient, ...) directly. The same code reads the CSS in `<style>` elements, `style`
+attributes and the sheets you add yourself. There is no XML dependency and no second tree: the only dependency of the
+library is libstb.
+
+This page says what the parser accepts, how it treats what it does not understand, and where its limits are.
+
+## One pass, no intermediate DOM
+
+`document::load_file` and `document::load_data` tokenize the XML and create the typed elements as they go. A generic XML
+DOM never exists, so nothing is held twice. The library reads documents; it does not edit them as XML, and that is the
+reason a generic DOM would be wasted work.
+
+If the file cannot be read as a document, loading returns `nullptr` (C++) and does not throw. The library reports errors as
+values, see [ADR-0017](https://github.com/mohammadraziei/novasvg/blob/master/docs/adr/0017-errors-and-threads.md).
+
+## What the XML layer reads
+
+- the XML declaration, comments, processing instructions and a `DOCTYPE` with an internal subset (the document loads);
+- the predefined entities (`&amp;`, `&lt;`, ...), numeric character references and `CDATA` sections;
+- namespaced names such as `xlink:href`, `xml:space` and `rdf:RDF`.
+
+An end tag with no matching open tag is an error, as in XML: `<g><br><rect/></g>` does not load, instead of silently
+swallowing the `rect`.
+
+**Known limit.** An entity declared in the DTD (`<!ENTITY c "red">` and then `fill="&c;"`) is not expanded. The document
+loads, the entity is left alone. A test pins this behaviour, so it will be noticed when it changes.
+
+## What the CSS layer reads
+
+Styles come from three places, with the usual CSS precedence: presentation attributes, `<style>` elements and the
+`style` attribute, plus any sheet passed to `apply_style_sheet()`. The cascade handles specificity, `!important` and
+`var()` custom properties.
+
+| Selectors | Supported |
+|---|---|
+| type, `*`, `#id`, `.class` | yes |
+| combinators | descendant, child `>`, adjacent `+`, general sibling `~` |
+| attribute selectors | `[a]`, `[a=v]`, `[a~=v]`, `[a\|=v]`, `[a^=v]`, `[a$=v]`, `[a*=v]` |
+| pseudo-classes | `:root`, `:not()`, `:is()`, `:nth-child()`, `:nth-last-child()`, `:nth-of-type()`, `:nth-last-of-type()`, `:first-child`, `:last-child`, `:only-child`, `:empty` |
+
+`:nth-*()` takes the full `An+B` syntax (`odd`, `even`, `3`, `2n`, `-n+3`, `2n + 1`).
+
+### Error recovery
+
+A rule the parser does not understand is skipped, and the rest of the sheet still applies, as CSS prescribes. This matters
+in practice: diagram generators such as mermaid emit rules with pseudo-classes first and the rules that paint every node
+after them. A sheet that stopped at the first unknown rule would lose the fill of every node. A regression test covers
+exactly that case.
+
+## Elements the parser does not know
+
+`<metadata>`, `<desc>`, `<title>`, `<sodipodi:namedview>`, `<rdf:RDF>` and the like are not dropped. Each stays in the tree
+under the name it was written with, with its attributes, text and children. It is never drawn and never styled, but you
+can reach it through the API, and `data-*` and `aria-*` attributes are kept and visible to selectors, `attribute()` and
+`set_attribute()`.
+
+Because they are real elements, `:first-child`, `:nth-child()`, `:only-child`, `:empty` and the sibling combinators count
+them, as CSS says.
+
+## Querying the result
+
+```bash
+novasvg query "rect[fill='red']" input.svg --json
+```
+
+(Installed with pip, the command line tool is a subcommand: `novasvg cli query ...`.)
+
+```python
+import novasvg
+
+doc = novasvg.Document.load_file("input.svg")
+for el in doc.query_selector_all("g > circle:nth-child(2n)"):
+    el.set_attribute("fill", "tomato")
+doc.apply_style_sheet("path { stroke: black; }")
+```
+
+A selector that is wrong and a selector that matches nothing both return an empty list from `query_selector_all()`;
+`is_valid_selector()` tells them apart, and `novasvg query` exits with an error for a bad selector.
+
+## Writing it back
+
+`document::to_svg()` writes the document as SVG text: what novasvg understood of the file, not the file itself. Loading that
+text gives a document that draws the same, checked pixel for pixel on every sample file of the repository. Comments,
+processing instructions, the XML declaration and the `DOCTYPE` are not kept.
+
+## Speed: measured, not assumed
+
+The parser is hand-written, and the project measured it before deciding to make it faster
+([ADR-0013](https://github.com/mohammadraziei/novasvg/blob/master/docs/adr/0013-measure-then-speed-up-the-parser.md)).
+On ordinary drawings, parsing is 5% to 20% of the total render time and takes under a millisecond:
+
+| file | size | parse | render |
+|---|---|---|---|
+| tiger.svg | 68 KB | 0.70 ms | 14.25 ms |
+| mermaid flowchart | 77 KB | 0.75 ms | 4.33 ms |
+| mermaid ERD | 62 KB | 0.73 ms | 4.44 ms |
+
+Rasterizing and text shaping are the larger part, so the parser was left as it is and no new dependency was added. The
+numbers come from one core and are noisy to a few percent. The files that are mostly one embedded base64 image or font
+spend their time decoding it, not tokenizing, and a large embedded blob is copied several times while it is read; that is
+the one place a future change would start.
+
+## Tested against real files
+
+The parser and the CSS reader are covered by the C++ tests (`test_parsers`, `test_xml_prolog`, `test_css_variables`,
+`test_css_attribute_selectors`, ...), the Python tests (`test_css_nth_and_recovery`, `test_css_important`, ...) and the
+sample files in `data/`, which also serve as the golden images of the renderer.
