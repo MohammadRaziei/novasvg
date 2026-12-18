@@ -64,10 +64,13 @@ def shown_by_pages(topic):
 
 
 def recipe():
-    """The first cmake block of the install page, plus the copy of the DLLs that Windows needs (the page says it in text)."""
+    """The cmake block of the install page that uses the installed package (find_package(novasvg REQUIRED)), plus the copy of the DLLs
+    that Windows needs (the page says it in text)."""
     text = (SITE / "docs" / "install.mdx").read_text(encoding="utf-8")
-    block = re.search(r"```cmake\n(.*?)```", text, re.S).group(1)
-    assert "find_package(novasvg REQUIRED)" in block
+    blocks = [b for b in re.findall(r"```cmake\n(.*?)```", text, re.S) if "find_package(novasvg REQUIRED)" in b]
+    assert len(blocks) == 1, "the install page must have exactly one cmake block with find_package(novasvg REQUIRED)"
+    block = blocks[0]
+    assert "project(app" in block and "add_executable(app main.cpp)" in block, "the block must be a whole CMakeLists.txt for main.cpp"
     return block + (
         "\nif(WIN32 AND NOT CMAKE_VERSION VERSION_LESS 3.21)\n"
         "    add_custom_command(TARGET app POST_BUILD\n"
