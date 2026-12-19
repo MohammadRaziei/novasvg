@@ -1,0 +1,153 @@
+---
+id: cli
+title: The novasvg command
+---
+
+import Grid from '@site/src/components/Grid';
+
+`novasvg` converts SVG files from the command line and answers questions about them. It is the same program whether you installed it with `pip install novasvg` or built the repository (`build/novasvg`), and it runs on the same library as `nova::svg::document` and `novasvg.Document`, so it draws exactly what your code draws.
+
+```bash
+novasvg logo.svg                                   # writes logo.png next to it
+novasvg logo.svg -o big.png -w 800 -b FFFFFF       # 800 px wide, white background
+novasvg logo.svg -o logo.pdf                       # a vector PDF
+novasvg info logo.svg                              # size, bounding box, element count
+novasvg query "circle" logo.svg                    # find elements with a CSS selector
+novasvg batch icons out                            # every .svg of a folder to a .png
+```
+
+The commands are `convert`, `info`, `query` and `batch`. `convert` is the default, so `novasvg in.svg` and `novasvg convert in.svg` are the same call. `novasvg --help` lists everything, and `novasvg COMMAND --help` lists the options of one command.
+
+## Convert
+
+`novasvg [convert] INPUT [options]` renders one SVG. It prints the file names and the sizes, then `Successfully converted to ...`.
+
+```text
+$ novasvg logo.svg -s 2 -o x2.png
+Converting: logo.svg -> x2.png
+Original size: 200x100px
+Output size: 400x200px
+Successfully converted to x2.png
+```
+
+<Grid
+  head={["Option", "What it does"]}
+  rows={[
+    ["`-o`, `--output FILE`", "The file to write. The extension picks the format: `.png`, `.bmp`, `.tga`, `.jpg` (or `.jpeg`) and `.pdf`, in any case. Any other extension writes a PNG. Without `-o` the file is the input name with `.png`."],
+    ["`-w`, `--width PX` and `-H`, `--height PX`", "The size of the picture in pixels. With one of them the other follows the aspect ratio of the document; with both the picture has exactly that size."],
+    ["`-s`, `--scale FACTOR`", "Multiply the size of the document (`-s 2` for twice as big). It replaces `-w` and `-H`."],
+    ["`-b`, `--background-color COLOR`", "A hex colour, `RRGGBB` or `RRGGBBAA`. Without it the background is transparent. A JPEG has no alpha channel, so give a colour when you write one, or the transparent areas come out black."],
+    ["`--style CSS`", "A style sheet given as text, applied to the document before it is drawn: `--style \".dot { fill: crimson }\"`."],
+    ["`--css-file FILE`", "A style sheet read from a file. With `--style` too, the file comes first and the text after it."],
+    ["`--pdf-text outlines|embed|embed-ignore-license`", "How a `.pdf` writes text. `outlines` (the default) draws the letters as shapes; `embed` writes real, selectable text in an embedded font subset (a font whose licence forbids it stays outlines); `embed-ignore-license` embeds without reading the licence, and you answer for it."],
+  ]}
+/>
+
+A `.pdf` is a one-page vector PDF at the size of the document (1 px is 0.75 pt), not a bitmap. It has no output size and no background to choose, so `-w`, `-H`, `-s` and `-b` are ignored with a warning. JPEG is written at quality 80.
+
+## Info
+
+`novasvg info INPUT [--json]` prints what the file is.
+
+```text
+$ novasvg info logo.svg
+SVG Information:
+  File: logo.svg
+  Size: 200x100px
+  Bounding Box: 0,0 200x100
+  Total elements: 5
+  File size: 305 bytes
+  Readable size: 305.00 B
+```
+
+`--json` prints one line of JSON for scripts:
+
+```json
+{"file":"logo.svg","width":200,"height":100,"bounding_box":{"x":0,"y":0,"width":200,"height":100},"total_elements":5,"file_size":305,"readable_size":"305.00 B"}
+```
+
+## Query
+
+`novasvg query SELECTOR INPUT [--json]` finds the elements that a CSS selector matches and prints the bounding boxes of each one, in the element's own space (`Local BBox`), in the document (`Global BBox`) and `Bounding Box`, then its `id`, `class`, `fill` and `stroke` when it has them.
+
+```text
+$ novasvg query ".dot:nth-child(odd)" logo.svg
+Found 1 element(s) matching: .dot:nth-child(odd)
+
+Element #1:
+  Bounding Box: 70,20 60x60
+  Local BBox: 70,20 60x60
+  Global BBox: 70,20 60x60
+  Class: dot
+  Fill: gold
+```
+
+The `rect` in `logo.svg` is the first child, so the three circles are the second, third and fourth, and only the third (the gold one) is odd. With `--json`:
+
+```bash
+novasvg query "circle[fill=gold]" logo.svg --json
+```
+
+```json
+{"selector":"circle[fill=gold]","count":1,"elements":[{"index":1,"bounding_box":{"x":70,"y":20,"width":60,"height":60},"local_bbox":{"x":70,"y":20,"width":60,"height":60},"global_bbox":{"x":70,"y":20,"width":60,"height":60},"attributes":{"class":"dot","fill":"gold"}}]}
+```
+
+A selector that matches nothing is not an error: the count is 0 and the exit code is 0. A selector that is not valid, or not supported, is exit code 1.
+
+## Batch
+
+`novasvg batch INPUT_DIR [OUTPUT_DIR]` renders every `.svg` file directly inside a folder to a PNG with the same name, at the size of the document. The output folder is made when it is missing, and it is `./output` when you give none. Folders inside the input folder are not entered.
+
+```text
+$ novasvg batch icons out
+Processing: "b.svg" -> "b.png"
+Processing: "a.svg" -> "a.png"
+
+Batch processing complete:
+  Success: 2
+  Failed:  0
+  Output:  out
+```
+
+The files come in the order the file system lists them. A file that fails is counted and the rest go on; the exit code is 1 when at least one failed.
+
+## Options of every command
+
+<Grid
+  head={["Option", "What it does"]}
+  rows={[
+    ["`-v`, `--version`", "Print the version (`0.12.0`) and exit."],
+    ["`--log-level debug|info|warning|error|critical`", "How much the library says on standard error. The default is `warning`."],
+    ["`--log-file FILE`", "Also append the log records to this file."],
+    ["`--no-system-fonts`", "Leave out the fonts installed on this machine: only the built-in fonts answer, so the picture is the same on every machine. Use it for tests and for CI."],
+  ]}
+/>
+
+## Exit codes
+
+<Grid
+  head={["Code", "Meaning"]}
+  rows={[
+    ["`0`", "Done. Also `--help`, `--version`, and a `query` that found nothing."],
+    ["`1`", "The command could not do its job: the file could not be loaded, rendered or written, a selector is not valid, or a `batch` had a failure."],
+    ["`2`", "`novasvg py ...` in an executable that has no Python (see below)."],
+    ["`100` and up", "The arguments could not be read. These are the codes of the command line parser, for example `105` for an input file that does not exist and `109` for an option that is not known."],
+  ]}
+/>
+
+## Where the SDK is: `novasvg py`
+
+The commands above are the native executable. The ones behind `py` need the Python install (`pip install novasvg`) and are the part of the command that Python itself answers. Today there is one, `path`, which prints where the C++ SDK of the wheel is, for a build that uses it ([install, section 3](install.mdx)):
+
+```text
+$ novasvg py path
+include: .../site-packages/novasvg/sdk/include
+lib:     .../site-packages/novasvg/sdk/lib
+cmake:   .../site-packages/novasvg/sdk/lib/cmake/novasvg
+header:  .../site-packages/novasvg/sdk/include/nova/svg/svg.h
+binary:  .../site-packages/novasvg/sdk/bin/novasvg
+```
+
+One location at a time, for a script, is a flag: `novasvg py --cmake-dir` (also `--include-dir`, `--lib-dir`, `--header-path`, `--binary-path`; `novasvg py path --cmake-dir` is the same). These were `novasvg --cmake-dir` and `python -m novasvg --cmake-dir` before the `py` namespace; `python -m novasvg py --cmake-dir` is the replacement.
+
+`py` and `path` are not in the executable of a source build: it answers `the py commands (path) only exist in the Python install` and exits with 2, because an SDK install has no Python next to it. `python -m novasvg ARGS` is the same program as the `novasvg` command in both halves.
