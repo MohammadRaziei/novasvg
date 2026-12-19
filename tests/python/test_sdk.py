@@ -1,4 +1,4 @@
-"""The C++ SDK that the wheel carries (novasvg/sdk): where it is, and that `python -m novasvg` prints the same directories."""
+"""The C++ SDK that the wheel carries (novasvg/sdk): where it is, and that `python -m novasvg py` prints the same directories."""
 import os
 import subprocess
 import sys
@@ -16,7 +16,7 @@ def _in_a_wheel():
 
 @pytest.mark.parametrize("flag", DIRS)
 def test_the_command_line_prints_the_directory_of_the_function(flag):
-    out = subprocess.run([sys.executable, "-m", "novasvg", flag], capture_output=True, text=True, check=True)
+    out = subprocess.run([sys.executable, "-m", "novasvg", "py", flag], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == DIRS[flag]()
 
 

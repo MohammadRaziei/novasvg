@@ -6,7 +6,7 @@ import sys
 
 import pytest
 
-from novasvg import native_cli
+import novasvg_cli
 
 SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">'
@@ -16,7 +16,7 @@ SVG = (
 
 @pytest.fixture(scope="module")
 def cli():
-    return str(native_cli.novasvg_cli_path())
+    return str(novasvg_cli.binary_path())
 
 
 @pytest.fixture()
@@ -27,8 +27,8 @@ def svg(tmp_path):
 
 
 def run(cli, *args):
-    # Windows has no rpath: the binary finds stb.dll only through PATH, which native_cli.run puts the libstb directory on.
-    return subprocess.run([cli, *map(str, args)], capture_output=True, text=True, check=True, env=native_cli._cli_environment()).stdout
+    # Windows has no rpath: the binary finds stb.dll only through PATH, which novasvg_cli puts the libstb directory on.
+    return subprocess.run([cli, *map(str, args)], capture_output=True, text=True, check=True, env=novasvg_cli._cli_environment()).stdout
 
 
 def test_info_json_is_valid(cli, svg):
@@ -64,32 +64,21 @@ def test_png_output_is_still_a_png(cli, svg, tmp_path):
 
 
 def test_query_rejects_a_selector_that_is_not_one(cli, svg):
-    result = subprocess.run([cli, "query", "[[", str(svg)], capture_output=True, text=True, env=native_cli._cli_environment())
+    result = subprocess.run([cli, "query", "[[", str(svg)], capture_output=True, text=True, env=novasvg_cli._cli_environment())
     assert result.returncode != 0
     assert "selector" in result.stderr.lower()
     # ... and one that is valid but matches nothing still succeeds.
     assert json.loads(run(cli, "query", "circle", svg, "--json"))["count"] == 0
 
 
-def test_entry_point_passes_the_exit_code_of_the_binary_on(capfd):
-    # `novasvg-cli` is native_cli.run: it runs the binary and exits with its status.
-    with pytest.raises(SystemExit) as ok:
-        native_cli.run(["--help"])
-    assert ok.value.code == 0
-    with pytest.raises(SystemExit) as bad:
-        native_cli.run(["--no-such-option"])
-    assert bad.value.code != 0
-    capfd.readouterr()  # the binary wrote its help and its complaint to the real stdout and stderr
-
-
 def test_cli_environment_puts_libstb_on_path_on_windows_only():
     pytest.importorskip("libstb")
-    lib = native_cli._libstb_lib_dir()
+    lib = novasvg_cli._libstb_lib_dir()
     assert lib is not None and lib.is_dir()
-    windows = native_cli._cli_environment("win32")
+    windows = novasvg_cli._cli_environment("win32")
     assert windows["PATH"].split(os.pathsep)[0] == str(lib)
     assert windows["PATH"].split(os.pathsep)[1:] == os.environ.get("PATH", "").split(os.pathsep)
-    assert native_cli._cli_environment("linux") == os.environ
+    assert novasvg_cli._cli_environment("linux") == os.environ
 
 
 @pytest.mark.parametrize("has_add_dll_directory", [
@@ -102,7 +91,7 @@ def test_import_registers_the_libstb_dll_directory_only_where_there_is_one(has_a
     sys.path (libstb, which it imports, registers the same one); elsewhere nothing is registered. It imports the Python module of libstb in both
     cases: Image, Matrix and Color are its classes.
     """
-    lib = native_cli._libstb_lib_dir()
+    lib = novasvg_cli._libstb_lib_dir()
     if lib is None:
         pytest.skip("libstb is not installed")
     code = ("import os, sys\n"
@@ -132,3 +121,10 @@ def test_no_system_fonts_is_a_global_option(cli, svg, tmp_path):
     assert out.stat().st_size > 0
     assert json.loads(run(cli, "--no-system-fonts", "info", svg, "--json"))["width"] == 40   # ahead of a subcommand
 
+
+
+def test_the_executable_alone_says_where_the_python_commands_are(cli):
+    # The launcher handles `py` before the executable starts; the executable of an SDK install has no Python, and says so (httpp ADR-0126).
+    result = subprocess.run([cli, "py", "--help"], capture_output=True, text=True, env=novasvg_cli._cli_environment())
+    assert result.returncode == 2
+    assert "only exist in the Python install" in result.stderr

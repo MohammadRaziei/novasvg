@@ -410,6 +410,12 @@ int cmd_batch(const std::string& input_dir, const std::string& output_dir) {
 // ============================================================
 
 int main(int argc, char** argv) {
+    // The Python commands (`py path`) are not in this executable: the `novasvg` command of the Python install handles them in its own
+    // process (ADR-0024). They are decided before the parser sees anything, so whatever follows `py` gets the same answer.
+    if (argc >= 2 && std::string(argv[1]) == "py") {
+        std::cerr << "novasvg: the py commands (path) only exist in the Python install: run `pip install novasvg` to enable them." << std::endl;
+        return 2;
+    }
     const std::string version_str = nova::svg::version_string();
 
     CLI::App app{"novasvg Command Line Interface v" + version_str + " - High-performance SVG rendering toolkit."};
@@ -474,6 +480,10 @@ int main(int argc, char** argv) {
         "  novasvg info image.svg\n"
         "  novasvg query \"circle\" input.svg\n"
         "  novasvg batch ./svgs ./images\n"
+        "\n"
+        "The Python commands go behind py and only exist in the Python install (pip install novasvg):\n"
+        "  novasvg py path --include-dir\n"
+        "  novasvg py --help\n"
     );
 
     int exit_code = 0;
@@ -542,6 +552,7 @@ int main(int argc, char** argv) {
         exit_code = cmd_batch(batch_input, batch_output);
     });
 
+    app.add_subcommand("py", "Python commands: path. Only in the Python install: pip install novasvg."); // for --help only: answered before parsing
     app.require_subcommand(0, 1); // subcommand is optional -- root options are "convert"
 
     // --------------------------------------------------------

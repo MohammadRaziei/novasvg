@@ -2,7 +2,7 @@
 
 All five actually built/installed and run on the same 7 files (not guessed):
 
-- **novasvg** — this repo, built from source (`build/novasvg-cli`)
+- **novasvg** — this repo, built from source (`build/novasvg`)
 - **resvg** — via `resvg_py` (Rust)
 - **lunasvg** 3.5 — built from source, official `svg2png` example
 - **cairosvg** 2.9 — Python/Cairo, `pip install cairosvg`

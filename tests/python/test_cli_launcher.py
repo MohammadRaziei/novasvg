@@ -7,7 +7,6 @@ import pytest
 
 import novasvg
 import novasvg_cli
-from novasvg import native_cli
 
 SVG = (
     '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20">'
@@ -23,9 +22,9 @@ def svg(tmp_path):
 
 
 def launcher(*args, **kwargs):
-    """`python -m novasvg ARGS`, which is `novasvg_cli.main` in a fresh interpreter (on POSIX it execs the executable)."""
+    """`python -m novasvg ARGS`, which is `novasvg_cli.main` in a fresh interpreter."""
     return subprocess.run([sys.executable, "-m", "novasvg", *map(str, args)],
-                          capture_output=True, text=True, env=native_cli._cli_environment(), **kwargs)
+                          capture_output=True, text=True, env=novasvg_cli._cli_environment(), **kwargs)
 
 
 def test_the_launcher_does_not_import_the_package():
@@ -38,27 +37,47 @@ def test_the_executable_is_in_the_sdk_folder_of_the_package():
     assert novasvg_cli.binary_path() == novasvg_cli.sdk_dir() / "bin" / ("novasvg.exe" if os.name == "nt" else "novasvg")
     assert novasvg_cli.binary_path().is_file()
     assert novasvg_cli.sdk_dir() == novasvg_cli.package_dir() / "sdk"
-    assert native_cli.novasvg_cli_path() == novasvg_cli.binary_path()
 
 
-@pytest.mark.parametrize("option, expected", [
+@pytest.mark.parametrize("flag, expected", [
     ("--include-dir", novasvg.get_include_dir),
-    ("--include-path", novasvg.get_include_dir),
     ("--lib-dir", novasvg.get_lib_dir),
     ("--cmake-dir", novasvg.get_cmake_dir),
-    ("--cmake-path", novasvg.get_cmake_dir),
 ])
-def test_path_options_agree_with_the_python_functions(option, expected):
-    result = launcher(option)
+@pytest.mark.parametrize("prefix", [["py"], ["py", "path"]])
+def test_py_path_flags_agree_with_the_python_functions(prefix, flag, expected):
+    result = launcher(*prefix, flag)
     assert result.returncode == 0, result.stderr
     assert result.stdout.strip() == expected()
 
 
-def test_path_options_point_at_things_that_exist():
+def test_py_path_flags_point_at_things_that_exist():
     # They used to print directories that did not exist.
-    for option in ("--include-dir", "--lib-dir", "--cmake-dir", "--header-path", "--binary-path"):
-        printed = launcher(option).stdout.strip()
-        assert os.path.exists(printed), (option, printed)
+    for flag in ("--include-dir", "--lib-dir", "--cmake-dir", "--header-path", "--binary-path"):
+        printed = launcher("py", flag).stdout.strip()
+        assert os.path.exists(printed), (flag, printed)
+
+
+def test_py_path_without_a_flag_prints_every_location_labeled(capsys):
+    assert novasvg_cli.main(["py", "path"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split(":")[0] for line in lines] == ["include", "lib", "cmake", "header", "binary"]
+    assert lines[0].split(None, 1)[1] == str(novasvg_cli.sdk_dir() / "include")
+
+
+def test_py_alone_is_a_usage_error_and_an_unknown_command_is_too(capsys):
+    assert novasvg_cli.main(["py"]) == 2
+    assert "usage: novasvg py" in capsys.readouterr().err
+    with pytest.raises(SystemExit) as bad:
+        novasvg_cli.main(["py", "install"])
+    assert bad.value.code == 2
+    assert "invalid choice" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("retired", [["cli", "query", "rect"], ["--include-path"], ["--cmake-path"], ["--cmake-dir"], ["--include-dir"], ["path"]])
+def test_the_retired_spellings_are_not_special_any_more(retired, svg):
+    # `novasvg cli ...`, the path flags without `py` and `path` went with the old CLI (ADR-0024): the executable's own error is the answer.
+    assert launcher(*retired, svg).returncode != 0
 
 
 def test_every_command_of_the_executable_works_through_the_launcher(svg, tmp_path):
@@ -69,13 +88,6 @@ def test_every_command_of_the_executable_works_through_the_launcher(svg, tmp_pat
     assert info.returncode == 0, info.stderr
     assert launcher("query", "rect", svg).returncode == 0
     assert launcher("--version").stdout.strip() != ""
-
-
-def test_the_old_cli_subcommand_still_works(svg):
-    old = launcher("cli", "query", "rect", svg)
-    new = launcher("query", "rect", svg)
-    assert old.returncode == new.returncode == 0
-    assert old.stdout == new.stdout
 
 
 def test_the_exit_status_of_the_executable_is_the_status_of_the_command(svg):

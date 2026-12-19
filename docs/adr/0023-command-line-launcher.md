@@ -1,6 +1,6 @@
 # ADR-0023: The `novasvg` command: one native executable inside the package, started by a launcher next to it
 
-**Status:** Accepted. Implemented. The strategy is that of httpp (its ADR-0041).
+**Status:** Accepted. Implemented. Points 4 and 5 and the two rejected alternatives about `py` and `novasvg-cli` are superseded by [ADR-0024](0024-py-namespace-and-the-old-cli-retired.md). The strategy is that of httpp (its ADR-0041).
 **Date:** 2026-12-19
 **Deciders:** Mohammad Raziei (maintainer).
 

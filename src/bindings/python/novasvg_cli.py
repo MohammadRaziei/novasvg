@@ -1,11 +1,9 @@
 """The `novasvg` command: finds the native executable inside the package and runs it.
 
-Every command (convert, info, query, batch, --version, ...) is the executable `novasvg/sdk/bin/novasvg` (`novasvg.exe` on
-Windows), built from src/cli/novasvg_cli.cpp. On POSIX this launcher replaces itself with it (`exec`), so nothing of Python is left
-running. `python -m novasvg ARGS` calls `main` here, so it is the same program. Stdlib only.
-
-The only options handled here are those that print where a part of the installation is (`--include-dir`, `--lib-dir`,
-`--cmake-dir`, `--binary-path`, `--header-path`): they answer from the location of this file and need no executable.
+The commands without Python (convert, info, query, batch, --version, ...) are the executable `novasvg/sdk/bin/novasvg` (`novasvg.exe` on
+Windows), built from src/cli/novasvg_cli.cpp. This launcher runs it with `subprocess.call` (the same on every platform) and returns its exit code.
+`novasvg py ...` is the Python half and runs in this process: `novasvg py path` prints where the parts of the installation are (`--include-dir`, `--lib-dir`, `--cmake-dir`, `--header-path`, `--binary-path`), answered from the location of this file with no executable.
+`python -m novasvg ARGS` calls `main` here, so it is the same program (the strategy of httpp, ADR-0041). Stdlib only.
 
 This module sits next to the `novasvg` package in site-packages, not inside it, on purpose: a module inside the package would make Python
 import `novasvg/__init__` (the compiled extension, and libstb with it) before this code runs, to start a program that does not need it.
@@ -37,15 +35,13 @@ def binary_path():
     return sdk_dir() / "bin" / _EXE_NAME
 
 
-# What `novasvg --<option>` prints. A function, so that nothing is looked up before it is asked for.
-_PATH_OPTIONS = {
-    "--include-dir": lambda: sdk_dir() / "include",
-    "--include-path": lambda: sdk_dir() / "include",
-    "--header-path": lambda: sdk_dir() / "include" / "nova" / "svg" / "svg.h",
-    "--lib-dir": lambda: sdk_dir() / "lib",
-    "--cmake-dir": lambda: sdk_dir() / "lib" / "cmake" / "novasvg",
-    "--cmake-path": lambda: sdk_dir() / "lib" / "cmake" / "novasvg",
-    "--binary-path": binary_path,
+# What `novasvg py path --<flag>` prints. Functions, so that nothing is looked up before it is asked for.
+_PATHS = {
+    "include-dir": ("include", lambda: sdk_dir() / "include"),
+    "lib-dir": ("lib", lambda: sdk_dir() / "lib"),
+    "cmake-dir": ("cmake", lambda: sdk_dir() / "lib" / "cmake" / "novasvg"),
+    "header-path": ("header", lambda: sdk_dir() / "include" / "nova" / "svg" / "svg.h"),
+    "binary-path": ("binary", binary_path),
 }
 
 
@@ -79,7 +75,7 @@ def ensure_executable(path):
 
 
 def run_native(args):
-    """Run `novasvg/sdk/bin/novasvg ARGS...`. On POSIX it does not return unless the program could not be started; on Windows it returns its exit code."""
+    """Run `novasvg/sdk/bin/novasvg ARGS...` and return its exit code."""
     exe = binary_path()
     if not exe.is_file():
         print(f"novasvg: error: the native executable is missing ({exe}); reinstall novasvg, or build it without -DNOVA_BUILD_CLI=OFF", file=sys.stderr)
@@ -90,33 +86,46 @@ def run_native(args):
         print(f"novasvg: error: {exe} is not executable and cannot be made so ({e})", file=sys.stderr)
         return 1
 
-    env = _cli_environment()
     sys.stdout.flush()
     sys.stderr.flush()
-    argv = [str(exe), *args]
-    if os.name == "nt":
-        try:
-            return subprocess.call(argv, env=env)
-        except KeyboardInterrupt:
-            return 130  # the usual status of a process ended by SIGINT
-        except OSError as e:
-            print(f"novasvg: error: cannot start {exe} ({e})", file=sys.stderr)
-            return 1
     try:
-        os.execve(str(exe), argv, env)
+        return subprocess.call([str(exe), *args], env=_cli_environment())
+    except KeyboardInterrupt:
+        return 130  # the usual status of a process ended by SIGINT
     except OSError as e:
         print(f"novasvg: error: cannot start {exe} ({e})", file=sys.stderr)
         return 1
 
 
+def py_main(argv):
+    """The Python commands, the arguments after `py`. ponytail: only `path`, which needs no import, so it lives here and not in
+    novasvg/__main__.py as httpp's does; a command that needs the package goes there (`from novasvg.__main__ import py_main`)."""
+    import argparse  # here, not at the top: a native command does not pay for it
+
+    flags = argparse.ArgumentParser(add_help=False)
+    for flag, (label, _) in _PATHS.items():
+        flags.add_argument(f"--{flag}", action="store_true", help=f"Print the {label} location and exit.")
+    parser = argparse.ArgumentParser(prog="novasvg py", parents=[flags], description="novasvg Python commands: where the SDK of this "
+                                     "installation is. The native commands (convert, info, query, batch) are `novasvg info` etc., without `py`.")
+    parser.add_subparsers(dest="command").add_parser("path", parents=[flags], help="Print the locations (also as top-level flags: `novasvg py --cmake-dir`).")
+    args = vars(parser.parse_args(argv))
+    chosen = [flag for flag in _PATHS if args[flag.replace("-", "_")]]
+    if not chosen and args["command"] is None:
+        parser.print_usage(sys.stderr)
+        return 2
+    if chosen:
+        for flag in chosen:
+            print(_PATHS[flag][1]())
+    else:  # `path` with no flag: all of them, labeled
+        for label, where in _PATHS.values():
+            print(f"{label + ':':<8} {where()}")
+    return 0
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
-    if len(argv) == 1 and argv[0] in _PATH_OPTIONS:
-        print(_PATH_OPTIONS[argv[0]]())
-        return 0
-    # `novasvg cli ARGS` was how the pip package ran the executable (and is what `novasvg-cli` was): it still works.
-    if argv and argv[0] == "cli":
-        argv = argv[1:]
+    if argv and argv[0] == "py":
+        return py_main(argv[1:])
     return run_native(argv)
 
 

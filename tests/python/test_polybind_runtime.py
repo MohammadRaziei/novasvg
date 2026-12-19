@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 
 import novasvg
-from novasvg import native_cli, polybind_runtime
+import novasvg_cli
+from novasvg import polybind_runtime
 
 
 def test_the_package_imports_the_runtime_module_first():
@@ -36,7 +37,7 @@ def test_dll_directories_are_registered_only_where_there_is_no_rpath():
     expected = []
     if hasattr(os, "add_dll_directory") and polybind_runtime.RUNTIME_DLL_DIRS:
         # Windows, libstb taken from its wheel: its library directory, found on sys.path (libstb itself is not imported)
-        lib = native_cli._libstb_lib_dir()
+        lib = novasvg_cli._libstb_lib_dir()
         assert lib is not None
         expected = [os.path.normcase(os.path.realpath(lib))]
     assert [os.path.normcase(os.path.realpath(h.path)) for h in polybind_runtime._dll_handles] == expected

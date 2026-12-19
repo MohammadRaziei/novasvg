@@ -63,7 +63,7 @@ endif()
 
 # Where the SDK (headers, static libraries, CMake package) is installed. A normal install: the usual prefix layout. A wheel
 # (scikit-build-core installs below the site-packages root): novasvg/sdk, like the libstb and httpp wheels, so that
-# `python -m novasvg --cmake-dir` and novasvg.get_include_dir() / get_lib_dir() / get_cmake_dir() can point at it.
+# `novasvg py --cmake-dir` and novasvg.get_include_dir() / get_lib_dir() / get_cmake_dir() can point at it.
 option(NOVA_WHEEL_SDK "Wheel only: ship the C++ SDK (headers, static libraries, CMake package) in novasvg/sdk, about 7 MB more" ON)
 if(SKBUILD)
     set(NOVA_SDK_INCLUDEDIR "novasvg/sdk/include")

@@ -100,7 +100,7 @@ project(app LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 
 find_package(Python REQUIRED COMPONENTS Interpreter)
-execute_process(COMMAND "${Python_EXECUTABLE}" -m novasvg --cmake-dir
+execute_process(COMMAND "${Python_EXECUTABLE}" -m novasvg py --cmake-dir
     OUTPUT_VARIABLE novasvg_DIR OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
 find_package(novasvg CONFIG REQUIRED)
 
@@ -108,7 +108,7 @@ add_executable(app main.cpp)
 target_link_libraries(app PRIVATE novasvg::novasvg)
 ```
 
-libstb is found in the libstb wheel that pip installed with novasvg. `novasvg.get_include_dir()`, `get_lib_dir()` and `get_cmake_dir()` give the directories in Python, and `python -m novasvg --include-dir` and `--lib-dir` print the first two. The wheel, the interpreter and the libstb wheel must stay where they are: the CMake package of a wheel works in place.
+libstb is found in the libstb wheel that pip installed with novasvg. `novasvg.get_include_dir()`, `get_lib_dir()` and `get_cmake_dir()` give the directories in Python, and `novasvg py --include-dir` and `--lib-dir` print the first two. The wheel, the interpreter and the libstb wheel must stay where they are: the CMake package of a wheel works in place.
 
 ## 4. With polybind
 
@@ -178,4 +178,4 @@ The namespaces are `nova::svg` and `nova::vg`, and the pixel type is `nova::imag
 
 ## The command line tool
 
-`pip install novasvg` puts `novasvg` on your path, and building from source produces `build/novasvg`. `novasvg in.svg` writes `in.png`; `novasvg --help` lists every option. It is the same program in both: the pip command is a small launcher that runs the executable inside the package (`novasvg/sdk/bin/novasvg`), and `python -m novasvg` is that launcher too. `novasvg --include-dir`, `--lib-dir` and `--cmake-dir` print the directories of the C++ SDK.
+`pip install novasvg` puts `novasvg` on your path, and building from source produces `build/novasvg`. `novasvg in.svg` writes `in.png`; `novasvg --help` lists every option. It is the same program in both: the pip command is a small launcher that runs the executable inside the package (`novasvg/sdk/bin/novasvg`), and `python -m novasvg` is that launcher too. `novasvg py path` prints where the C++ SDK of the wheel is (`novasvg py --include-dir`, `--lib-dir` and `--cmake-dir` print one directory each); `py` commands only exist in the pip install.

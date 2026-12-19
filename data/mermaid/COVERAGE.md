@@ -1,6 +1,6 @@
 # novasvg coverage vs mmdc (mermaid-cli) reference
 
-Pipeline: .mmd source -> mmdc renders the ground-truth .svg -> novasvg-cli renders that same .svg -> .png -> visual diff.
+Pipeline: .mmd source -> mmdc renders the ground-truth .svg -> novasvg renders that same .svg -> .png -> visual diff.
 
 | # | Sample | novasvg vs mmdc |
 |---|---|---|
