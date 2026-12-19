@@ -177,8 +177,9 @@ bool svg_element::remove_attribute(std::string_view name)
     m_attributes.remove_if([id](const attribute_entry& entry) { return entry.id() == id; });
     m_variable_sources.erase(id);
     if(auto property = get_property(id)) {
-        // A new el of the same kind holds the default of every property.
-        if(auto defaults = svg_element::create(dom(), m_id)->get_property(id))
+        // A new el of the same kind holds the default of every property. It must outlive the assign: `defaults` points into it.
+        const auto fresh = svg_element::create(dom(), m_id);
+        if(auto defaults = fresh->get_property(id))
             property->assign(*defaults);
     }
     parse_attribute(id, std::string());
