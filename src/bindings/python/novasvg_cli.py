@@ -21,8 +21,8 @@ _EXE_NAME = "novasvg.exe" if os.name == "nt" else "novasvg"
 
 
 def package_dir():
-    """The `novasvg` package next to this module."""
-    return Path(__file__).resolve().parent / "novasvg"
+    """The `novasvg` package next to this module. No `resolve()`: on Windows it returns the case the disk has (`Lib`), not the one of sys.path (`lib`)."""
+    return Path(__file__).parent / "novasvg"
 
 
 def sdk_dir():
