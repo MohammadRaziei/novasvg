@@ -24,7 +24,7 @@ the generated list of identifiers is gone, the code is the source). Python names
 | `getGlobalMatrix` / `getLocalMatrix` | `global_matrix` / `local_matrix` | `localTransform` | `local_transform` |
 | `documentElement` / `rootElement` / `parentElement` | `document_element` / `root_element` / `parent_element` | `mapRect` / `postMultiply` | `map_rect` / `post_multiply` |
 | `intrinsicWidth` / `intrinsicHeight` | `intrinsic_width` / `intrinsic_height` | `applyStyleSheet` | `apply_style_sheet` |
-| `forceLayout` / `layoutIfNeeded` / `updateLayout` | `force_layout` / `layout_if_needed` / `update_layout` | `setData` / `versionString` | `set_data` / `version_string` |
+| `forceLayout` / `layoutIfNeeded` / `updateLayout` | (internal) / (internal) / `update_layout` | `setData` / `versionString` | `set_data` / `version_string` |
 
 ## Variables renamed to free the type names
 `element` -> `el`, `node` -> `nd`, `document` -> `dom`. All `SVG*` identifiers became `svg_*` (`SVGPathElement` -> `svg_path_element`).

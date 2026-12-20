@@ -43,10 +43,15 @@ ENV = {
 }
 
 # the sizes a topic promises on its page: {topic: {file: (width, height)}}
-SIZES = {"quickstart": {"nova.png": (400, 201), "nova.jpg": (400, 201)}}
+SIZES = {
+    "quickstart": {"nova.png": (400, 201), "nova.jpg": (400, 201)},
+    "edit": {"edited.png": (300, 200), "rect.png": (100, 100)},
+    "fonts": {"hello.png": (320, 80)},
+    "image": {"bar.png": (200, 101), "canvas.png": (240, 120)},
+}
 
 # The Python packages a topic imports besides novasvg: its tests are skipped where they are missing (some wheels have no NumPy, as in the other tests).
-NEEDS = {}
+NEEDS = {"image": ["numpy"]}
 
 TOPICS = sorted(t for t, files in prepare.collect().items() if "main" in files)
 

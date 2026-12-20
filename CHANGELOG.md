@@ -1,8 +1,9 @@
-## [Unreleased]
+## [0.12.1] - 2026-12-21
 
 ### Added
 
 - **The wheel carries the C++ SDK, like the libstb and httpp wheels.** `novasvg/sdk/{include,lib,lib/cmake/novasvg}` holds the headers, the static libraries (`libnova_vg.a`, `libnovasvg_core.a`) and `novasvgConfig.cmake` (about 7 MB more). `novasvg.get_include_dir()`, `get_lib_dir()` and `get_cmake_dir()` return the directories, and `novasvg py --cmake-dir` (also `--include-dir`, `--lib-dir`) prints them, so a C++ project can use the wheel with `execute_process` and `find_package(novasvg CONFIG)`, or declare `python.package = "novasvg"` for polybind. libstb is not bundled: `novasvgConfig.cmake` finds it in the libstb wheel beside the package. `-DNOVA_WHEEL_SDK=OFF` leaves the SDK out of the wheel.
+- **Four pages in the documentation site, in Python and C++, replacing `README_PYTHON.md`:** [Query and edit](https://mohammadraziei.github.io/novasvg/docs/edit), [PDF output](https://mohammadraziei.github.io/novasvg/docs/pdf), [Fonts](https://mohammadraziei.github.io/novasvg/docs/fonts) and, for Python, [Images in NumPy and Pillow](https://mohammadraziei.github.io/novasvg/docs/image). Each has its example in `examples/<topic>/` in both languages, and `tests/python/test_examples.py` checks that the C++ one prints the same text and writes the same bytes as the Python one. The reasons for the API changes below are in [ADR-0026](docs/adr/0026-layout-pixmap-and-python-properties.md).
 - **A C++ build needs no Python.** polybind's resolver and the settings (`deps.json`) are vendored in `cmake/vendor/polybind` (`polybind vendor --deps`), so CMake clones libstb from git with `-DPOLYBIND_DEPS_PROVIDER_LIBSTB=fetch` and never looks for an interpreter. With Python (the default, `auto`), the libstb wheel is installed into the build directory with `uv` or `pip` and libstb is not compiled; if that fails it falls back to git.
 
 ### Changed
@@ -10,8 +11,7 @@
 - **API: `document::force_layout()` is gone** (C++ and Python). Layout is lazy and every change marks it stale, so `width()`, `height()`, `bounding_box()` and every render lay out on their own; `update_layout()` stays for paying the cost up front.
 - **API: the pixmap overloads (`render(pixmap&)`, `render_to_pixmap()`) are no longer in the installed headers.** They were `@internal` already; the header declares them only when `NOVA_INTERNAL_API` is defined, which the library and the build tree's tests do and installed consumers do not. Use the `nova::image` overloads.
 - **Python: the geometry getters are properties, like `width`, `height` and `title`:** `Document.bounding_box` and `Element.local_matrix`, `global_matrix`, `local_bounding_box`, `global_bounding_box`, `bounding_box` (no parentheses).
-- **Removed `README_PYTHON.md`.** The Python usage lives in the main README and the documentation site.
-
+- **Removed `README_PYTHON.md`.** The Python usage lives in the documentation site.
 - **One `novasvg` command, the same with pip as from a source build** ([ADR-0023](docs/adr/0023-command-line-launcher.md), the strategy of httpp). `novasvg in.svg`, `novasvg info`, `novasvg query`, `novasvg batch` and `novasvg --version` all work after `pip install novasvg`: before, the `novasvg` command of the wheel was a Python program with the subcommands `install` and `cli`, and everything else was an error (`invalid choice: 'query'`); the executable was `novasvg-cli`. The command is now `novasvg_cli.main`, a stdlib-only module next to the package (so starting it does not import the extension or libstb) that runs the native executable and returns its exit status. `python -m novasvg ARGS` is the same program. The executable is at `novasvg/sdk/bin/novasvg` (was `novasvg/bin/novasvg`), the shape of an SDK prefix.
 - **Removed: `novasvg install cpp|matlab`** (it printed that it had installed something and did nothing) and the launcher's `--log-level` (it set Python's `logging` for that command; the executable has its own `--log-level`).
 - `--include-path` and `--cmake-path` printed directories that did not exist; `--include-dir` and `--cmake-dir` point into `novasvg/sdk` now (the two aliases are retired, see below).

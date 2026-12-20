@@ -1,0 +1,53 @@
+---
+id: image
+title: Images in NumPy and Pillow
+---
+
+import Lang from '@site/src/components/Lang';
+import Only from '@site/src/components/Only';
+import Compare from '@site/src/components/Compare';
+import Differ from '@site/src/components/Differ';
+
+This page is about Python. `render_to_image()` returns a libstb `Image`: 8-bit RGBA with straight alpha, `novasvg.Image` is `libstb.Image` and the C++ `nova::image` is `stb::image`. NumPy, Pillow and DLPack are optional: a call that needs one that is not installed raises an `ImportError` that says so, and `import novasvg` never loads them.
+
+<Only lang="cpp">
+
+C++ has no twin of this page: the pixels of a `nova::image` are `image.data()`, with `width()`, `height()` and `stride()`, and the encoders are `write_png()`, `write_jpg()`, `write_bmp()` and `write_tga()`.
+
+</Only>
+
+<Lang name="image" />
+
+<Compare size={256} items={[
+  { src: 'img/examples/image/bar.png', label: 'out/bar.png' },
+  { src: 'img/examples/image/canvas.png', label: 'out/canvas.png' },
+]} />
+
+## What the image gives you
+
+| Call | What you get |
+|---|---|
+| `image.numpy()` | an `ndarray` of shape `(height, width, 4)`, a view of the pixels (`np.asarray(image)` is the same) |
+| `memoryview(image)` | a writable 3-D `uint8` view, no NumPy needed |
+| `np.from_dlpack(image)` | the image through DLPack; torch, jax and cupy read it too |
+| `PIL.Image.fromarray(image)` | a Pillow image, through `__array_interface__` |
+| `image.to_png()` | the encoded bytes; also `to_jpg(quality=90)`, `to_bmp()`, `to_tga()` |
+| `image.write(path)` | a file, with the format taken from the suffix; also `write_png()`, `write_jpg()`, `write_bmp()` and `write_tga()` |
+| `image.resize(width, height)` | a resized copy |
+
+JPEG has no alpha channel: render onto an opaque background, as the quick start does, or the transparent areas come out black.
+
+## Matrix and Color
+
+`Matrix` and `Color` are libstb's, like `Image`. `Matrix().translate(100, 50).scale(2)` applies each call first, before what the matrix already does, `Matrix.rotation(angle)` takes radians and `inverse()` returns `None` when there is none. A `Color` is `Color(255, 0, 0, 255)`, `Color("#336699")` or any CSS colour (`"orange"`, `"rgb(255 0 0 / 50%)"`), `Color.from_value(0xFF0000FF)` for the packed `0xRRGGBBAA`, and the named ones are attributes: `Color.white`, `Color.transparent`. An `int` is not a colour (`Color(77)` is the gray 77), and a string that is not a colour raises `novasvg.InvalidColorError`, a `ValueError`.
+
+## API at a glance
+
+<Differ rows={[
+  ['The pixels', '`image.numpy()`, `memoryview(image)`, `np.from_dlpack(image)`', '`image.data()`, `width()`, `height()`, `stride()`'],
+  ['Encode in memory', '`image.to_png()`, `to_jpg(quality)`, `to_bmp()`, `to_tga()`', '`image.write_png()` and the others write to a file'],
+  ['Write a file', '`image.write_png(path)`, `image.write(path)`', '`image.write_png(path)`, `write_jpg(path, quality)`'],
+  ['Draw onto an image of your own', '`doc.render(image, matrix)`', '`doc->render(image, matrix)`'],
+  ['A transform', '`Matrix().translate(x, y).scale(s)`', '`nova::matrix().translate(x, y).scale(s)`'],
+  ['A colour', '`Color(255, 0, 0, 255)`, `Color("orange")`', '`nova::color(255, 0, 0, 255)`'],
+]} />

@@ -92,8 +92,8 @@ libstb code with no conversion. You do not need to know libstb to use novasvg, b
 Python the same holds: `novasvg.Image` is `libstb.Image` and `novasvg.Color` is `libstb.Color`. A compiler may print the
 `stb::` name in a message.
 
-`render_to_pixmap()` returns a `pixmap`, the premultiplied internal render surface. The public pixel type is
-`nova::image`.
+The drawing layer renders into a `pixmap`, a premultiplied internal surface that is not part of the installed headers
+(`NOVA_INTERNAL_API` shows it to the library and its tests only). The public pixel type is `nova::image`.
 
 ## CMake targets
 

@@ -48,7 +48,7 @@ set(POLYBIND_DEPS_PROVIDER_LIBSTB fetch CACHE STRING "")   # build libstb from g
 include(FetchContent)
 FetchContent_Declare(novasvg
     GIT_REPOSITORY https://github.com/mohammadraziei/novasvg.git
-    GIT_TAG v0.12.0)
+    GIT_TAG v0.12.1)
 FetchContent_MakeAvailable(novasvg)
 
 add_executable(app main.cpp)
@@ -88,7 +88,7 @@ The snippets above work as they are: just remove the `fetch` line, or the `-DPOL
 
 ## 3. From the Python wheel
 
-From the first release after 0.12.0, the wheel also carries the C++ SDK (headers, static libraries and the CMake package, about 7 MB), so a project can use the wheel without building novasvg at all. The wheels up to 0.12.0 do not: they hold the Python module and the command line tool only, and `--cmake-dir` prints a directory that does not exist there. For those, use section 1 or 2.
+From 0.12.1 on, the wheel also carries the C++ SDK (headers, static libraries and the CMake package, about 7 MB), so a project can use the wheel without building novasvg at all. The wheels up to 0.12.0 do not: they hold the Python module and the command line tool only, and `--cmake-dir` prints a directory that does not exist there. For those, use section 1 or 2.
 
 ```bash
 pip install -U novasvg
@@ -116,7 +116,7 @@ libstb is found in the libstb wheel that pip installed with novasvg. `novasvg.ge
 
 ```toml
 [deps.novasvg]
-version-spec = "~=0.12.0"
+version-spec = "~=0.12.1"
 targets = ["novasvg::novasvg"]
 python.package = "novasvg"
 fetch.url = "https://github.com/mohammadraziei/novasvg.git"
@@ -137,7 +137,7 @@ add_executable(app main.cpp)
 target_link_libraries(app PRIVATE novasvg::novasvg)
 ```
 
-With Python, a wheel that carries the C++ SDK is used (see section 3). The wheels up to 0.12.0 do not, so polybind rejects them (`python package 'novasvg' ~=0.12.0 not usable`) and builds novasvg from git, which is also what happens without Python or with `-DPOLYBIND_DEPS_PROVIDER_NOVASVG=fetch`. A build from git needs a tag pinned in your `polybind.lock`, and the first configure fails with `polybind.lock has no tag` until there is one. Configure once with `-DPOLYBIND_DEPS_PIN=OFF`, which takes the newest tag that `version-spec` allows, and then record that tag:
+With Python, a wheel that carries the C++ SDK is used (see section 3). The wheels up to 0.12.0 do not, so polybind rejects them (`python package 'novasvg' ~=0.12.1 not usable`) and builds novasvg from git, which is also what happens without Python or with `-DPOLYBIND_DEPS_PROVIDER_NOVASVG=fetch`. A build from git needs a tag pinned in your `polybind.lock`, and the first configure fails with `polybind.lock has no tag` until there is one. Configure once with `-DPOLYBIND_DEPS_PIN=OFF`, which takes the newest tag that `version-spec` allows, and then record that tag:
 
 ```bash
 cmake -S . -B build -DPOLYBIND_DEPS_PIN=OFF

@@ -1,0 +1,50 @@
+---
+id: pdf
+title: PDF output
+---
+
+import Lang from '@site/src/components/Lang';
+import Only from '@site/src/components/Only';
+import Differ from '@site/src/components/Differ';
+
+A document can be written as a one-page PDF at the size of the SVG, next to the bitmap formats. The page is a vector page by default: shapes, masks and clip masks stay vector, and the PDF takes its title from the `<title>` of the document.
+
+<Lang name="pdf" />
+
+## Vector or raster
+
+The vector mode is the default. The raster mode makes the page one bitmap at the resolution you give (`dpi`, 192 by default), which is what you want for a document that uses something a PDF cannot say in vector form. The size of the page is the size of the SVG in both.
+
+## Text
+
+In the vector mode the letters are drawn as shapes by default, with an invisible text layer on top so that the text can still be selected and searched. That output looks the same on every machine and needs no font in the viewer.
+
+| Text mode | What is written |
+|---|---|
+| outlines (default) | letters as shapes, plus the invisible text layer |
+| embed | real text with an embedded subset of the font; a font whose license forbids embedding, or that cannot be subset, stays outlines and a warning is logged |
+| embed, ignoring the license | the same without reading the license of the font: you answer for it |
+
+<Only lang="python">
+
+The modes are `novasvg.PdfText.OUTLINES`, `EMBED` and `EMBED_IGNORE_LICENSE`, and `novasvg.PdfMode.VECTOR` and `RASTER`.
+
+</Only>
+
+<Only lang="cpp">
+
+The modes are `nova::svg::document::pdf_text::{outlines, embed, embed_ignore_license}` and `nova::svg::document::pdf_mode::{vector, raster}`.
+
+</Only>
+
+On the command line it is `novasvg input.svg -o out.pdf`, with `--pdf-text outlines|embed|embed-ignore-license`.
+
+## API at a glance
+
+<Differ rows={[
+  ['The bytes of the PDF', '`doc.render_to_pdf(mode, dpi, text)`', '`doc->render_to_pdf(mode, dpi, text)`'],
+  ['A file', '`doc.save_pdf(path, mode, dpi, text)`', '`doc->save_pdf(path, mode, dpi, text)`'],
+  ['Vector or raster', '`PdfMode.VECTOR`, `PdfMode.RASTER`', '`pdf_mode::vector`, `pdf_mode::raster`'],
+  ['Text', '`PdfText.OUTLINES`, `PdfText.EMBED`, `PdfText.EMBED_IGNORE_LICENSE`', '`pdf_text::outlines`, `pdf_text::embed`, `pdf_text::embed_ignore_license`'],
+  ['Nothing to render', '`render_to_pdf()` returns empty bytes, `save_pdf()` returns `False`', '`render_to_pdf()` returns an empty vector, `save_pdf()` returns `false`'],
+]} />

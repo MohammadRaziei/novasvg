@@ -1,0 +1,43 @@
+---
+id: fonts
+title: Fonts
+---
+
+import Lang from '@site/src/components/Lang';
+import Only from '@site/src/components/Only';
+import Compare from '@site/src/components/Compare';
+import Differ from '@site/src/components/Differ';
+
+Text is drawn with the fonts the document names. novasvg looks for a family in the fonts you registered, in the fonts of the system and in the fallback fonts built into the library, so the same SVG can look different on two machines when a family is installed on one of them only.
+
+<Lang name="fonts" />
+
+<Compare size={256} items={[{ src: 'img/examples/fonts/hello.png', label: 'out/hello.png' }]} />
+
+## The same text on every machine
+
+`set_system_fonts_enabled(false)` leaves the installed fonts out: only the fonts you added, the ones that an SVG loads with `@font-face`, and the fonts built into the library answer. It is a setting, not a build option: it can be changed at any time and undone, and it has to be set before the first text is drawn for the installed fonts never to be read.
+
+On the command line it is `novasvg --no-system-fonts input.svg`.
+
+## Registering a font
+
+`add_font_file()` registers every face of a `.ttf`, `.otf` or `.ttc` file under the family names the file declares, and returns how many faces it added (0 when the file cannot be read). Ask for the family by the name the font declares, here `DejaVu Sans`, in `font-family`.
+
+## Measuring text
+
+`measure_text()` sizes one run of text the way a `<text>` element lays it out, kerning and ligatures included, without building a document: the width, the ascent and descent of the line, and the line gap the font asks for.
+
+## When the text looks wrong
+
+Install a family that is metric-compatible with the one the document asks for (`fonts-liberation` on Debian and Ubuntu), or register your own file as above. If the output differs from one machine to another, leave the system fonts out.
+
+## API at a glance
+
+<Differ rows={[
+  ['Register a font file', '`fonts.add_font_file(path)`', '`nova::vg::add_font_file(path)`'],
+  ['Leave the installed fonts out', '`fonts.set_system_fonts_enabled(False)`', '`nova::vg::set_system_fonts_enabled(false)`'],
+  ['Is it on', '`fonts.system_fonts_enabled()`', '`nova::vg::system_fonts_enabled()`'],
+  ['Measure a text', '`fonts.measure_text(text, family, size)`', '`nova::svg::measure_text(text, family, size)`'],
+  ['Where it lives', '`import novasvg.fonts as fonts`', '`#include <nova/vg/font.h>`'],
+]} />

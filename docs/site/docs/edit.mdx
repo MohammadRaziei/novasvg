@@ -1,0 +1,62 @@
+---
+id: edit
+title: Query and edit
+---
+
+import Lang from '@site/src/components/Lang';
+import Only from '@site/src/components/Only';
+import Compare from '@site/src/components/Compare';
+import Differ from '@site/src/components/Differ';
+
+A document is a tree you can read and change before you render it. Find elements by id or with a CSS selector, read and write their attributes, restyle the whole document with a style sheet, ask for the size of an element, and render the document or just one element of it.
+
+<Lang name="edit" />
+
+<Compare size={256} items={[
+  { src: 'img/examples/edit/edited.png', label: 'out/edited.png' },
+  { src: 'img/examples/edit/rect.png', label: 'out/rect.png' },
+]} />
+
+The rectangle is green with a black outline, the circle has grown from 40 to 55 and is purple: the style sheet won over the `fill` of the circle, because `apply_style_sheet` is applied like a style sheet in the file would be, and it did not touch the rectangle.
+
+## Handles
+
+An element, a node and an attribute are handles: cheap to copy, they keep the document alive and they see what changes. An attribute you kept shows the new value after `set_attribute`, and it is null when the element has none (before it was set, or after it was removed). Writing the value of a null attribute adds it. `is_null()` tells a handle that points to nothing, and `element_by_id` returns one for an id the document does not have.
+
+<Only lang="python">
+
+Loading raises instead of returning `None`: `OSError` when a file cannot be opened and `ValueError` when it is not an SVG, with the line and the column of a syntax error in the message.
+
+</Only>
+
+<Only lang="cpp">
+
+`load_file()` and `load_data()` return `nullptr` when the document cannot be loaded. Pass a `nova::svg::load_error` to know why: it says whether the file could not be opened or the text is not an SVG, and where a syntax error is.
+
+</Only>
+
+## Layout
+
+The layout of the document is computed when it is first needed and again after every change, so you never ask for it: the size, the bounding boxes and every render do it themselves. `update_layout()` only pays the cost up front, for example before you render from several threads.
+
+## Selectors
+
+`query_selector()` returns the first match in document order and `query_selector_all()` all of them. A list that comes back empty can mean that nothing matches or that the selector is wrong: `is_valid_selector()` tells the two apart.
+
+## API at a glance
+
+<Differ rows={[
+  ['Load text', '`Document.load_data(text)`', '`document::load_data(text)`'],
+  ['Find elements', '`doc.element_by_id(id)`, `doc.query_selector(css)`, `doc.query_selector_all(css)`', '`doc->element_by_id(id)`, `doc->query_selector(css)`, `doc->query_selector_all(css)`'],
+  ['Find by position', '`doc.element_from_point(x, y)`', '`doc->element_from_point(x, y)`'],
+  ['Read an attribute', '`el.attribute(name).value`, `el.has_attribute(name)`', '`el.attribute(name).value()`, `el.has_attribute(name)`'],
+  ['Write an attribute', '`el.set_attribute(name, value)`, `el.attribute(name).value = value`', '`el.set_attribute(name, value)`, `el.attribute(name).set_value(value)`'],
+  ['Remove an attribute', '`el.remove_attribute(name)`, `el.attribute(name).remove()`', '`el.remove_attribute(name)`, `el.attribute(name).remove()`'],
+  ['Restyle', '`doc.apply_style_sheet(css)`', '`doc->apply_style_sheet(css)`'],
+  ['Walk the tree', '`el.children()`, `el.first_child()`, `el.child(tag)`, `el.parent_element()`', '`el.children()`, `el.first_child()`, `el.child(tag)`, `el.parent_element()`'],
+  ['Boxes and matrices', '`el.bounding_box`, `el.local_bounding_box`, `el.global_bounding_box`, `el.local_matrix`, `el.global_matrix`', '`el.bounding_box()`, `el.local_bounding_box()`, `el.global_bounding_box()`, `el.local_matrix()`, `el.global_matrix()`'],
+  ['Bounding box of the document', '`doc.bounding_box`', '`doc->bounding_box()`'],
+  ['Render one element', '`el.render_to_image(w, h, background_color, scale)`', '`el.render_to_image(w, h, background_color, scale)`'],
+  ['Write the SVG back', '`doc.to_svg()`, `doc.save_svg(path)`, `el.to_svg()`', '`doc->to_svg()`, `doc->save_svg(path)`, `el.to_svg()`'],
+  ['A selector is valid', '`novasvg.is_valid_selector(css)`', '`nova::svg::is_valid_selector(css)`'],
+]} />
