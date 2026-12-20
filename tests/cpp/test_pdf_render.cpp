@@ -102,7 +102,7 @@ TEST_CASE("logging: failures reach a stb::logging handler")
         return false;
     };
     CHECK(has("novasvg.svg: cannot open"));
-    CHECK(has("novasvg.svg: cannot parse"));
+    CHECK(has("novasvg.svg: cannot load the document"));
     CHECK_FALSE(has("novasvg.pdf: a gradient whose stops have different alpha"));  // a fade is a soft mask now, nothing to warn about
 }
 
