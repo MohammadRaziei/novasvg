@@ -216,15 +216,15 @@ public:
 
     // Attributes novasvg does not know (`data-*`, `aria-*`, ...). They paint nothing, but CSS attribute
     // selectors (`[data-k]`, `[data-k="1"]`) match on them.
-    const std::string* find_custom_attribute(const std::string& name) const;
-    const std::map<std::string, std::string>& custom_attributes() const { return m_custom_attributes; }
+    const std::string* find_custom_attribute(std::string_view name) const;
+    const std::map<std::string, std::string, std::less<>>& custom_attributes() const { return m_custom_attributes; }
     // True for the names kept as strings, as written: the ones novasvg has no property for, and on an unknown
     // element every name but id and class (those two stay properties, for the selectors).
     bool keeps_by_name(property_id id) const
     {
         return id == property_id::unknown || (m_id == element_id::unknown && id != property_id::id && id != property_id::class_);
     }
-    void set_custom_attribute(const std::string& name, const std::string& value);
+    void set_custom_attribute(std::string_view name, const std::string& value);
     bool set_attribute(int specificity, property_id id, const std::string& value, bool prefixed = false);
     void set_attributes(const attribute_entry_list& attributes);
     bool set_attribute(const attribute_entry& attribute_);
@@ -278,6 +278,9 @@ public:
     // Like transverse(), and it also visits the unknown elements (and what they hold).
     template<typename T>
     void transverse_all(T callback);
+    // The first element (this one included) in the order of transverse_all() for which `predicate` is true, or null. Stops there.
+    template<typename T>
+    svg_element* find_first(T predicate);
 
     void add_property(svg_property& value);
     svg_property* get_property(property_id id) const;
@@ -338,7 +341,7 @@ private:
     bool m_anchor = false;  // an <a>, in the padding after the id
     attribute_entry_list m_attributes;
     // Attributes with a name that is not a property_id, as written; only read by CSS attribute selectors.
-    std::map<std::string, std::string> m_custom_attributes;
+    std::map<std::string, std::string, std::less<>> m_custom_attributes;  // std::less<>: looked up by string_view, no string made
     svg_property_list m_properties;
     svg_node_list m_children;
     // `--name` -> (cascade priority, value as written, possibly with var() of its own)
@@ -387,6 +390,20 @@ inline void svg_element::transverse_all(T callback)
         if(child->is_element() && !child->is_shadow())
             static_cast<svg_element*>(child.get())->transverse_all(callback);
     }
+}
+
+template<typename T>
+inline svg_element* svg_element::find_first(T predicate)
+{
+    if(predicate(this))
+        return this;
+    for(const auto& child : m_children) {
+        if(child->is_element() && !child->is_shadow()) {
+            if(auto found = static_cast<svg_element*>(child.get())->find_first(predicate))
+                return found;
+        }
+    }
+    return nullptr;
 }
 
 // An element with a name novasvg does not know. It holds its attributes (the ones other than id and class as

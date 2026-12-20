@@ -27,6 +27,7 @@ decision; each records the context, the options that were weighed, what was chos
 | [0022](0022-nova-names-for-libstb-types.md) | The public API names libstb's types under `nova::` (aliases, not wrappers) | Accepted (C++ and Python) |
 | [0023](0023-command-line-launcher.md) | The `novasvg` command: one native executable inside the package, started by a launcher next to it | Accepted; points 4 and 5 superseded by 0024 |
 | [0024](0024-py-namespace-and-the-old-cli-retired.md) | `novasvg py ...` is the Python half of the command; `novasvg-cli`, `novasvg cli`, `native_cli` and the top-level path flags are retired | Accepted, implemented |
+| [0025](0025-load-errors-first-match-scale-and-exit-code-2.md) | `load_error`, `query_selector`, `scale`, names as `string_view`, exit code 2 | Accepted, implemented |
 
 The step numbers are those of the refactor checklist, a working file that was kept at the repository root while the refactor ran and removed when it ended (it is in the git history).
 

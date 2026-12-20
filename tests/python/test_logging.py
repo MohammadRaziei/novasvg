@@ -18,7 +18,9 @@ def test_a_parse_error_reaches_python_logging_as_an_error_of_novasvg_svg(caplog)
             pass  # whether load_data raises is not what is tested here
     errors = [r for r in _records(caplog) if r.levelno == logging.ERROR]
     assert errors and errors[0].name == "novasvg.svg"
-    assert "cannot parse the document" in errors[0].getMessage()
+    assert "cannot load the document" in errors[0].getMessage()
+    assert "not well-formed" in errors[0].getMessage()  # and where: line and column of the first byte it did not read
+    assert "line 1" in errors[0].getMessage()
 
 
 def test_a_debug_record_is_there_when_python_asks_for_debug(caplog, tmp_path):

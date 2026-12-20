@@ -30,6 +30,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <cctype>
 #include <vector>
 
@@ -238,14 +239,14 @@ public:
      * @param name The name of the attribute to check.
      * @return True if the el has the specified attribute, false otherwise.
      */
-    bool has_attribute(const std::string& name) const;
+    bool has_attribute(std::string_view name) const;
 
     /**
      * @brief Returns the attribute called `name`, as a handle: null while the element has none (set_value() on it
      * then adds it).
      * @param name The name it is written with (`stroke-width`, `data-id`).
      */
-    nova::svg::attribute attribute(const std::string& name) const;
+    nova::svg::attribute attribute(std::string_view name) const;
 
     /**
      * @brief Sets the value of an attribute.
@@ -253,7 +254,7 @@ public:
      * @param value The value to assign to the attribute.
      * @return The attribute, or a null one if the element is null.
      */
-    nova::svg::attribute set_attribute(const std::string& name, const std::string& value);
+    nova::svg::attribute set_attribute(std::string_view name, const std::string& value);
 
     /**
      * @brief Takes an attribute away, whichever source gave it its value (the file, its style, a stylesheet), and
@@ -261,7 +262,7 @@ public:
      * @return False if the element had no such attribute.
      * @param name The name of the attribute to remove.
      */
-    bool remove_attribute(const std::string& name);
+    bool remove_attribute(std::string_view name);
 
     /**
      * @brief Renders the el onto an existing image, using a transformation matrix.
@@ -280,9 +281,12 @@ public:
      * @param width The desired width in pixels, or -1 to auto-scale based on the intrinsic size.
      * @param height The desired height in pixels, or -1 to auto-scale based on the intrinsic size.
      * @param background_color The background color to render onto.
+     * @param scale Multiplies the size when neither `width` nor `height` is given (`2` for twice as big); it is ignored when one of them
+     * is, and a value that is not positive means 1. The pixel size is the scaled size rounded up, the same rule as without `scale`, so
+     * nobody has to turn a float size into a pixel count (and `int()` rounds down).
      * @return The rendered image, or an empty image if the el has nothing to draw or memory ran out.
      */
-    nova::image render_to_image(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0)) const;
+    nova::image render_to_image(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0), float scale = 1.f) const;
 
     /**
      * @internal Premultiplied-ARGB32 rendering target (pixmap is not part of the public API; use the
@@ -293,7 +297,7 @@ public:
     /**
      * @internal See render(pixmap&).
      */
-    pixmap render_to_pixmap(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0)) const;
+    pixmap render_to_pixmap(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0), float scale = 1.f) const;
 
     /**
      * @brief Retrieves the local transformation matrix of the el.
@@ -352,7 +356,7 @@ public:
      * @brief Returns the first child element called `name` (see name(): `g` also finds `<a>`).
      * @return The element, or a null element if there is none.
      */
-    element child(const std::string& name) const;
+    element child(std::string_view name) const;
 
 private:
     element(svg_element* el);
@@ -408,25 +412,47 @@ using element_list = std::vector<element>;
 
 class svg_root_element;
 
+/**
+ * @brief Why document::load_file() or document::load_data() returned `nullptr`.
+ */
+struct load_error {
+    enum class kind {
+        none,         ///< Nothing went wrong.
+        cannot_open,  ///< The file could not be opened.
+        syntax,       ///< The text is not well-formed XML or SVG; `line` and `column` say where the parser stopped.
+        no_svg,       ///< The XML is fine but has no root `<svg>` element.
+        truncated,    ///< The text ends inside an element.
+    };
+    kind reason = kind::none;
+    /// A sentence for a person, `line` and `column` included when they are known.
+    std::string message;
+    /// Where the parser stopped, counted from 1, or 0 when it is not known. Close to the fault, not always on it.
+    size_t line = 0;
+    size_t column = 0;
+};
+
 class NOVA_API document : public std::enable_shared_from_this<document> {
 public:
     /**
      * @brief Load an svg dom from a file.
      * @param path The svg file. A `std::string` or a string literal converts to `nova::path` implicitly.
+     * @param error If not null, it says why the load failed (it is left alone on success).
      * @return The loaded `document`, or `nullptr` on failure. The nodes and elements taken from it keep it alive.
      */
-    static std::shared_ptr<document> load_file(const nova::path& path);
+    static std::shared_ptr<document> load_file(const nova::path& path, load_error* error = nullptr);
 
     /**
      * @brief Load an svg dom from a string.
      * @param string The svg data as a string.
+     * @param error If not null, it says why the load failed (it is left alone on success).
      * @return The loaded `document`, or `nullptr` on failure. The nodes and elements taken from it keep it alive.
      */
-    static std::shared_ptr<document> load_data(const std::string& string);
+    static std::shared_ptr<document> load_data(const std::string& string, load_error* error = nullptr);
 
     /**
      * @brief Load an svg dom from a null-terminated string.
-     * @param data The string containing the svg data.
+     * @param data The string containing the svg data. To learn why a load failed use the overloads with a `load_error`
+     * (this one has none, so that `load_data(text, 0)` stays unambiguous).
      * @return The loaded `document`, or `nullptr` on failure. The nodes and elements taken from it keep it alive.
      */
     static std::shared_ptr<document> load_data(const char* data);
@@ -435,9 +461,10 @@ public:
      * @brief Load an svg dom from a string with a specified length.
      * @param data The string containing the svg data.
      * @param length The length of the string in bytes.
+     * @param error If not null, it says why the load failed (it is left alone on success).
      * @return The loaded `document`, or `nullptr` on failure. The nodes and elements taken from it keep it alive.
      */
-    static std::shared_ptr<document> load_data(const char* data, size_t length_);
+    static std::shared_ptr<document> load_data(const char* data, size_t length_, load_error* error = nullptr);
 
     /**
      * @brief Applies a CSS stylesheet to the dom.
@@ -451,6 +478,12 @@ public:
      * @return A list of elements matching the selector(s).
      */
     element_list query_selector_all(const std::string& content) const;
+
+    /**
+     * @brief The first element, in document order, that matches the CSS selector(s): a null element when none does, or when the selector
+     * is not valid (see is_valid_selector()). It stops at the first match and builds no list, so use it when one element is enough.
+     */
+    element query_selector(const std::string& content) const;
 
     /**
      * @brief Returns the text of the root `<svg>`'s first `<title>` child (entities decoded, white space trimmed),
@@ -504,9 +537,12 @@ public:
      * @param width The desired width in pixels, or -1 to auto-scale based on the intrinsic size.
      * @param height The desired height in pixels, or -1 to auto-scale based on the intrinsic size.
      * @param background_color The background color to render onto.
+     * @param scale Multiplies the size when neither `width` nor `height` is given (`2` for twice as big); it is ignored when one of them
+     * is, and a value that is not positive means 1. The pixel size is the scaled size rounded up, the same rule as without `scale`, so
+     * nobody has to turn a float size into a pixel count (and `int()` rounds down).
      * @return The rendered image, or an empty image if the dom has nothing to draw or memory ran out.
      */
-    nova::image render_to_image(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0)) const;
+    nova::image render_to_image(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0), float scale = 1.f) const;
 
     /**
      * @internal Premultiplied-ARGB32 rendering target (pixmap is not part of the public API; use the
@@ -517,7 +553,7 @@ public:
     /**
      * @internal See render(pixmap&).
      */
-    pixmap render_to_pixmap(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0)) const;
+    pixmap render_to_pixmap(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0), float scale = 1.f) const;
 
     /**
      * @brief How render_to_pdf() writes the page.
@@ -624,7 +660,8 @@ private:
     document(const document&) = delete;
     document& operator=(const document&) = delete;
     svg_root_element* root_element(bool layout_if_needed = false) const;
-    bool parse(const char* data, size_t length_);
+    bool parse(const char* data, size_t length_, load_error& error);
+    bool parse_tree(std::string_view& input, load_error::kind& why);  // what parse() runs; `input` is what it has not read
     std::unique_ptr<svg_root_element> m_root_element;
     std::string m_title;  // the root's first <title> child: the parser skips the element, this keeps its text
     std::shared_ptr<foreign_object_renderer> m_foreign_object_renderer = default_foreign_object_renderer();

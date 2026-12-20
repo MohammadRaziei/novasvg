@@ -128,3 +128,31 @@ def test_the_executable_alone_says_where_the_python_commands_are(cli):
     result = subprocess.run([cli, "py", "--help"], capture_output=True, text=True, env=novasvg_cli._cli_environment())
     assert result.returncode == 2
     assert "only exist in the Python install" in result.stderr
+
+
+def _status(cli, *args):
+    return subprocess.run([cli, *map(str, args)], capture_output=True, text=True, env=novasvg_cli._cli_environment())
+
+
+@pytest.mark.parametrize("args", [["no-such-file.svg"], ["--no-such-option"], ["info"]])
+def test_every_usage_error_is_exit_code_2(cli, args):
+    # A file that does not exist, an option that is not known and a missing argument are all one answer: 2 (not the parser's 105, 109, ...).
+    assert _status(cli, *args).returncode == 2
+
+
+def test_help_and_version_are_exit_code_0(cli):
+    assert _status(cli, "--help").returncode == 0
+    assert _status(cli, "--version").returncode == 0
+
+
+def test_a_scaled_size_is_rounded_up_like_every_other_size(cli, tmp_path):
+    from PIL import Image
+
+    wide = tmp_path / "wide.svg"
+    wide.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="100.5" height="40"><rect width="9" height="9"/></svg>')
+    out = tmp_path / "wide.png"
+    result = _status(cli, wide, "-s", "1.5", "-o", out)
+    assert result.returncode == 0, result.stderr
+    assert "Output size: 151x60px" in result.stdout  # a cast to int said 150
+    with Image.open(out) as image:
+        assert image.size == (151, 60)

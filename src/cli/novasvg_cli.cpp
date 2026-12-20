@@ -178,31 +178,24 @@ int cmd_convert(const std::string& input,
         return 0;
     }
 
-    // Calculate Dimensions
-    if (scale > 0.0f && scale != 1.0f) {
-        width = static_cast<int>(doc->width() * scale);
-        height = static_cast<int>(doc->height() * scale);
-    }
-    
-    if (width > 0 || height > 0) {
-        std::cout << "Output size: ";
-        if (width > 0) std::cout << width;
-        if (width > 0 && height > 0) std::cout << "x";
-        if (height > 0) std::cout << height;
-        std::cout << "px\n";
-    }
-    
+    // -s replaces -w and -H. The library applies it and rounds the size up, like every other size it computes.
+    const bool sized = width > 0 || height > 0 || (scale > 0.0f && scale != 1.0f);
+    if (scale > 0.0f && scale != 1.0f)
+        width = height = 0;
+
     // Render. An empty bg_color_str means -b/--background-color wasn't
     // given (see its default in the CLI11 option below) -- that's this
     // command's own "use transparent" convention, not something
     // stb::color should have an opinion about, so it's resolved
     // here rather than by asking stb::color to treat "" as a color.
     auto bg_color = bg_color_str.empty() ? stb::color::transparent() : stb::color(bg_color_str);
-    auto image = doc->render_to_image(width, height, bg_color);
+    auto image = doc->render_to_image(width, height, bg_color, scale);
     if (image.empty()) {
         cli_log().error("Failed to render SVG");
         return 1;
     }
+    if (sized)
+        std::cout << "Output size: " << image.width() << "x" << image.height() << "px\n";
     
     if (!write_image(image, output_path.string())) {
         cli_log().error("Failed to save image file: %s", output_path.string().c_str());
@@ -566,7 +559,7 @@ int main(int argc, char** argv) {
         app.parse(argc, argv);
         setup_logging(log_level, log_file);
     } catch (const CLI::ParseError &e) {
-        return app.exit(e);
+        return app.exit(e) == 0 ? 0 : 2;  // help and version are 0; every usage error is 2, like argparse and getopt
     } catch (const std::exception& e) {
         cli_log().error("%s", e.what());
         return 1;

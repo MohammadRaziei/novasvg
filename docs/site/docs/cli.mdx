@@ -35,7 +35,7 @@ Successfully converted to x2.png
   rows={[
     ["`-o`, `--output FILE`", "The file to write. The extension picks the format: `.png`, `.bmp`, `.tga`, `.jpg` (or `.jpeg`) and `.pdf`, in any case. Any other extension writes a PNG. Without `-o` the file is the input name with `.png`."],
     ["`-w`, `--width PX` and `-H`, `--height PX`", "The size of the picture in pixels. With one of them the other follows the aspect ratio of the document; with both the picture has exactly that size."],
-    ["`-s`, `--scale FACTOR`", "Multiply the size of the document (`-s 2` for twice as big). It replaces `-w` and `-H`."],
+    ["`-s`, `--scale FACTOR`", "Multiply the size of the document (`-s 2` for twice as big). It replaces `-w` and `-H`. The size in pixels is rounded up, so a document 100.5 wide at `-s 1.5` is 151 pixels wide, the same rule as without `-s`."],
     ["`-b`, `--background-color COLOR`", "A hex colour, `RRGGBB` or `RRGGBBAA`. Without it the background is transparent. A JPEG has no alpha channel, so give a colour when you write one, or the transparent areas come out black."],
     ["`--style CSS`", "A style sheet given as text, applied to the document before it is drawn: `--style \".dot { fill: crimson }\"`."],
     ["`--css-file FILE`", "A style sheet read from a file. With `--style` too, the file comes first and the text after it."],
@@ -130,8 +130,7 @@ The files come in the order the file system lists them. A file that fails is cou
   rows={[
     ["`0`", "Done. Also `--help`, `--version`, and a `query` that found nothing."],
     ["`1`", "The command could not do its job: the file could not be loaded, rendered or written, a selector is not valid, or a `batch` had a failure."],
-    ["`2`", "`novasvg py ...` in an executable that has no Python (see below)."],
-    ["`100` and up", "The arguments could not be read. These are the codes of the command line parser, for example `105` for an input file that does not exist and `109` for an option that is not known."],
+    ["`2`", "The command was used wrongly: an option that is not known, a missing argument, an input file that does not exist, a value of the wrong kind. Also `novasvg py ...` in an executable that has no Python (see below)."],
   ]}
 />
 

@@ -225,41 +225,44 @@ std::vector<nova::svg::attribute> element::attributes() const
     return result;
 }
 
-nova::svg::attribute element::attribute(const std::string& name) const
+nova::svg::attribute element::attribute(std::string_view name) const
 {
-    return m_node ? nova::svg::attribute(*this, name) : nova::svg::attribute();
+    return m_node ? nova::svg::attribute(*this, std::string(name)) : nova::svg::attribute();
 }
 
-bool element::remove_attribute(const std::string& name)
+bool element::remove_attribute(std::string_view name)
 {
     return m_node && el()->remove_attribute(name);
 }
 
-bool element::has_attribute(const std::string& name) const
+bool element::has_attribute(std::string_view name) const
 {
     if(m_node)
         return el()->has_attribute(name);
     return false;
 }
 
-nova::svg::attribute element::set_attribute(const std::string& name, const std::string& value)
+nova::svg::attribute element::set_attribute(std::string_view name, const std::string& value)
 {
     if(m_node == nullptr)
         return nova::svg::attribute();
     el()->set_attribute(name, value);
-    return nova::svg::attribute(*this, name);
+    return nova::svg::attribute(*this, std::string(name));
 }
 
 namespace {
 
 // The pixel size to draw a `source_width` x `source_height` box at. A side that is not given (<= 0) follows the other
-// one and keeps the aspect ratio; with neither given, the box's own size, rounded up. Shared by element and document
-// so the two cannot drift apart.
-void fit_size(int& width, int& height, float source_width, float source_height)
+// one and keeps the aspect ratio; with neither given, the box's own size times `scale` (not positive means 1), rounded up.
+// Shared by element and document so the two cannot drift apart, and so that no caller has to turn a float size into pixels.
+void fit_size(int& width, int& height, float source_width, float source_height, float scale)
 {
     if(width <= 0 && height <= 0) {
-        width = static_cast<int>(std::ceil(source_width));
-        height = static_cast<int>(std::ceil(source_height));
+        if(!(scale > 0.f))
+            scale = 1.f;  // zero, negative or NaN
+        const float most = static_cast<float>(std::numeric_limits<int>::max() / 2);  // so that the cast below is defined; the allocation fails after it
+        width = static_cast<int>(std::min(std::ceil(source_width * scale), most));
+        height = static_cast<int>(std::min(std::ceil(source_height * scale), most));
     } else if(width > 0 && height <= 0) {
         height = static_cast<int>(std::ceil(width * source_height / source_width));
     } else if(height > 0 && width <= 0) {
@@ -293,14 +296,14 @@ void element::render(pixmap& bitmap, const stb::matrix& matrix) const
     el(true)->render(state);
 }
 
-pixmap element::render_to_pixmap(int width, int height, const color& background_color) const
+pixmap element::render_to_pixmap(int width, int height, const color& background_color, float scale) const
 {
     if(m_node == nullptr)
         return pixmap();
     auto element_bounds = el(true)->local_transform().map_rect(el()->paint_bounding_box());
     if(element_bounds.empty())
         return pixmap();
-    fit_size(width, height, element_bounds.w, element_bounds.h);
+    fit_size(width, height, element_bounds.w, element_bounds.h, scale);
 
     auto x_scale = width / element_bounds.w;
     auto y_scale = height / element_bounds.h;
@@ -319,9 +322,9 @@ void element::render(image& image, const stb::matrix& matrix) const
     blend_layer_over(image, [&](pixmap& layer) { render(layer, matrix); });
 }
 
-image element::render_to_image(int width, int height, const color& background_color) const
+image element::render_to_image(int width, int height, const color& background_color, float scale) const
 {
-    return pixmap_release_to_image(render_to_pixmap(width, height, background_color));
+    return pixmap_release_to_image(render_to_pixmap(width, height, background_color, scale));
 }
 
 stb::matrix element::local_matrix() const
@@ -395,7 +398,7 @@ std::string element::to_svg(const std::string& indent) const
     return m_node ? serialize_element(el(), indent) : std::string();
 }
 
-element element::child(const std::string& name) const
+element element::child(std::string_view name) const
 {
     if(m_node == nullptr)
         return element();
@@ -414,23 +417,28 @@ svg_element* element::el(bool layout_if_needed) const
     return el;
 }
 
-std::shared_ptr<document> document::load_file(const stb::path& path)
+std::shared_ptr<document> document::load_file(const stb::path& path, load_error* error)
 {
     std::fstream fs = path.open(std::ios::in | std::ios::binary);  // stb::path opens through the wide API on Windows: a non-ASCII name works
     if(!fs.is_open()) {
         svg_log().error("cannot open '%s'", path.c_str());
+        if(error) {
+            error->reason = load_error::kind::cannot_open;
+            error->message = std::string("cannot open '") + path.c_str() + "'";
+            error->line = error->column = 0;
+        }
         return nullptr;
     }
     svg_log().debug("loading '%s'", path.c_str());
     std::string content;
     std::getline(fs, content, '\0');
     fs.close();
-    return load_data(content);
+    return load_data(content.data(), content.size(), error);
 }
 
-std::shared_ptr<document> document::load_data(const std::string& string)
+std::shared_ptr<document> document::load_data(const std::string& string, load_error* error)
 {
-    return load_data(string.data(), string.size());
+    return load_data(string.data(), string.size(), error);
 }
 
 std::shared_ptr<document> document::load_data(const char* data)
@@ -438,11 +446,14 @@ std::shared_ptr<document> document::load_data(const char* data)
     return load_data(data, std::strlen(data));
 }
 
-std::shared_ptr<document> document::load_data(const char* data, size_t length_)
+std::shared_ptr<document> document::load_data(const char* data, size_t length_, load_error* error)
 {
     std::shared_ptr<document> dom(new document);  // the handles of the tree own it from here on
-    if(!dom->parse(data, length_)) {
-        svg_log().error("cannot parse the document (%zu bytes)", length_);
+    load_error why;
+    if(!dom->parse(data, length_, why)) {
+        svg_log().error("cannot load the document (%zu bytes): %s", length_, why.message.c_str());
+        if(error)
+            *error = std::move(why);
         return nullptr;
     }
     return dom;
@@ -514,13 +525,13 @@ void document::render(pixmap& bitmap, const stb::matrix& matrix) const
     root_element(true)->render(state);
 }
 
-pixmap document::render_to_pixmap(int width, int height, const color& background_color) const
+pixmap document::render_to_pixmap(int width, int height, const color& background_color, float scale) const
 {
     auto intrinsic_width = root_element(true)->intrinsic_width();
     auto intrinsic_height = root_element()->intrinsic_height();
     if(intrinsic_width == 0.f || intrinsic_height == 0.f)
         return pixmap();
-    fit_size(width, height, intrinsic_width, intrinsic_height);
+    fit_size(width, height, intrinsic_width, intrinsic_height, scale);
 
     auto x_scale = width / intrinsic_width;
     auto y_scale = height / intrinsic_height;
@@ -613,9 +624,9 @@ void document::render(image& image, const stb::matrix& matrix) const
     blend_layer_over(image, [&](pixmap& layer) { render(layer, matrix); });
 }
 
-image document::render_to_image(int width, int height, const color& background_color) const
+image document::render_to_image(int width, int height, const color& background_color, float scale) const
 {
-    return pixmap_release_to_image(render_to_pixmap(width, height, background_color));
+    return pixmap_release_to_image(render_to_pixmap(width, height, background_color, scale));
 }
 
 element document::element_from_point(float x, float y) const
@@ -718,8 +729,10 @@ void prepare_foreign_object(svg_foreign_object_element* el, const foreign_object
 namespace nova::svg {
 using namespace vg;
 
-bool document::parse(const char* data, size_t length_)
+bool document::parse_tree(std::string_view& input, load_error::kind& why)
 {
+    const char* const data = input.data();
+    const size_t length_ = input.size();
     std::string buffer;
     std::string style_sheet;
     svg_element* current_element = nullptr;
@@ -757,7 +770,6 @@ bool document::parse(const char* data, size_t length_)
         }
     };
 
-    std::string_view input(data, length_);
     if(length_ >= 3) {
         auto buffer = (const uint8_t*)(data);
 
@@ -980,11 +992,38 @@ bool document::parse(const char* data, size_t length_)
         return false;
     }
 
-    if(m_root_element == nullptr || ignoring > 0 || !input.empty())
+    if(m_root_element == nullptr || ignoring > 0 || !input.empty()) {
+        if(input.empty())  // everything was read, and it is not enough
+            why = ignoring > 0 ? load_error::kind::truncated : load_error::kind::no_svg;
         return false;
+    }
     apply_style_sheet(style_sheet);
     m_root_element->build();
     return true;
+}
+
+bool document::parse(const char* data, size_t length_, load_error& error)
+{
+    std::string_view input(data, length_);
+    auto why = load_error::kind::syntax;  // what a failure inside the loop is; parse_tree() says when it knows better
+    if(parse_tree(input, why))
+        return true;
+    error.reason = why;
+    error.line = error.column = 0;
+    if(why != load_error::kind::no_svg) {
+        // Where it stopped: the first byte it did not read. Counted here, on the failure only.
+        const std::string_view read(data, length_ - input.size());
+        const auto last_line = read.rfind('\n');
+        error.line = 1 + static_cast<size_t>(std::count(read.begin(), read.end(), '\n'));
+        error.column = 1 + read.size() - (last_line == std::string_view::npos ? 0 : last_line + 1);
+    }
+    const auto where = " near line " + std::to_string(error.line) + ", column " + std::to_string(error.column);
+    switch(why) {
+    case load_error::kind::no_svg: error.message = "there is no <svg> root element"; break;
+    case load_error::kind::truncated: error.message = "the document ends inside an element" + where; break;
+    default: error.message = "not well-formed XML or SVG" + where; break;
+    }
+    return false;
 }
 
 void document::apply_style_sheet(const std::string& content)
@@ -1075,6 +1114,21 @@ element_list document::query_selector_all(const std::string& content) const
     });
 
     return elements;
+}
+
+element document::query_selector(const std::string& content) const
+{
+    const auto selectors = parse_query_selectors(content);
+    if(selectors.empty())
+        return element();
+    auto found = m_root_element->find_first([&](svg_element* el) {
+        for(const auto& selector : selectors) {
+            if(match_selector(selector, el))
+                return true;
+        }
+        return false;
+    });
+    return found ? element(found) : element();
 }
 
 bool is_valid_selector(const std::string& selector)

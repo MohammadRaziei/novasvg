@@ -2,6 +2,7 @@
 #include <nanobind/stl/optional.h>
 #include <optional>
 #include <nanobind/stl/string.h>
+#include <nanobind/stl/string_view.h>
 #include <nanobind/stl/vector.h>
 #include <nanobind/stl/shared_ptr.h>
 #include <nanobind/ndarray.h>
@@ -268,8 +269,8 @@ NB_MODULE(novasvg_py, m) {
         .def("render", static_cast<void (nova::svg::element::*)(nova::image&, const nova::matrix&) const>(&nova::svg::element::render), "image"_a, "matrix"_a = nova::matrix(),
              "Render the element onto an existing Image (straight RGBA), blending over what is there.")
         .def("render_to_image", &nova::svg::element::render_to_image, 
-             "width"_a = -1, "height"_a = -1, "background_color"_a = nova::color::transparent(),
-             "Render the element to a new Image.")
+             "width"_a = -1, "height"_a = -1, "background_color"_a = nova::color::transparent(), "scale"_a = 1.f,
+             "Render the element to a new Image. `scale` multiplies the size when neither width nor height is given; the size is rounded up.")
         .def("local_matrix", &nova::svg::element::local_matrix, "Get the local transformation matrix.")
         .def("global_matrix", &nova::svg::element::global_matrix, "Get the global transformation matrix.")
         .def("local_bounding_box", &nova::svg::element::local_bounding_box, "Get the local bounding box.")
@@ -293,10 +294,11 @@ NB_MODULE(novasvg_py, m) {
         .value("EMBED_IGNORE_LICENSE", nova::svg::document::pdf_text::embed_ignore_license);
 
     nb::class_<nova::svg::document>(m, "Document")
-        .def_static("load_file", &nova::svg::document::load_file, "path"_a, "Load an SVG document from a file.")
+        .def_static("load_file", [](const nova::path& path) { return nova::svg::document::load_file(path); }, "path"_a,
+            "Load an SVG document from a file. Returns None when it cannot be loaded; the reason (with the line and column of a syntax error) is in the log.")
         .def_static("load_data", 
-            nb::overload_cast<const std::string&>(&nova::svg::document::load_data), 
-            "string"_a, "Load an SVG document from a string.")
+            [](const std::string& string) { return nova::svg::document::load_data(string); }, 
+            "string"_a, "Load an SVG document from a string. Returns None when it cannot be loaded; the reason is in the log.")
         .def_static("load_data", 
             [](const nb::bytes& data) {
                 return nova::svg::document::load_data(reinterpret_cast<const char*>(data.data()), data.size());
@@ -304,6 +306,8 @@ NB_MODULE(novasvg_py, m) {
             "data"_a, "Load an SVG document from a bytes object.")
         .def("apply_style_sheet", &nova::svg::document::apply_style_sheet, "content"_a, "Apply a CSS stylesheet to the document.")
         .def("query_selector_all", &nova::svg::document::query_selector_all, "selector"_a, "Select elements matching a CSS selector.")
+        .def("query_selector", &nova::svg::document::query_selector, "selector"_a,
+             "The first element, in document order, that matches the CSS selector; a null element when none does or the selector is not valid. It stops at the first match.")
         .def_prop_ro("width", &nova::svg::document::width, "Get the intrinsic width of the document.")
         .def_prop_ro("height", &nova::svg::document::height, "Get the intrinsic height of the document.")
         .def("bounding_box", &nova::svg::document::bounding_box, "Get the bounding box of the document content.")
@@ -312,8 +316,8 @@ NB_MODULE(novasvg_py, m) {
         .def("render", static_cast<void (nova::svg::document::*)(nova::image&, const nova::matrix&) const>(&nova::svg::document::render), "image"_a, "matrix"_a = nova::matrix(),
              "Render the document onto an existing Image (straight RGBA), blending over what is there.")
         .def("render_to_image", &nova::svg::document::render_to_image, 
-             "width"_a = -1, "height"_a = -1, "background_color"_a = nova::color::transparent(),
-             "Render the document to a new Image.")
+             "width"_a = -1, "height"_a = -1, "background_color"_a = nova::color::transparent(), "scale"_a = 1.f,
+             "Render the document to a new Image. `scale` multiplies the size when neither width nor height is given (`scale=2` for twice as big); the size is rounded up, so no int() of a float size is needed.")
         .def_prop_ro("title", &nova::svg::document::title,
                      "The text of the root <svg>'s first <title> child, '' when there is none. It is the PDF's /Title.")
         .def("render_to_pdf", [](const nova::svg::document& dom, nova::svg::document::pdf_mode mode, float dpi, nova::svg::document::pdf_text text) {

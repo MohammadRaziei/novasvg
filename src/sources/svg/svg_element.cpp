@@ -127,7 +127,7 @@ bool svg_element::has_attribute(std::string_view name) const
 {
     auto id = propertyid(name);
     if(keeps_by_name(id))
-        return m_custom_attributes.count(std::string(name)) > 0;
+        return m_custom_attributes.find(name) != m_custom_attributes.end();
     return has_attribute(id);
 }
 
@@ -135,28 +135,32 @@ const std::string& svg_element::attribute(std::string_view name) const
 {
     auto id = propertyid(name);
     if(keeps_by_name(id)) {
-        auto custom = find_custom_attribute(std::string(name));
+        auto custom = find_custom_attribute(name);
         return custom ? *custom : empty_string;
     }
     return attribute(id);
 }
 
-const std::string* svg_element::find_custom_attribute(const std::string& name) const
+const std::string* svg_element::find_custom_attribute(std::string_view name) const
 {
     auto it = m_custom_attributes.find(name);
     return it == m_custom_attributes.end() ? nullptr : &it->second;
 }
 
-void svg_element::set_custom_attribute(const std::string& name, const std::string& value)
+void svg_element::set_custom_attribute(std::string_view name, const std::string& value)
 {
-    m_custom_attributes[name] = value;
+    auto it = m_custom_attributes.find(name);
+    if(it != m_custom_attributes.end())
+        it->second = value;  // an update makes no key string
+    else
+        m_custom_attributes.emplace(std::string(name), value);
 }
 
 bool svg_element::set_attribute(std::string_view name, const std::string& value)
 {
     auto id = propertyid(name);
     if(keeps_by_name(id)) {
-        set_custom_attribute(std::string(name), value);
+        set_custom_attribute(name, value);
         return true;
     }
     if(id == property_id::style) {
@@ -171,7 +175,13 @@ bool svg_element::remove_attribute(std::string_view name)
 {
     const auto id = propertyid(name);
     if(keeps_by_name(id))
-        return m_custom_attributes.erase(std::string(name)) > 0;
+    {
+        auto it = m_custom_attributes.find(name);
+        if(it == m_custom_attributes.end())
+            return false;
+        m_custom_attributes.erase(it);
+        return true;
+    }
     if(!has_attribute(id))
         return false;
     m_attributes.remove_if([id](const attribute_entry& entry) { return entry.id() == id; });
