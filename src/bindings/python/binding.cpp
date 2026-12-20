@@ -27,6 +27,17 @@ namespace nb = nanobind;
 using namespace nb::literals;
 
 
+// A loader of the library that says why it failed, as a Python exception: OSError for a file that cannot be opened, ValueError for the rest.
+template<class Load>
+std::shared_ptr<nova::svg::document> or_raise(Load&& load)
+{
+    nova::svg::load_error why;
+    if(auto doc = load(&why))
+        return doc;
+    PyErr_SetString(why.reason == nova::svg::load_error::kind::cannot_open ? PyExc_OSError : PyExc_ValueError, why.message.c_str());
+    throw nb::python_error();
+}
+
 NB_MODULE(novasvg_py, m) {
     m.doc() = "Python bindings for NovaSVG using nanobind";
 
@@ -294,16 +305,16 @@ NB_MODULE(novasvg_py, m) {
         .value("EMBED_IGNORE_LICENSE", nova::svg::document::pdf_text::embed_ignore_license);
 
     nb::class_<nova::svg::document>(m, "Document")
-        .def_static("load_file", [](const nova::path& path) { return nova::svg::document::load_file(path); }, "path"_a,
-            "Load an SVG document from a file. Returns None when it cannot be loaded; the reason (with the line and column of a syntax error) is in the log.")
+        .def_static("load_file", [](const nova::path& path) { return or_raise([&](nova::svg::load_error* why) { return nova::svg::document::load_file(path, why); }); }, "path"_a,
+            "Load an SVG document from a file. Raises OSError when the file cannot be opened and ValueError when it is not an SVG; the message says why, with the line and column of a syntax error.")
         .def_static("load_data", 
-            [](const std::string& string) { return nova::svg::document::load_data(string); }, 
-            "string"_a, "Load an SVG document from a string. Returns None when it cannot be loaded; the reason is in the log.")
+            [](const std::string& string) { return or_raise([&](nova::svg::load_error* why) { return nova::svg::document::load_data(string, why); }); }, 
+            "string"_a, "Load an SVG document from a string. Raises ValueError when it is not an SVG; the message says why, with the line and column of a syntax error.")
         .def_static("load_data", 
             [](const nb::bytes& data) {
-                return nova::svg::document::load_data(reinterpret_cast<const char*>(data.data()), data.size());
+                return or_raise([&](nova::svg::load_error* why) { return nova::svg::document::load_data(reinterpret_cast<const char*>(data.data()), data.size(), why); });
             }, 
-            "data"_a, "Load an SVG document from a bytes object.")
+            "data"_a, "Load an SVG document from a bytes object. Raises ValueError when it is not an SVG.")
         .def("apply_style_sheet", &nova::svg::document::apply_style_sheet, "content"_a, "Apply a CSS stylesheet to the document.")
         .def("query_selector_all", &nova::svg::document::query_selector_all, "selector"_a, "Select elements matching a CSS selector.")
         .def("query_selector", &nova::svg::document::query_selector, "selector"_a,

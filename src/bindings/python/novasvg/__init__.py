@@ -37,7 +37,7 @@ from .utils import svg2png
 
 import os as _os
 
-_SDK = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "sdk")
+_SDK = _os.path.join(_os.path.dirname(__file__), "sdk")
 
 
 def get_include_dir() -> str:

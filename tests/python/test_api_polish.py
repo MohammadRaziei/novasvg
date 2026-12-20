@@ -47,3 +47,23 @@ def test_a_custom_attribute_is_found_set_and_removed_by_name(doc):
     assert rect.remove_attribute("data-x") and not rect.has_attribute("data-x")
     assert not rect.remove_attribute("data-x")
     assert rect.child("nothing").is_null()
+
+
+def test_a_syntax_error_is_a_valueerror_with_the_line_and_column():
+    with pytest.raises(ValueError, match=r"not well-formed XML or SVG near line \d+, column \d+"):
+        novasvg.Document.load_data("<svg>\n<rect width='1'\n</svg>")
+    with pytest.raises(ValueError, match="near line 1, column 1"):
+        novasvg.Document.load_data(b"this is not an svg")
+
+
+def test_xml_without_svg_says_so():
+    with pytest.raises(ValueError, match="no <svg> root element"):
+        novasvg.Document.load_data("<html></html>")
+
+
+def test_a_good_document_still_loads_from_every_loader(tmp_path):
+    svg = tmp_path / "a.svg"
+    svg.write_text(SVG)
+    assert novasvg.Document.load_file(svg).width == 100.5
+    assert novasvg.Document.load_data(SVG).width == 100.5
+    assert novasvg.Document.load_data(SVG.encode()).width == 100.5

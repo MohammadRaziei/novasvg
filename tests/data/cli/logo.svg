@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="100">
+  <rect width="200" height="100" fill="navy"/>
+  <circle class="dot" cx="50" cy="50" r="30" fill="crimson"/>
+  <circle class="dot" cx="100" cy="50" r="30" fill="gold"/>
+  <circle class="dot" cx="150" cy="50" r="30" fill="crimson"/>
+</svg>

@@ -62,9 +62,6 @@ def _handle_input_data(input_data: Union[str, bytes, Path, IOBase]) -> Document:
         else:
             raise ValueError("Invalid input data provided.")
 
-    if doc is None:
-        raise ValueError("Failed to parse SVG content.")
-
     return doc
 
 

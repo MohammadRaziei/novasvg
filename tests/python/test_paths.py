@@ -29,8 +29,9 @@ def test_load_from_file_names_the_argument_path():
     assert novasvg.Document.load_file(path=DATA / "circle.svg") is not None
 
 
-def test_a_missing_file_is_none_not_an_error(tmp_path):
-    assert novasvg.Document.load_file(tmp_path / "nope.svg") is None
+def test_a_missing_file_is_an_oserror_that_names_it(tmp_path):
+    with pytest.raises(OSError, match="nope.svg"):
+        novasvg.Document.load_file(tmp_path / "nope.svg")
 
 
 def test_a_non_ascii_file_name_loads(tmp_path):
