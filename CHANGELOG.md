@@ -7,6 +7,11 @@
 
 ### Changed
 
+- **API: `document::force_layout()` is gone** (C++ and Python). Layout is lazy and every change marks it stale, so `width()`, `height()`, `bounding_box()` and every render lay out on their own; `update_layout()` stays for paying the cost up front.
+- **API: the pixmap overloads (`render(pixmap&)`, `render_to_pixmap()`) are no longer in the installed headers.** They were `@internal` already; the header declares them only when `NOVA_INTERNAL_API` is defined, which the library and the build tree's tests do and installed consumers do not. Use the `nova::image` overloads.
+- **Python: the geometry getters are properties, like `width`, `height` and `title`:** `Document.bounding_box` and `Element.local_matrix`, `global_matrix`, `local_bounding_box`, `global_bounding_box`, `bounding_box` (no parentheses).
+- **Removed `README_PYTHON.md`.** The Python usage lives in the main README and the documentation site.
+
 - **One `novasvg` command, the same with pip as from a source build** ([ADR-0023](docs/adr/0023-command-line-launcher.md), the strategy of httpp). `novasvg in.svg`, `novasvg info`, `novasvg query`, `novasvg batch` and `novasvg --version` all work after `pip install novasvg`: before, the `novasvg` command of the wheel was a Python program with the subcommands `install` and `cli`, and everything else was an error (`invalid choice: 'query'`); the executable was `novasvg-cli`. The command is now `novasvg_cli.main`, a stdlib-only module next to the package (so starting it does not import the extension or libstb) that runs the native executable and returns its exit status. `python -m novasvg ARGS` is the same program. The executable is at `novasvg/sdk/bin/novasvg` (was `novasvg/bin/novasvg`), the shape of an SDK prefix.
 - **Removed: `novasvg install cpp|matlab`** (it printed that it had installed something and did nothing) and the launcher's `--log-level` (it set Python's `logging` for that command; the executable has its own `--log-level`).
 - `--include-path` and `--cmake-path` printed directories that did not exist; `--include-dir` and `--cmake-dir` point into `novasvg/sdk` now (the two aliases are retired, see below).

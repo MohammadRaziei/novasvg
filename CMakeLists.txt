@@ -164,6 +164,8 @@ list(APPEND NOVA_SVG_SOURCES ${NOVA_FOREIGN_OBJECT_SOURCES})
 add_library(novasvg_core STATIC ${NOVA_SVG_SOURCES})
 set_target_properties(novasvg_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_definitions(novasvg_core PRIVATE NOVA_BUILDING_LIBRARY)
+# pixmap members of the header: the library and the build tree's tests see them, installed consumers do not
+target_compile_definitions(novasvg_core PUBLIC "$<BUILD_INTERFACE:NOVA_INTERNAL_API>")
 # The svg sources reach the vg private headers (canvas.h, font.h, ...) as "vg/x.h".
 target_include_directories(novasvg_core PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/sources")
 target_link_libraries(novasvg_core PUBLIC nova_vg)

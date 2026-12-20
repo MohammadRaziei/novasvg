@@ -148,7 +148,7 @@ int cmd_convert(const std::string& input,
 
     if (!final_css.empty()) {
         doc->apply_style_sheet(final_css);
-        doc->force_layout();
+        doc->update_layout();
     }
 
     // Determine Output Path

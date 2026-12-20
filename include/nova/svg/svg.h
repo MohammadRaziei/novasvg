@@ -288,6 +288,7 @@ public:
      */
     nova::image render_to_image(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0), float scale = 1.f) const;
 
+#ifdef NOVA_INTERNAL_API  // build tree only: the premultiplied pixmap target is for the library and its tests
     /**
      * @internal Premultiplied-ARGB32 rendering target (pixmap is not part of the public API; use the
      * nova::image overloads above).
@@ -298,6 +299,7 @@ public:
      * @internal See render(pixmap&).
      */
     pixmap render_to_pixmap(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0), float scale = 1.f) const;
+#endif
 
     /**
      * @brief Retrieves the local transformation matrix of the el.
@@ -510,14 +512,12 @@ public:
     box bounding_box() const;
 
     /**
-     * @brief Updates the layout of the dom if needed.
+     * @brief Lays the document out now if something changed since the last layout.
+     *
+     * Rarely needed: width(), height(), bounding_box() and every render lay out on their own when they have to.
+     * Call it to pay the cost up front (before rendering from several threads, say).
      */
     void update_layout();
-
-    /**
-     * @brief Forces an immediate layout update.
-     */
-    void force_layout();
 
     /**
      * @brief Renders the dom onto an existing image, using a transformation matrix.
@@ -544,6 +544,7 @@ public:
      */
     nova::image render_to_image(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0), float scale = 1.f) const;
 
+#ifdef NOVA_INTERNAL_API  // build tree only: the premultiplied pixmap target is for the library and its tests
     /**
      * @internal Premultiplied-ARGB32 rendering target (pixmap is not part of the public API; use the
      * nova::image overloads above).
@@ -554,6 +555,7 @@ public:
      * @internal See render(pixmap&).
      */
     pixmap render_to_pixmap(int width = -1, int height = -1, const nova::color& background_color = nova::color(0, 0, 0, 0), float scale = 1.f) const;
+#endif
 
     /**
      * @brief How render_to_pdf() writes the page.

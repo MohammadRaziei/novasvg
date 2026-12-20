@@ -282,11 +282,11 @@ NB_MODULE(novasvg_py, m) {
         .def("render_to_image", &nova::svg::element::render_to_image, 
              "width"_a = -1, "height"_a = -1, "background_color"_a = nova::color::transparent(), "scale"_a = 1.f,
              "Render the element to a new Image. `scale` multiplies the size when neither width nor height is given; the size is rounded up.")
-        .def("local_matrix", &nova::svg::element::local_matrix, "Get the local transformation matrix.")
-        .def("global_matrix", &nova::svg::element::global_matrix, "Get the global transformation matrix.")
-        .def("local_bounding_box", &nova::svg::element::local_bounding_box, "Get the local bounding box.")
-        .def("global_bounding_box", &nova::svg::element::global_bounding_box, "Get the global bounding box.")
-        .def("bounding_box", &nova::svg::element::bounding_box, "Get the bounding box without transformations.")
+        .def_prop_ro("local_matrix", &nova::svg::element::local_matrix, "Get the local transformation matrix.")
+        .def_prop_ro("global_matrix", &nova::svg::element::global_matrix, "Get the global transformation matrix.")
+        .def_prop_ro("local_bounding_box", &nova::svg::element::local_bounding_box, "Get the local bounding box.")
+        .def_prop_ro("global_bounding_box", &nova::svg::element::global_bounding_box, "Get the global bounding box.")
+        .def_prop_ro("bounding_box", &nova::svg::element::bounding_box, "Get the bounding box without transformations.")
         .def("children", &nova::svg::element::children, "Get child nodes.")
         .def("to_svg", &nova::svg::element::to_svg, "indent"_a = "  ",
              "The element and what it holds as SVG text, standing alone (every value it has now is a plain attribute). `indent` goes in front of a line once per level; empty writes one line.")
@@ -321,9 +321,8 @@ NB_MODULE(novasvg_py, m) {
              "The first element, in document order, that matches the CSS selector; a null element when none does or the selector is not valid. It stops at the first match.")
         .def_prop_ro("width", &nova::svg::document::width, "Get the intrinsic width of the document.")
         .def_prop_ro("height", &nova::svg::document::height, "Get the intrinsic height of the document.")
-        .def("bounding_box", &nova::svg::document::bounding_box, "Get the bounding box of the document content.")
+        .def_prop_ro("bounding_box", &nova::svg::document::bounding_box, "Get the bounding box of the document content.")
         .def("update_layout", &nova::svg::document::update_layout, "Update the layout of the document if needed.")
-        .def("force_layout", &nova::svg::document::force_layout, "Force an immediate layout update.")
         .def("render", static_cast<void (nova::svg::document::*)(nova::image&, const nova::matrix&) const>(&nova::svg::document::render), "image"_a, "matrix"_a = nova::matrix(),
              "Render the document onto an existing Image (straight RGBA), blending over what is there.")
         .def("render_to_image", &nova::svg::document::render_to_image, 

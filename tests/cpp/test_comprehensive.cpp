@@ -174,9 +174,8 @@ TEST_CASE("Document methods") {
     auto docElement = dom->document_element();
     CHECK_FALSE(docElement.is_null());
     
-    // Test update_layout and force_layout (should not crash)
+    // Test update_layout (should not crash)
     dom->update_layout();
-    dom->force_layout();
     
     // Test element_from_point (center of dom)
     auto el = dom->element_from_point(32.0f, 32.0f);

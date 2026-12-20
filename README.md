@@ -83,7 +83,7 @@ image = doc.render_to_image(width=800)
 image.write_png("artwork.png")
 ```
 
-More in [README_PYTHON.md](README_PYTHON.md).
+More in the [Python documentation](https://mohammadraziei.github.io/novasvg).
 
 ## Installation
 

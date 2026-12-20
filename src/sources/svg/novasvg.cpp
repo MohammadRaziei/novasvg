@@ -484,11 +484,6 @@ void document::update_layout()
     m_root_element->layout_if_needed();
 }
 
-void document::force_layout()
-{
-    m_root_element->force_layout();
-}
-
 void document::render(pixmap& bitmap, const stb::matrix& matrix) const
 {
     if(bitmap.is_null())
