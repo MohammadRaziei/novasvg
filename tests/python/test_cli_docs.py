@@ -2,7 +2,6 @@
 
 import re
 import shlex
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -22,7 +21,8 @@ def test_the_page_has_samples():
 
 @pytest.mark.parametrize("command, shown", SAMPLES, ids=[command for command, _ in SAMPLES])
 def test_a_sample_of_the_page_is_what_the_command_prints(command, shown, tmp_path):
-    shutil.copy(LOGO, tmp_path / "logo.svg")
+    # git on Windows may check the file out with CRLF (6 bytes more): the page says 305 bytes, so write it with LF.
+    (tmp_path / "logo.svg").write_bytes(LOGO.read_bytes().replace(b"\r\n", b"\n"))
     result = subprocess.run([str(novasvg_cli.binary_path()), *shlex.split(command)], cwd=tmp_path, capture_output=True, text=True,
                             env=novasvg_cli._cli_environment())
     assert result.returncode == 0, result.stderr
