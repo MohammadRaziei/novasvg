@@ -122,7 +122,7 @@ python.package = "novasvg"
 fetch.url = "https://github.com/mohammadraziei/novasvg.git"
 ```
 
-Copy the resolver and the settings into your repository once (`pip install "polybind>=0.10"`), and again after every change of `polybind.toml`:
+Copy the resolver and the settings into your repository once (`pip install "polybind>=0.11.0"`), and again after every change of `polybind.toml`:
 
 ```bash
 polybind vendor --deps third_party
@@ -130,7 +130,7 @@ polybind vendor --deps third_party
 
 ```cmake
 include(${CMAKE_SOURCE_DIR}/third_party/polybind/PolybindDeps.cmake)
-polybind_deps_load(JSON ${CMAKE_SOURCE_DIR}/third_party/polybind/deps.json)
+polybind_deps_load()   # reads polybind.lock in this directory
 polybind_resolve_dep(novasvg)
 
 add_executable(app main.cpp)
@@ -142,10 +142,9 @@ With Python, a wheel that carries the C++ SDK is used (see section 3). The wheel
 ```bash
 cmake -S . -B build -DPOLYBIND_DEPS_PIN=OFF
 polybind deps record --build-dir build
-polybind vendor --deps third_party
 ```
 
-`record` writes `polybind.lock`, and the second `vendor` copies it into `deps.json`; after that a plain `cmake -S . -B build` works. `polybind vendor --check --deps third_party` tells you when `deps.json` is out of date.
+`vendor` puts the settings into `polybind.lock` and `record` adds the tag to the same file; commit it. After that a plain `cmake -S . -B build` works. `polybind vendor --check --deps third_party` tells you when the vendored copy or the settings in `polybind.lock` are out of date.
 
 <details>
 <summary>All the ways libstb can be provided</summary>
