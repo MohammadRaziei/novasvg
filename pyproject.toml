@@ -2,7 +2,7 @@
 requires = [
     "scikit-build-core>=1.0.0",
     "nanobind>=2.0.0",
-    "polybind>=0.8.2",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/polybind_runtime
+    "polybind>=0.11.0",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/polybind_runtime
 ]
 build-backend = "scikit_build_core.build"
 
@@ -38,7 +38,7 @@ numpy = ["numpy"]
 pillow = ["pillow"]
 # polybind: tests/python/test_examples.py configures novasvg from this source tree (as the install page says), and that configure
 # resolves libstb with polybind (same floor as [build-system].requires), which the built wheel itself does not need at run time.
-test = ["pytest-xdist", "fonttools", "pillow", "numpy>=1.20.0", "pypdfium2", "polybind>=0.8.2"]
+test = ["pytest-xdist", "fonttools", "pillow", "numpy>=1.20.0", "pypdfium2", "polybind>=0.11.0"]
 
 
 [project.urls]
