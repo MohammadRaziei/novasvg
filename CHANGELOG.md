@@ -1,3 +1,10 @@
+## [0.12.2] - 2026-12-24
+
+### Changed
+
+- **The vendored resolver is polybind 0.11.0 and reads `polybind.lock` itself.** `cmake/vendor/polybind/deps.json` is gone, and building novasvg needs `polybind>=0.11.0`.
+- **The version is managed with `polybind version`;** `version.py` is removed.
+
 ## [0.12.1] - 2026-12-21
 
 ### Added
