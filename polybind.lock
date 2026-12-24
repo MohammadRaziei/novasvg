@@ -5,3 +5,30 @@ schema = 1
 [deps.libstb]
 tag      = "v0.12.3"
 provider = "uv"
+
+[deps.libstb.settings]
+description = "images, zlib and fonts (shared library)"
+version_spec = "~=0.12.3"
+targets = ["libstb::libstb"]
+find_package = "libstb"
+optional = false
+prefer_provider = ""
+runtime = true
+buildtime = true
+
+[deps.libstb.settings.python]
+package = "libstb"
+module = "libstb"
+cmake_dir_command = ["<PYTHON>", "-m", "libstb", "--cmake-dir"]
+version_command = ["<PYTHON>", "-m", "libstb", "--version"]
+
+[deps.libstb.settings.fetch]
+url = "https://github.com/mohammadraziei/libstb.git"
+tag_format = "v%s"
+
+[deps.libstb.settings.fetch.build_options]
+STB_BUILD_SHARED = "ON"
+STB_BUILD_TESTS = "OFF"
+STB_BUILD_PYTHON = "OFF"
+STB_BUILD_EXAMPLES = "OFF"
+STB_BUILD_DOCS = "OFF"
