@@ -3,10 +3,10 @@
 schema = 1
 
 [polybind]
-version = "0.12.0"
+version = "0.12.1"
 
 [vendor.files]
-"PolybindDeps.cmake" = "sha256:cb619e1de6d6018c370351f7597685e5de9410f2d0ffd08c1f1f0c0dd968589e"
+"PolybindDeps.cmake" = "sha256:095539335456cc82a9596a563aec1d7f56e0ce645f2a011171504b96b4b01920"
 "dispatch.hpp" = "sha256:76141a84891da422c269490e20fe93640930576393ec775ebafc6f791e6b2aff"
 "nanobind.hpp" = "sha256:d1ab8fe4ec055bfa87d0fcd82cc5878b27f6534fb15708af6c6e06f91b55f4e7"
 "polybind-config.cmake" = "sha256:51ea8bd249ad41380ae09bd74bbeaa407f1473c1c252b775e50b015f2af2f1e2"

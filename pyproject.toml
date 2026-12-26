@@ -2,7 +2,7 @@
 requires = [
     "scikit-build-core>=1.0.0",
     "nanobind>=2.0.0",
-    "polybind>=0.12.0",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/polybind_runtime
+    "polybind>=0.12.1",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/polybind_runtime
 ]
 build-backend = "scikit_build_core.build"
 
@@ -38,7 +38,7 @@ numpy = ["numpy"]
 pillow = ["pillow"]
 # polybind: tests/python/test_examples.py configures novasvg from this source tree (as the install page says), and that configure
 # resolves libstb with polybind (same floor as [build-system].requires), which the built wheel itself does not need at run time.
-test = ["pytest-xdist", "fonttools", "pillow", "numpy>=1.20.0", "pypdfium2", "polybind>=0.12.0"]
+test = ["pytest-xdist", "fonttools", "pillow", "numpy>=1.20.0", "pypdfium2", "polybind>=0.12.1"]
 
 
 [project.urls]
@@ -98,6 +98,9 @@ result = "{major}.{minor}.{patch}"
 test-command = "pytest {project}"
 test-extras = ["test"]
 test-skip = ["*universal2:arm64"]
+before-build = 'pip install "polybind[repair]>=0.12.1"'
+repair-wheel-command = "polybind repair -w {dest_dir} {wheel}"
+
 
 # nanobind only supports the stable ABI from 3.12 up. Build cp312 once as
 # cp312-abi3 so that single wheel covers every newer interpreter as well.
@@ -108,24 +111,12 @@ select = "cp312-*"
 inherit.environment = "append"
 environment = { SKBUILD_WHEEL_PY_API = "cp312" }
 
-[tool.cibuildwheel.linux]
-# libstb comes from the libstb wheel (runpath / rpath; on Windows novasvg/polybind_runtime imports libstb first): `polybind repair`
-# leaves it out of the wheel, by the name the build recorded, on all three systems.
-before-build = 'pip install "polybind[repair]>=0.12.0"'
-repair-wheel-command = "polybind repair -w {dest_dir} {wheel}"
-
-[tool.cibuildwheel.windows]
-before-build = 'pip install "polybind[repair]>=0.12.0"'
-repair-wheel-command = "polybind repair -w {dest_dir} {wheel}"
-
 [tool.cibuildwheel.macos]
 # novasvg_cli.cpp uses std::filesystem, unavailable in libc++ below 10.15.
 # Without this, cibuildwheel's default (10.13 for the universal2 x86_64
 # slice) tags the wheel as macosx_10_9/10_13 while the compiled binary
 # actually needs 10.15, and delocate-wheel refuses to repair the mismatch.
 environment = { MACOSX_DEPLOYMENT_TARGET = "10.15" }
-before-build = 'pip install "polybind[repair]>=0.12.0"'
-repair-wheel-command = "polybind repair --tool-arg=--require-archs={delocate_archs} -w {dest_dir} {wheel}"
 
 
 [tool.pytest.ini_options]

@@ -269,7 +269,15 @@ function(polybind_deps_load)
     _polybind_deps_interpreter(_py)
     set(_has_polybind 1)
     if(NOT _py STREQUAL "")
-        execute_process(COMMAND "${_py}" -c "import sys, polybind.lock as l\nsys.exit(not hasattr(l.Lock(), 'settings'))"
+        # Too old: it cannot read the lock, or it is older than the polybind that wrote it (and may not know the settings).
+        set(_wrote 0)
+        if(EXISTS "${_a_ROOT}/polybind.lock")
+            file(READ "${_a_ROOT}/polybind.lock" _lock_text)
+            if(_lock_text MATCHES "\\[polybind\\][ \t\r\n]+version = \"([0-9]+\\.[0-9]+\\.[0-9]+)")
+                set(_wrote "${CMAKE_MATCH_1}")
+            endif()
+        endif()
+        execute_process(COMMAND "${_py}" -c "import re, sys, polybind.lock as l, polybind.vendor as v\nn = lambda s: [int(x) for x in re.findall('[0-9]+', s)[:3]]\nsys.exit(not hasattr(l.Lock(), 'settings') or n(v._own_version()) < n(sys.argv[1]))" "${_wrote}"
             RESULT_VARIABLE _has_polybind OUTPUT_QUIET ERROR_QUIET)
     endif()
     # No Python or no polybind: use the settings recorded in polybind.lock.
