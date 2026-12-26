@@ -88,8 +88,8 @@ if(NOVA_SANITIZE AND NOT POLYBIND_DEPS_PROVIDER_LIBSTB)
     # A wheel's libstb is not sanitized, and the flags above are directory-scoped: libstb has to be built here.
     set(POLYBIND_DEPS_PROVIDER_LIBSTB fetch)
 endif()
-# The resolver and the settings are vendored (`polybind vendor --deps --root . cmake/vendor`, run it again after a change of
-# [tool.polybind] or of polybind.lock: `polybind vendor --check --deps --root . cmake/vendor`), so a C++ build needs no Python (polybind.lock is read):
+# The resolver and the settings are vendored (`polybind sync`, run it again after a change of
+# [tool.polybind] or of polybind.lock: `polybind sync --check`), so a C++ build needs no Python (polybind.lock is read):
 # the fetch provider clones libstb from git, and `auto` uses the libstb wheel first only when an interpreter is found.
 include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/vendor/polybind/PolybindDeps.cmake")
 polybind_deps_load(ROOT "${CMAKE_CURRENT_SOURCE_DIR}")

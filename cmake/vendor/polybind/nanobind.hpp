@@ -156,6 +156,9 @@ inline void ensure_array_type() {
             if (a.shape.size() == 1) shape += ",";
             return "Array(shape=(" + shape + "), dtype=" + array_dtype_name(a.dtype) + ")";
         });
+    // nothing else holds the module, and the type lives no longer than it: with no Array alive the collector would free
+    // both, even in the middle of make_array (std::bad_cast). So it is kept for the life of the process.
+    (void)scope.release();
 }
 }  // namespace detail
 

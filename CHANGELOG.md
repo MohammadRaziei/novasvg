@@ -1,3 +1,7 @@
+## Unreleased
+
+- **polybind 0.12.0.** The vendored copy is kept by `polybind sync` (`[tool.polybind.vendor]`; versions and hashes are in `polybind.lock`, the `VENDORED` stamp is gone), and `polybind repair` replaces the three hand-written wheel repair commands. Building needs `polybind>=0.12.0`.
+
 ## [0.12.2] - 2026-12-24
 
 ### Changed

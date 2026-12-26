@@ -22,7 +22,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          export version_string="$(pipx run --spec 'polybind>=0.11.0' polybind version | tr -d '\n')"
+          export version_string="$(pipx run --spec 'polybind>=0.12.0' polybind version | tr -d '\n')"
           echo "version_string=${version_string}" | tee -a "$GITHUB_OUTPUT"
           if [[ "${{ github.ref }}" =~ ^refs/tags/v.*$ ]]; then
             TAG_NAME="${GITHUB_REF#refs/tags/}"

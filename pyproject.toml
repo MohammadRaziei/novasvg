@@ -2,7 +2,7 @@
 requires = [
     "scikit-build-core>=1.0.0",
     "nanobind>=2.0.0",
-    "polybind>=0.11.0",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/polybind_runtime
+    "polybind>=0.12.0",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/polybind_runtime
 ]
 build-backend = "scikit_build_core.build"
 
@@ -38,7 +38,7 @@ numpy = ["numpy"]
 pillow = ["pillow"]
 # polybind: tests/python/test_examples.py configures novasvg from this source tree (as the install page says), and that configure
 # resolves libstb with polybind (same floor as [build-system].requires), which the built wheel itself does not need at run time.
-test = ["pytest-xdist", "fonttools", "pillow", "numpy>=1.20.0", "pypdfium2", "polybind>=0.11.0"]
+test = ["pytest-xdist", "fonttools", "pillow", "numpy>=1.20.0", "pypdfium2", "polybind>=0.12.0"]
 
 
 [project.urls]
@@ -64,6 +64,10 @@ provider = "polybind.metadata"
 
 [tool.polybind]
 schema = 1
+
+[tool.polybind.vendor]
+path = "cmake/vendor"
+deps = true
 
 # libstb: images, zlib and fonts. A shared library: the wheel depends on the libstb wheel (runtime), and the build uses
 # the very same one (buildtime), so what novasvg is compiled against is what it loads. 0.x: a minor version may break the
@@ -105,15 +109,14 @@ inherit.environment = "append"
 environment = { SKBUILD_WHEEL_PY_API = "cp312" }
 
 [tool.cibuildwheel.linux]
-# libstb.so comes from the libstb wheel (the module's runpath points at it): auditwheel must neither look for it nor copy it
-# in, or the repair fails with "required library libstb.so could not be located".
-repair-wheel-command = "auditwheel repair --exclude libstb.so -w {dest_dir} {wheel}"
+# libstb comes from the libstb wheel (runpath / rpath; on Windows novasvg/polybind_runtime imports libstb first): `polybind repair`
+# leaves it out of the wheel, by the name the build recorded, on all three systems.
+before-build = 'pip install "polybind[repair]>=0.12.0"'
+repair-wheel-command = "polybind repair -w {dest_dir} {wheel}"
 
 [tool.cibuildwheel.windows]
-# stb.dll comes from the libstb wheel, not from this one: delvewheel must neither look for it nor copy it in, or the repair fails
-# with "Unable to find library: stb.dll". `import novasvg` finds it because novasvg/polybind_runtime imports libstb first, which
-# registers the wheel's DLL directory (a Windows wheel has no rpath).
-repair-wheel-command = "delvewheel repair --exclude stb.dll -w {dest_dir} -v {wheel}"
+before-build = 'pip install "polybind[repair]>=0.12.0"'
+repair-wheel-command = "polybind repair -w {dest_dir} {wheel}"
 
 [tool.cibuildwheel.macos]
 # novasvg_cli.cpp uses std::filesystem, unavailable in libc++ below 10.15.
@@ -121,10 +124,8 @@ repair-wheel-command = "delvewheel repair --exclude stb.dll -w {dest_dir} -v {wh
 # slice) tags the wheel as macosx_10_9/10_13 while the compiled binary
 # actually needs 10.15, and delocate-wheel refuses to repair the mismatch.
 environment = { MACOSX_DEPLOYMENT_TARGET = "10.15" }
-# libstb.dylib comes from the libstb wheel (the module's rpath points at it), so delocate must not copy it in. --exclude alone
-# is not enough: it only filters libraries delocate has located, and libstb is not beside the unpacked wheel, so the repair
-# fails with "@rpath/libstb.dylib not found". --ignore-missing-dependencies lets it carry on.
-repair-wheel-command = "delocate-wheel --require-archs {delocate_archs} --exclude libstb --ignore-missing-dependencies -w {dest_dir} -v {wheel}"
+before-build = 'pip install "polybind[repair]>=0.12.0"'
+repair-wheel-command = "polybind repair --tool-arg=--require-archs={delocate_archs} -w {dest_dir} {wheel}"
 
 
 [tool.pytest.ini_options]
