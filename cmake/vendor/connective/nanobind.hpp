@@ -1,9 +1,9 @@
 #pragma once
 
-// polybind/nanobind.hpp: the nanobind backend of polybind/dispatch.hpp.
+// connective/nanobind.hpp: the nanobind backend of connective/dispatch.hpp.
 //
 // A project says how each kind of data is seen from Python by specialising
-//     template <> struct polybind::nanobind_backend::kind<K> { ... };
+//     template <> struct connective::nanobind_backend::kind<K> { ... };
 // with, for the kind K:
 //     using const_arg    = the parameter type of an overload that only reads K;
 //     using mutable_arg  = the parameter type of an overload that changes K (a non-const reference, or a writable array);
@@ -22,9 +22,9 @@
 //                     as well: this one is tried first) be `wrap(K&&, const H& like)`, where `like` is the const_holder of the
 //                     argument: a result that has the shape of the argument (a one-channel array of shape (H, W, 1)) can ask it.
 // A kind that is only ever a result needs just these three.
-// An array parameter is spelled polybind::strict<nanobind::ndarray<...>>: it is received without conversion (a float64
+// An array parameter is spelled connective::strict<nanobind::ndarray<...>>: it is received without conversion (a float64
 // array does not become a uint8 one, nor a non-contiguous array a contiguous copy).
-// and, for an enum E, by specialising polybind::enum_names<E> (see dispatch.hpp). An enum is then given by its name
+// and, for an enum E, by specialising connective::enum_names<E> (see dispatch.hpp). An enum is then given by its name
 // (any case) or as the enum itself; an unknown name raises ValueError with the message of from_name.
 
 #include <cctype>
@@ -38,12 +38,12 @@
 
 // Ready-made kinds, so that a project writes no more than it must:
 //     - a number (int, double, bool, ...) is a kind for the RESULT of a function (an Otsu level, a count): nothing to write;
-//     - polybind::array_kind<Traits, T>: a matrix type of the project as a numpy array of T (see below); a third parameter
-//       selects the framework of the arrays (a nanobind framework: nanobind::numpy by default); polybind::own_array gives
-//       polybind's own `Array`: a view of the memory of the result (no copy) with the buffer protocol (memoryview, and
+//     - connective::array_kind<Traits, T>: a matrix type of the project as a numpy array of T (see below); a third parameter
+//       selects the framework of the arrays (a nanobind framework: nanobind::numpy by default); connective::own_array gives
+//       connective's own `Array`: a view of the memory of the result (no copy) with the buffer protocol (memoryview, and
 //       numpy.asarray when the user has numpy), DLPack (`__dlpack__`: torch.from_dlpack, numpy.from_dlpack, jax...) and
 //       `.numpy()` to convert on request, as a PyTorch tensor does; nothing imports numpy until `.numpy()` is called;
-//     - polybind::class_kind<T>: a class of the project that nanobind binds (a graph, an image) as a kind, in one line.
+//     - connective::class_kind<T>: a class of the project that nanobind binds (a graph, an image) as a kind, in one line.
 
 #include <cstddef>
 #include <stdexcept>
@@ -54,9 +54,9 @@
 
 #include "dispatch.hpp"
 
-namespace polybind {
+namespace connective {
 
-// The framework of the arrays a kind makes (array_kind's third parameter): polybind's own `Array`, which needs no NumPy.
+// The framework of the arrays a kind makes (array_kind's third parameter): connective's own `Array`, which needs no NumPy.
 //
 // What nanobind offers without a framework does not do: `nanobind::ndarray<T>` gives Python a bare DLPack capsule (no buffer, no
 // methods) and `nanobind::memview` a `memoryview` (no DLPack, nothing to convert with). An Array is a view of the memory of the
@@ -66,7 +66,7 @@ namespace polybind {
 //     - `x.numpy()`: numpy.asarray(x) on request, an ImportError that says so when numpy is not installed;
 //     - shape, strides (in bytes), ndim, size, itemsize, nbytes, dtype ("float64"), format, tolist(), x[i, j], x[i, j] = v.
 // It is also what a function receives back: an Array is a buffer, so a kind made with strict<nanobind::ndarray<...>> reads it.
-// The class is registered once, by the first call of make_array (in any module that uses polybind: the type is shared);
+// The class is registered once, by the first call of make_array (in any module that uses connective: the type is shared);
 // `inline namespace v1` is the version of its layout: a change of the layout changes the name.
 struct own_array {};
 
@@ -109,7 +109,7 @@ inline void ensure_array_type() {
     namespace nb = nanobind;
     if (nb::type<array>().is_valid()) return;
     static PyType_Slot slots[] = {{Py_bf_getbuffer, reinterpret_cast<void*>(&array_getbuffer)}, {0, nullptr}};
-    nb::module_ scope = nb::steal<nb::module_>(PyModule_New("polybind"));  // the `__module__` of Array
+    nb::module_ scope = nb::steal<nb::module_>(PyModule_New("connective"));  // the `__module__` of Array
     nb::class_<array>(scope, "Array", nb::type_slots(slots))
         .def_prop_ro("shape", [](const array& a) {
             nb::list l;
@@ -238,7 +238,7 @@ struct nanobind_backend::kind<K, std::enable_if_t<std::is_arithmetic_v<K>>> {
 };
 
 // A matrix type of the project as a numpy array of T, in one line:
-//     template <> struct polybind::nanobind_backend::kind<my::mat8u> : polybind::array_kind<my_traits, std::uint8_t> {};
+//     template <> struct connective::nanobind_backend::kind<my::mat8u> : connective::array_kind<my_traits, std::uint8_t> {};
 // `Traits` says what the project's matrix is, with, for the element type T:
 //     template <class T> using matrix = the matrix of T (a view of memory, or an owner: a view must not own the memory);
 //     template <class T, class A> static matrix<T> view(const A& array)
@@ -297,7 +297,7 @@ struct array_kind {
 };
 
 // A class of the project that nanobind binds (nanobind::class_<T>) as a kind, in one line:
-//     template <> struct polybind::nanobind_backend::kind<my::Graph> : polybind::class_kind<my::Graph> {};
+//     template <> struct connective::nanobind_backend::kind<my::Graph> : connective::class_kind<my::Graph> {};
 // A function that changes its argument gets the Python object itself and gives it back (so calls chain); one that makes a new
 // value returns a T by value (T needs a move constructor), which becomes a new Python object. The class has nothing to do
 // with arrays: no `three_d`, no shape; a kind with something special (a result that looks at its argument) writes its own.
@@ -324,7 +324,7 @@ struct class_kind {
     static T wrap(T&& x) { return std::move(x); }
 };
 
-}  // namespace polybind
+}  // namespace connective
 
 namespace nanobind {
 namespace detail {
@@ -332,8 +332,8 @@ namespace detail {
 // An enum as a name or as the enum itself. NOT noexcept: a bad name throws std::invalid_argument, which nanobind turns
 // into ValueError (checked with nanobind 3.1; a noexcept from_python would terminate the process instead).
 template <class E>
-struct type_caster<polybind::named<E>> {
-    NB_TYPE_CASTER(polybind::named<E>, make_caster<E>::Name + const_name(" | str"))
+struct type_caster<connective::named<E>> {
+    NB_TYPE_CASTER(connective::named<E>, make_caster<E>::Name + const_name(" | str"))
 
     bool from_python(handle src, uint8_t, cleanup_list*) {
         if (isinstance<E>(src)) {
@@ -343,19 +343,19 @@ struct type_caster<polybind::named<E>> {
         if (!PyUnicode_Check(src.ptr())) return false;
         std::string name = cast<std::string>(src);
         for (char& c : name) c = char(std::tolower(static_cast<unsigned char>(c)));
-        value.value = polybind::enum_names<E>::from_name(name);
+        value.value = connective::enum_names<E>::from_name(name);
         return true;
     }
 
-    static handle from_cpp(const polybind::named<E>&, rv_policy, cleanup_list*) noexcept { return handle(); }
+    static handle from_cpp(const connective::named<E>&, rv_policy, cleanup_list*) noexcept { return handle(); }
 };
 
 // A parameter without implicit conversion: the type caster of T, with the conversion flag taken away. What is given back
 // to Python is what T gives back (for an array that came from Python, that very object).
 template <class T>
-struct type_caster<polybind::strict<T>> {
+struct type_caster<connective::strict<T>> {
     using Inner = make_caster<T>;
-    NB_TYPE_CASTER(polybind::strict<T>, Inner::Name)
+    NB_TYPE_CASTER(connective::strict<T>, Inner::Name)
 
     bool from_python(handle src, uint8_t flags, cleanup_list* cleanup) noexcept {
         flags &= ~static_cast<uint8_t>(cast_flags::convert);
@@ -365,7 +365,7 @@ struct type_caster<polybind::strict<T>> {
         return true;
     }
 
-    static handle from_cpp(const polybind::strict<T>& v, rv_policy policy, cleanup_list* cleanup) noexcept {
+    static handle from_cpp(const connective::strict<T>& v, rv_policy policy, cleanup_list* cleanup) noexcept {
         return Inner::from_cpp(v.value, policy, cleanup);
     }
 };

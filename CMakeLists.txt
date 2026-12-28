@@ -76,33 +76,33 @@ else()
 endif()
 
 # ---- libstb: image/zlib/font engine, linked DYNAMICALLY ---------------------------------------
-# Declared in pyproject.toml ([tool.polybind.deps.libstb]) and resolved by polybind (`pip install polybind`; scikit-build-core
+# Declared in pyproject.toml ([tool.connective.deps.libstb]) and resolved by connective (`pip install connective`; scikit-build-core
 # installs it from [build-system].requires). Python is needed at configure time. Where libstb comes from:
 #   python   the libstb wheel (the very one the novasvg wheel depends on at run time): headers, stb.so and the CMake package
 #            from `python -m libstb --cmake-dir`. Default: `auto` tries it first.
 #   fetch    git clone of the tag that fits the version range, built here as a shared library (options in the settings).
-# -DPOLYBIND_DEPS_PROVIDER_LIBSTB=fetch|python|uv|pip|system forces one; -DFETCHCONTENT_SOURCE_DIR_LIBSTB=<checkout> makes
-# `fetch` use a local libstb (a change tried together with novasvg); -DPOLYBIND_DEPS_OFFLINE=ON installs and fetches nothing.
-# The tag that passed the tests is recorded in polybind.lock (target polybind_deps_record).
-if(NOVA_SANITIZE AND NOT POLYBIND_DEPS_PROVIDER_LIBSTB)
+# -DCONNECTIVE_DEPS_PROVIDER_LIBSTB=fetch|python|uv|pip|system forces one; -DFETCHCONTENT_SOURCE_DIR_LIBSTB=<checkout> makes
+# `fetch` use a local libstb (a change tried together with novasvg); -DCONNECTIVE_DEPS_OFFLINE=ON installs and fetches nothing.
+# The tag that passed the tests is recorded in connective.lock (target connective_deps_record).
+if(NOVA_SANITIZE AND NOT CONNECTIVE_DEPS_PROVIDER_LIBSTB)
     # A wheel's libstb is not sanitized, and the flags above are directory-scoped: libstb has to be built here.
-    set(POLYBIND_DEPS_PROVIDER_LIBSTB fetch)
+    set(CONNECTIVE_DEPS_PROVIDER_LIBSTB fetch)
 endif()
-# The resolver and the settings are vendored (`polybind sync`, run it again after a change of
-# [tool.polybind] or of polybind.lock: `polybind sync --check`), so a C++ build needs no Python (polybind.lock is read):
+# The resolver and the settings are vendored (`connective sync`, run it again after a change of
+# [tool.connective] or of connective.lock: `connective sync --check`), so a C++ build needs no Python (connective.lock is read):
 # the fetch provider clones libstb from git, and `auto` uses the libstb wheel first only when an interpreter is found.
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/vendor/polybind/PolybindDeps.cmake")
-polybind_deps_load(ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
-polybind_resolve_dep(libstb)
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/vendor/connective/ConnectiveDeps.cmake")
+connective_deps_load(ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
+connective_resolve_dep(libstb)
 if(PROJECT_IS_TOP_LEVEL)
-    polybind_deps_record_target()   # no `polybind_deps_record` target in the parent's build when embedded
+    connective_deps_record_target()   # no `connective_deps_record` target in the parent's build when embedded
 endif()
 
 get_target_property(_novasvg_libstb_type libstb::libstb TYPE)
 if(NOT _novasvg_libstb_type STREQUAL "SHARED_LIBRARY")
     message(FATAL_ERROR "novasvg requires libstb as a shared library, got: ${_novasvg_libstb_type}")
 endif()
-message(STATUS "NovaSVG: libstb ${POLYBIND_DEP_LIBSTB_VERSION} (${POLYBIND_DEP_LIBSTB_PROVIDER})")
+message(STATUS "NovaSVG: libstb ${CONNECTIVE_DEP_LIBSTB_VERSION} (${CONNECTIVE_DEP_LIBSTB_PROVIDER})")
 
 # ---- the compiled libraries --------------------------------------------------------------------
 # Two libraries (ADR-0009):
@@ -224,7 +224,7 @@ if(NOVA_INSTALL)
     # below the prefix in the layout it has there, so the installed binaries do not point into the environment of the build.
     # system: libstb stays where it is installed. A wheel (SKBUILD) does not take libstb along: it depends on the libstb wheel.
     if(NOT SKBUILD)
-        polybind_install_dep(libstb SDK)
+        connective_install_dep(libstb SDK)
     endif()
     set(NOVA_INSTALL_CMAKEDIR "${NOVA_SDK_CMAKEDIR}" CACHE STRING
         "Where novasvgConfig.cmake is installed (relative to the install prefix)")

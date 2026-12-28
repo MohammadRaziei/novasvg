@@ -99,7 +99,7 @@ FetchContent_MakeAvailable(novasvg)
 target_link_libraries(my_app PRIVATE novasvg::novasvg)
 ```
 
-libstb is declared in `[tool.polybind.deps.libstb]` of `pyproject.toml` and resolved by [polybind](https://github.com/mohammadraziei/polybind) while CMake configures. The resolver is vendored in `cmake/vendor/polybind`, so a C++ build needs neither polybind nor Python. `-DPOLYBIND_DEPS_PROVIDER_LIBSTB=fetch` builds libstb from git and never tries the wheel (`NOVA_SANITIZE` does that by itself; the tests still need Python, so turn them off with `-DNOVA_BUILD_TESTS=OFF -DNOVA_BUILD_PYTHON=OFF` if you have none), and `-DFETCHCONTENT_SOURCE_DIR_LIBSTB=<checkout>` uses a local libstb with it. The tag that passed the tests is in `polybind.lock`.
+libstb is declared in `[tool.connective.deps.libstb]` of `pyproject.toml` and resolved by [connective](https://github.com/zerocost-dev/connective) while CMake configures. The resolver is vendored in `cmake/vendor/connective`, so a C++ build needs neither connective nor Python. `-DCONNECTIVE_DEPS_PROVIDER_LIBSTB=fetch` builds libstb from git and never tries the wheel (`NOVA_SANITIZE` does that by itself; the tests still need Python, so turn them off with `-DNOVA_BUILD_TESTS=OFF -DNOVA_BUILD_PYTHON=OFF` if you have none), and `-DFETCHCONTENT_SOURCE_DIR_LIBSTB=<checkout>` uses a local libstb with it. The tag that passed the tests is in `connective.lock`.
 
 **Installed package.**
 

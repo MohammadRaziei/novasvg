@@ -65,7 +65,7 @@ jobs:
         cache: "pip"
 
     - name: Tools the engines are built with
-      run: pip install polybind meson ninja cmake
+      run: pip install connective meson ninja cmake
 
     - name: Configure
       # novasvg is built from this checkout, not from the tag that the benchmark fetches by default
@@ -128,7 +128,7 @@ jobs:
 
     - name: Build and install novasvg
       working-directory: .
-      run: pip install ".[numpy,pillow]" pytest polybind
+      run: pip install ".[numpy,pillow]" pytest connective
 
     - name: Examples build, run and write what their pages show
       working-directory: .

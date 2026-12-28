@@ -16,8 +16,8 @@ for these through the top-level namespace:
 """
 
 # First: on Windows there is no rpath, and this imports libstb, which registers the directory of stb.dll (its wheel) before the
-# extension below needs the DLL. The module is written into the wheel by the build (polybind_package() in CMake).
-from . import polybind_runtime  # noqa: F401
+# extension below needs the DLL. The module is written into the wheel by the build (connective_package() in CMake).
+from . import connective_runtime  # noqa: F401
 
 from libstb import Color, Image, InvalidColorError, Matrix  # nova::color, nova::image, nova::matrix are stb's
 

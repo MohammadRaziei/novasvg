@@ -38,6 +38,6 @@ Python option mixed into the native grammar, and a user can tell by the word `py
 
 ## Consequences
 
-- Breaking for anything that called `novasvg --cmake-dir`, `python -m novasvg --cmake-dir` (CMake `execute_process`, polybind-style
+- Breaking for anything that called `novasvg --cmake-dir`, `python -m novasvg --cmake-dir` (CMake `execute_process`, connective-style
   `cmake_dir_command`), `novasvg cli`, `novasvg-cli` or `novasvg.native_cli`: they fail as an unknown option, command or import. The docs and the CHANGELOG say so.
 - `python -m novasvg py ...` imports the package first (Python runs `novasvg/__init__` before `__main__`); the `novasvg` console script does not.

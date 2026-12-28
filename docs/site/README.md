@@ -17,7 +17,7 @@ npm run build      # static site in build/
 
 ```bash
 pip install .                                      # from the repository root
-python -m pytest tests/python/test_examples.py     # python and cpp (cpp needs CMake and polybind; it is skipped without CMake)
+python -m pytest tests/python/test_examples.py     # python and cpp (cpp needs CMake and connective; it is skipped without CMake)
 ```
 
 It runs every example in a temporary folder and compares the pictures with what its page says. The C++ ones are built with the CMake recipe of `docs/install.mdx`, against novasvg built and installed from this tree, and must produce the same files as the Python ones. A new example needs a check in that file when its page promises a size.

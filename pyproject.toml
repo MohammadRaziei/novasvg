@@ -2,7 +2,7 @@
 requires = [
     "scikit-build-core>=1.0.0",
     "nanobind>=2.0.0",
-    "polybind>=0.12.1",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/polybind_runtime
+    "connective>=0.14.0",   # resolves the native dependencies below (installs the build-time ones into the build environment) and writes novasvg/connective_runtime
 ]
 build-backend = "scikit_build_core.build"
 
@@ -28,7 +28,7 @@ classifiers = [
     "Topic :: Multimedia :: Graphics",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
-# dependencies come from [tool.polybind.deps] (libstb, which the wheel loads as a shared library). NumPy is only needed
+# dependencies come from [tool.connective.deps] (libstb, which the wheel loads as a shared library). NumPy is only needed
 # if you call Image.numpy(), which raises a clear ImportError when it is missing.
 # One launcher (src/bindings/python/novasvg_cli.py, a module next to the package): runs the native executable, and has the Python half (`novasvg py ...`).
 scripts.novasvg = "novasvg_cli:main"
@@ -36,9 +36,9 @@ scripts.novasvg = "novasvg_cli:main"
 [project.optional-dependencies]
 numpy = ["numpy"]
 pillow = ["pillow"]
-# polybind: tests/python/test_examples.py configures novasvg from this source tree (as the install page says), and that configure
-# resolves libstb with polybind (same floor as [build-system].requires), which the built wheel itself does not need at run time.
-test = ["pytest-xdist", "fonttools", "pillow", "numpy>=1.20.0", "pypdfium2", "polybind>=0.12.1"]
+# connective: tests/python/test_examples.py configures novasvg from this source tree (as the install page says), and that configure
+# resolves libstb with connective (same floor as [build-system].requires), which the built wheel itself does not need at run time.
+test = ["pytest-xdist", "fonttools", "pillow", "numpy>=1.20.0", "pypdfium2", "connective>=0.14.0"]
 
 
 [project.urls]
@@ -47,7 +47,7 @@ Repository = "https://github.com/mohammadraziei/novasvg"
 Documentation = "https://mohammadraziei.github.io/novasvg"
 
 [tool.scikit-build.sdist]
-include = ["polybind.lock"]   # the sdist builds against the tag that passed the tests
+include = ["connective.lock"]   # the sdist builds against the tag that passed the tests
 
 [tool.scikit-build.cmake]
 args = ["-DCMAKE_BUILD_TYPE=Release", "--no-warn-unused-cli"]
@@ -60,19 +60,19 @@ define.NOVA_SANITIZE = "OFF"
 
 
 [[tool.dynamic-metadata]]
-provider = "polybind.metadata"
+provider = "connective.metadata"
 
-[tool.polybind]
+[tool.connective]
 schema = 1
 
-[tool.polybind.vendor]
+[tool.connective.vendor]
 path = "cmake/vendor"
 deps = true
 
 # libstb: images, zlib and fonts. A shared library: the wheel depends on the libstb wheel (runtime), and the build uses
 # the very same one (buildtime), so what novasvg is compiled against is what it loads. 0.x: a minor version may break the
 # API, hence the range. `fetch` builds it from git when there is no wheel (and for NOVA_SANITIZE builds).
-[tool.polybind.deps.libstb]
+[tool.connective.deps.libstb]
 description  = "images, zlib and fonts (shared library)"
 version-spec = "~=0.12.3"
 targets      = ["libstb::libstb"]
@@ -98,8 +98,8 @@ result = "{major}.{minor}.{patch}"
 test-command = "pytest {project}"
 test-extras = ["test"]
 test-skip = ["*universal2:arm64"]
-before-build = 'pip install "polybind[repair]>=0.12.1"'
-repair-wheel-command = "polybind repair -w {dest_dir} {wheel}"
+before-build = 'pip install "connective[repair]>=0.14.0"'
+repair-wheel-command = "connective repair -w {dest_dir} {wheel}"
 
 
 # nanobind only supports the stable ABI from 3.12 up. Build cp312 once as

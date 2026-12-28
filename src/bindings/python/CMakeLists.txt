@@ -83,10 +83,10 @@ if(DEFINED SKBUILD)
         OPTIONAL
     )
 
-    # polybind_runtime/__init__.py and bundle.json (the package imports the first, `polybind bundle` reads the second). libstb is not
+    # connective_runtime/__init__.py and bundle.json (the package imports the first, `connective bundle` reads the second). libstb is not
     # bundled (the wheel depends on the libstb wheel): the module imports libstb, which registers its DLL directory on Windows,
-    # where a wheel has no rpath. No polybind_install_dep(libstb ...) on purpose: that would put a second stb.dll into this wheel.
-    polybind_package(novasvg)
+    # where a wheel has no rpath. No connective_install_dep(libstb ...) on purpose: that would put a second stb.dll into this wheel.
+    connective_package(novasvg)
 
     # 2. Install the Python source files (.py) into the package directory
     # We use DIRECTORY to copy the contents of the 'novasvg' folder
@@ -162,8 +162,8 @@ set(NOVA_PYTHON_INSTALL_DIR ${CMAKE_BINARY_DIR}/python/install)
 # The nested build resolves libstb on its own; every setting that decides where it comes from has to reach it too,
 # or the module is built against another libstb than the rest.
 set(NOVA_PYTHON_FORWARDED_ARGS "")
-foreach(_v FETCHCONTENT_SOURCE_DIR_LIBSTB POLYBIND_DEPS_PROVIDER POLYBIND_DEPS_PROVIDER_LIBSTB POLYBIND_DEPS_PREFER_PROVIDER
-           POLYBIND_DEPS_PYTHON POLYBIND_DEPS_OFFLINE POLYBIND_DEPS_PIN)
+foreach(_v FETCHCONTENT_SOURCE_DIR_LIBSTB CONNECTIVE_DEPS_PROVIDER CONNECTIVE_DEPS_PROVIDER_LIBSTB CONNECTIVE_DEPS_PREFER_PROVIDER
+           CONNECTIVE_DEPS_PYTHON CONNECTIVE_DEPS_OFFLINE CONNECTIVE_DEPS_PIN)
     if(DEFINED ${_v})
         list(APPEND NOVA_PYTHON_FORWARDED_ARGS "-D${_v}=${${_v}}")
     endif()

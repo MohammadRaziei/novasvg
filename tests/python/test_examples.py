@@ -10,7 +10,7 @@ the `Inputs:` line of its README, so what a reader copies is what is tested. For
 - the C++ example, built with the CMake recipe of docs/site/docs/install.mdx against novasvg built and installed from this source tree, prints the
   same text and writes the same bytes. A topic whose README says `Python only:` (NumPy, Pillow, DLPack) has no C++ twin.
 
-The C++ side needs CMake, a compiler and polybind; it is skipped when CMake is not there.
+The C++ side needs CMake, a compiler and connective; it is skipped when CMake is not there.
 """
 
 import importlib.util

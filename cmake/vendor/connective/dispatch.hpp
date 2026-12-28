@@ -1,19 +1,19 @@
 #pragma once
 
-// polybind/dispatch.hpp: one Python name for a function that works on several kinds of data.
+// connective/dispatch.hpp: one Python name for a function that works on several kinds of data.
 //
 // A C++ library has templates (or overloads) for each kind of data it handles, and a binding library sees every one
 // as a function of its own. A Python user wants one name that takes whichever kind of data it has. def_dispatch()
 // registers the overloads of one function, one per kind, from ONE generic lambda:
 //
-//     polybind::def_dispatch(m, image_cls, "equalize_inplace", my_kinds,
+//     connective::def_dispatch(m, image_cls, "equalize_inplace", my_kinds,
 //         [](auto& x, my::tone_mode mode) -> auto& { return my::equalize_inplace(x, mode); },
 //         "img"_a, "mode"_a = "luma", "doc");
 //
-// - `my_kinds` is a polybind::kinds<A, B, C> value: the C++ types the function is made for, in the order the
+// - `my_kinds` is a connective::kinds<A, B, C> value: the C++ types the function is made for, in the order the
 //   overloads are tried. The lambda is instantiated once for each of them; a Python argument of any other type
 //   matches no overload and the binding library reports a TypeError. The project says how each kind is seen from
-//   Python by specialising the kind<K> template of the backend it uses (see polybind/nanobind.hpp).
+//   Python by specialising the kind<K> template of the backend it uses (see connective/nanobind.hpp).
 // - The first parameter of the lambda is `auto&`: the function changes its argument and gives it back. It must
 //   return void or a reference to that argument (the call then chains: the same Python object comes out). The other
 //   parameters have concrete types (so that they are converted from Python before the lambda runs and the GIL can be
@@ -22,7 +22,7 @@
 //     * a second `const auto&` parameter is a second value of the same kind as the first.
 // - A function that makes a NEW value takes `const auto&` as its first parameter and returns the value:
 //
-//     polybind::def_dispatch(m, image_cls, "equalize", my_kinds,
+//     connective::def_dispatch(m, image_cls, "equalize", my_kinds,
 //         [](const auto& x, my::tone_mode mode) { return my::equalize(x, mode); },
 //         "img"_a, "mode"_a = "luma", "doc");
 //
@@ -31,14 +31,14 @@
 //   kind (a function from a float array to a uint8 array). The backend turns it into a new Python object with
 //   kind<R>::wrap(R&&) (or kind<R>::wrap(R&&, const holder&), which
 //   may read the holder of the argument), after the GIL is taken back. The second `const auto&` parameter and the enums work as above.
-// - The names are checked when they are registered (POLYBIND_LINT, on by default): a name that ends with _inplace
+// - The names are checked when they are registered (CONNECTIVE_LINT, on by default): a name that ends with _inplace
 //   must belong to a lambda that takes `auto&`, and the other way round.
 //
 // - The method: the function is also a method of the class of a kind. `cls` is that class, or, when several kinds
-//   have a class of their own (a sparse and a dense graph), `polybind::in(sparse_cls, dense_cls)`: each class gets the
+//   have a class of their own (a sparse and a dense graph), `connective::in(sparse_cls, dense_cls)`: each class gets the
 //   method of its own kind and the others are left alone.
 //
-// Nothing in this file knows about a binding library or about the project: the backend (polybind/nanobind.hpp) and
+// Nothing in this file knows about a binding library or about the project: the backend (connective/nanobind.hpp) and
 // the kinds come from outside.
 
 #include <cstddef>
@@ -50,18 +50,18 @@
 #include <type_traits>
 #include <utility>
 
-#ifndef POLYBIND_LINT
-#define POLYBIND_LINT 1
+#ifndef CONNECTIVE_LINT
+#define CONNECTIVE_LINT 1
 #endif
 
-namespace polybind {
+namespace connective {
 
 // The kinds of data a function is made for, in the order its overloads are tried.
 template <class... Ks>
 struct kinds {};
 
 // The classes a function is registered on as a method: one per kind that has a class of its own.
-//     polybind::def_dispatch(m, polybind::in(sparse_cls, dense_cls), "laplacian", graph_kinds, ...);
+//     connective::def_dispatch(m, connective::in(sparse_cls, dense_cls), "laplacian", graph_kinds, ...);
 // A single class needs no wrapper: def_dispatch(m, image_cls, ...) works as it always did.
 template <class... Cs>
 struct classes {
@@ -73,7 +73,7 @@ classes<Cs...> in(Cs&... cs) {
 }
 
 // The name of an enum E, to be specialised by the project for each enum a lambda takes:
-//     template <> struct polybind::enum_names<my::tone_mode> {
+//     template <> struct connective::enum_names<my::tone_mode> {
 //         static constexpr bool enabled = true;
 //         static my::tone_mode from_name(std::string_view lower_case_name) { return my::tone_mode_from_name(...); }
 //     };
@@ -98,7 +98,7 @@ struct strict {
     T value;
 };
 
-// The backend of a scope (a module): specialised by polybind/nanobind.hpp.
+// The backend of a scope (a module): specialised by connective/nanobind.hpp.
 template <class Scope>
 struct backend_of;
 
@@ -145,7 +145,7 @@ inline bool ends_with(std::string_view s, std::string_view suffix) {
 inline std::string lint_message(std::string_view name, bool changes_argument) {
     const bool says_inplace = ends_with(name, "_inplace");
     if (says_inplace == changes_argument) return {};
-    return "polybind: '" + std::string(name) +
+    return "connective: '" + std::string(name) +
            (says_inplace ? "' ends with _inplace, but its lambda takes the first parameter as const (it does not change it)"
                          : "' changes its first parameter (it is not const), but its name does not end with _inplace");
 }
@@ -197,7 +197,7 @@ auto make_overload(F f, const char* name, std::tuple<Rest...>*) {
     using kind = typename B::template kind<K>;
     using R = typename S::ret;
     static_assert(std::is_void_v<R> || std::is_same_v<R, K&>,
-                  "polybind: a function that changes its argument returns void or a reference to it (K&)");
+                  "connective: a function that changes its argument returns void or a reference to it (K&)");
     return [f, name](typename kind::mutable_arg x, typename param<B, K, Rest, has_peers_v<S>>::py_type... rest) ->
            typename kind::mutable_ret {
         auto hx = kind::mutable_holder(x);
@@ -213,7 +213,7 @@ auto make_overload(F f, const char* name, std::tuple<Rest...>*) {
             }
         }
         if (!same)
-            throw std::logic_error(std::string("polybind: the in-place function '") + name +
+            throw std::logic_error(std::string("connective: the in-place function '") + name +
                                    "' returned another object than the one it was given");
         return kind::give_back(x);
     };
@@ -244,7 +244,7 @@ auto make_new_overload(F f, std::tuple<Rest...>*) {
     using kind = typename B::template kind<K>;
     using R = typename S::ret;
     static_assert(!std::is_void_v<R> && !std::is_reference_v<R>,
-                  "polybind: a function that does not change its argument returns a new value (not void, not a reference)");
+                  "connective: a function that does not change its argument returns a new value (not void, not a reference)");
     using result_kind = typename B::template kind<R>;
     return [f](typename kind::const_arg x, typename param<B, K, Rest, has_peers_v<S>>::py_type... rest) ->
            typename result_kind::new_ret {
@@ -259,7 +259,7 @@ auto make_new_overload(F f, std::tuple<Rest...>*) {
     };
 }
 
-// The method of the class of the kind K: a class that is not the class of K is left alone, and for polybind::in(...) every
+// The method of the class of the kind K: a class that is not the class of K is left alone, and for connective::in(...) every
 // class is asked in turn.
 template <class B, class K, class Kind, class Cls, class Fn, class... Extra>
 void def_methods(Cls& cls, const char* name, Fn& fn, const Extra&... extra) {
@@ -283,7 +283,7 @@ void def_kind(Scope& scope, Cls& cls, const char* name, F f, First&& first, Extr
     } else {
         static_assert(std::is_const_v<std::remove_reference_t<typename S::first>> &&
                           std::is_lvalue_reference_v<typename S::first>,
-                      "polybind: the first parameter of the lambda is `auto&` (changes it) or `const auto&` (makes a new value)");
+                      "connective: the first parameter of the lambda is `auto&` (changes it) or `const auto&` (makes a new value)");
         using tag = new_policy_tag<typename B::template kind<typename S::ret>>;
         auto overload = make_new_overload<B, K>(f, static_cast<typename S::rest*>(nullptr));
         B::template def_function<tag>(scope, name, overload, first, extra...);
@@ -294,12 +294,12 @@ void def_kind(Scope& scope, Cls& cls, const char* name, F f, First&& first, Extr
 }  // namespace detail
 
 // Registers `name` on the module `scope` for every kind of `Ks`, and as a method of `cls` when `cls` is the class
-// of one of the kinds (`cls` may also be polybind::in(a, b, ...): a method of every class that is the class of a kind). `extra` is what the binding library takes after the function: the descriptor of the data
+// of one of the kinds (`cls` may also be connective::in(a, b, ...): a method of every class that is the class of a kind). `extra` is what the binding library takes after the function: the descriptor of the data
 // parameter first (a nanobind arg, with no default), then those of the other parameters and the doc string.
 template <class Scope, class Cls, class... Ks, class F, class First, class... Extra>
 void def_dispatch(Scope& scope, Cls&& cls, const char* name, kinds<Ks...>, F f, First&& first, Extra&&... extra) {
     using B = typename backend_of<std::decay_t<Scope>>::type;
-#if POLYBIND_LINT
+#if CONNECTIVE_LINT
     {
         using FirstKind = std::tuple_element_t<0, std::tuple<Ks...>>;
         const std::string message = detail::lint_message(name, detail::changes_its_argument_v<F, FirstKind>);
@@ -309,4 +309,4 @@ void def_dispatch(Scope& scope, Cls&& cls, const char* name, kinds<Ks...>, F f, 
     (detail::def_kind<B, Ks>(scope, cls, name, f, first, extra...), ...);
 }
 
-}  // namespace polybind
+}  // namespace connective
