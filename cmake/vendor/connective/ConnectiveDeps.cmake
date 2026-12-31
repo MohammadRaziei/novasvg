@@ -1,3 +1,6 @@
+# DO NOT EDIT: this file belongs to connective, and a copy in your project is replaced by it.
+# To update it: `pip install -U connective && cnv upgrade`. To undo local edits: `cnv sync --force`.
+#
 # Native dependencies of a hybrid C++/Python project: where they come from and which tag was tested (spec.md, sections 5 and 9).
 #
 #   include("<output of `python -m connective cmake-dir`>/ConnectiveDeps.cmake")
@@ -252,6 +255,56 @@ endfunction()
 # With no Python, or no connective that knows the recorded settings, they are read from connective.lock, so a build with a
 # vendored ConnectiveDeps.cmake needs neither (the fetch and system providers never did). JSON <file>: read the output of
 # `connective deps export` from a file instead. In both cases `connective_deps_record_target()` adds nothing.
+# Warn when the dependency tables of the settings changed after connective.lock recorded them. A build from the lock
+# cannot read TOML, so it compares the text the same way connective.lock.declared_fingerprint() hashed it.
+function(_connective_deps_check_fresh root)
+    file(READ "${root}/connective.lock" _lock)
+    if(NOT _lock MATCHES "\ndeclared = \"([0-9a-f]+)\"")
+        return()
+    endif()
+    set(_recorded "${CMAKE_MATCH_1}")
+    set(_owner "pyproject.toml")
+    if(_lock MATCHES "\nsettings = \"([a-z.]+)\"")
+        set(_owner "${CMAKE_MATCH_1}")
+    endif()
+    if(NOT EXISTS "${root}/${_owner}")
+        return()
+    endif()
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${root}/${_owner}")
+    file(READ "${root}/${_owner}" _text)
+    string(ASCII 1 _semi)
+    string(ASCII 2 _open)
+    string(ASCII 3 _close)
+    string(REGEX REPLACE "[ \t\r]" "" _text "${_text}")
+    string(REPLACE ";" "${_semi}" _text "${_text}")
+    string(REPLACE "[" "${_open}" _text "${_text}")
+    string(REPLACE "]" "${_close}" _text "${_text}")
+    string(REPLACE "\\" "/" _lines "${_text}")  # a trailing backslash would join list items
+    string(REPLACE "\n" ";" _lines "${_lines}")
+    string(REPLACE "\\" "/" _text "${_text}")
+    set(_kept "")
+    set(_inside FALSE)
+    foreach(_line IN LISTS _lines)
+        if(_line MATCHES "^${_open}")
+            set(_inside FALSE)
+            if(_line MATCHES "^${_open}(tool\\.connective\\.)?deps(\\.|${_close})")
+                set(_inside TRUE)
+            endif()
+        endif()
+        if(_inside AND NOT _line STREQUAL "" AND NOT _line MATCHES "^#")
+            string(APPEND _kept "${_line}\n")
+        endif()
+    endforeach()
+    string(REPLACE "${_semi}" ";" _kept "${_kept}")
+    string(REPLACE "${_open}" "[" _kept "${_kept}")
+    string(REPLACE "${_close}" "]" _kept "${_kept}")
+    string(SHA256 _now "${_kept}")
+    if(NOT _now STREQUAL _recorded)
+        message(WARNING "deps: the dependencies in ${_owner} changed after connective.lock was written; "
+                        "this build uses the lock. Run `connective sync`.")
+    endif()
+endfunction()
+
 function(connective_deps_load)
     cmake_parse_arguments(PARSE_ARGV 0 _a "" "ROOT;JSON" "")
     if(NOT _a_ROOT)
@@ -290,6 +343,7 @@ function(connective_deps_load)
             message(FATAL_ERROR "deps: connective is not available and ${_a_ROOT}/connective.lock does not exist")
         endif()
         _connective_deps_lock_json("${_a_ROOT}/connective.lock" _json)
+        _connective_deps_check_fresh("${_a_ROOT}")
         if(_py STREQUAL "")
             message(STATUS "deps: no Python interpreter found, using connective.lock")
         else()
@@ -676,7 +730,7 @@ function(_connective_deps_provider_fetch name json)
     if(CONNECTIVE_DEPS_OFFLINE)
         set(FETCHCONTENT_FULLY_DISCONNECTED ON)
     endif()
-    # One tag, depth 1, no submodules: no history is downloaded. A commit id cannot be fetched shallow.
+    # One tag, depth 1: no history is downloaded. A commit id cannot be fetched shallow.
     _connective_deps_tag_regex(_tag_regex "${_tag_format}")
     if(_tag MATCHES "${_tag_regex}")
         set(_shallow TRUE)
@@ -696,13 +750,25 @@ function(_connective_deps_provider_fetch name json)
             "endif()\n")
         set(_verify PATCH_COMMAND "${CMAKE_COMMAND}" -P "${_script}")
     endif()
-    FetchContent_Declare(${name}
-        ${_verify}
-        GIT_REPOSITORY "${_url}"
-        GIT_TAG "${_tag}"
-        GIT_SHALLOW ${_shallow}
-        GIT_SUBMODULES ""
-        GIT_PROGRESS FALSE)
+    # Submodules only on request (fetch.submodules). The empty GIT_SUBMODULES that turns them off cannot be passed through a
+    # variable (CMake drops an empty argument), hence two calls.
+    _connective_json_get_default(_submodules OFF "${json}" dependencies ${name} fetch submodules)
+    if(_submodules)
+        FetchContent_Declare(${name}
+            ${_verify}
+            GIT_REPOSITORY "${_url}"
+            GIT_TAG "${_tag}"
+            GIT_SHALLOW ${_shallow}
+            GIT_PROGRESS FALSE)
+    else()
+        FetchContent_Declare(${name}
+            ${_verify}
+            GIT_REPOSITORY "${_url}"
+            GIT_TAG "${_tag}"
+            GIT_SHALLOW ${_shallow}
+            GIT_SUBMODULES ""
+            GIT_PROGRESS FALSE)
+    endif()
     message(STATUS "deps: fetching ${name} ${_tag} (git)")
     # A fetched project often has modules of the same name as ours (Startup, Optimize, ...) and adds its own cmake/ AFTER
     # ours, so `include(Optimize)` in it would silently find OUR file. The entries of CMAKE_MODULE_PATH inside this project's
@@ -1688,4 +1754,229 @@ if hasattr(_os, "add_dll_directory"):  # Windows only: the function is asked for
             endforeach()
         endforeach()
     endif()
+endfunction()
+
+# ---- Python requirements of a development build ----------------------------------------------------------------------
+#
+#   connective_python_setup([ROOT <dir>] [PYTHON <exe>] [EXTRAS <name>...] [GROUPS <name>...] [POST_INSTALL <module> [arg...]])
+#       [build-system].requires, [project].dependencies and the wheels of [tool.connective.deps] in <dir>/pyproject.toml,
+#       plus the named extras and dependency groups.
+#       POST_INSTALL runs `python -m <module> ...`, only after something was installed.
+#   connective_python_requires(<requirement>... [PYTHON <exe>])
+#       just these (a requirement with a ";" marker belongs in pyproject.toml).
+#
+# connective does not have to be installed: it is a requirement like the others. Only what is missing is installed, with
+# uv when found, else pip. Nothing happens under `pip install` (SKBUILD), where the build backend provides them, and with
+# CONNECTIVE_DEPS_OFFLINE the missing ones are only reported.
+
+set(_CONNECTIVE_SETUP_SCRIPT [==[
+import argparse, re, shutil, subprocess, sys
+from importlib import metadata
+
+parser = argparse.ArgumentParser()
+parser.add_argument("--root")
+parser.add_argument("--offline", action="store_true")
+for flag in ("--extra", "--group", "--require"):
+    parser.add_argument(flag, action="append", default=[])
+args = parser.parse_args()
+
+def fail(text):
+    sys.exit("connective setup: " + text)
+
+def load(*names):
+    for name in names:
+        try:
+            return __import__(name, fromlist=["_"])
+        except ImportError:
+            pass
+    return None
+
+def key(name):
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+def from_project():
+    toml = load("tomllib", "tomli", "pip._vendor.tomli")
+    if toml is None:
+        fail("reading pyproject.toml needs Python 3.11+, tomli or pip")
+    # loads(), not load(): the tomli of an old pip reads text files, tomllib binary ones
+    with open(args.root + "/pyproject.toml", encoding="utf-8") as stream:
+        data = toml.loads(stream.read())
+    project = data.get("project", {})
+    extras = {key(k): v for k, v in project.get("optional-dependencies", {}).items()}
+    groups = {key(k): v for k, v in data.get("dependency-groups", {}).items()}
+    out, seen = [], set()
+    # [tool.connective.deps]: an entry is a dependency; a table of tables is a group, installed with the extra of its name
+    plain, grouped = {}, {}
+    for name, entry in data.get("tool", {}).get("connective", {}).get("deps", {}).items():
+        if entry and all(isinstance(v, dict) for k, v in entry.items() if k not in ("python", "fetch", "system")) \
+                and not any(k in entry for k in ("python", "fetch", "system", "version-spec")):
+            grouped[key(name)] = entry
+        else:
+            plain[name] = entry
+
+    def add_native(entries):
+        for entry in entries.values():
+            package = entry.get("python", {}).get("package")
+            if package and (entry.get("runtime", True) or entry.get("buildtime", True)):
+                out.append(package + entry.get("version-spec", ""))
+
+    def add(item):
+        # an extra that names the project itself ("name[other]") stands for those extras
+        match = re.match(r"\s*([A-Za-z0-9._-]+)\s*\[([^\]]*)\]", item)
+        if match and key(match.group(1)) == key(project.get("name", "")):
+            for name in match.group(2).split(","):
+                add_extra(name.strip())
+        else:
+            out.append(item)
+
+    def add_extra(name):
+        if key(name) not in extras and key(name) not in grouped:
+            fail("unknown extra '%s' (known: %s)" % (name, ", ".join(sorted({*extras, *grouped})) or "none"))
+        if ("extra", key(name)) not in seen:
+            seen.add(("extra", key(name)))
+            for item in extras.get(key(name), []):
+                add(item)
+            add_native(grouped.get(key(name), {}))
+
+    def add_group(name):
+        if key(name) not in groups:
+            fail("unknown dependency group '%s' (known: %s)" % (name, ", ".join(groups) or "none"))
+        if ("group", key(name)) not in seen:
+            seen.add(("group", key(name)))
+            for item in groups[key(name)]:
+                if isinstance(item, str):
+                    add(item)
+                else:
+                    add_group(item["include-group"])
+
+    # what a build and its tests import: the build requirements, what the package needs to run, the native wheels
+    for item in data.get("build-system", {}).get("requires", []) + project.get("dependencies", []):
+        add(item)
+    add_native(plain)
+    for name in args.extra:
+        add_extra(name)
+    for name in args.group:
+        add_group(name)
+    return out
+
+packaging = load("packaging.requirements", "pip._vendor.packaging.requirements")
+
+def satisfied(req, extra=""):
+    if req.marker and not req.marker.evaluate({"extra": extra}):
+        return True
+    try:
+        dist = metadata.distribution(req.name)
+    except metadata.PackageNotFoundError:
+        return False
+    if req.url or not req.specifier.contains(dist.version, prereleases=True):
+        return False
+    for name in req.extras:
+        for line in dist.requires or []:
+            child = packaging.Requirement(line)
+            if child.marker and child.marker.evaluate({"extra": name}) and not satisfied(child, name):
+                return False
+    return True
+
+reqs = list(dict.fromkeys((from_project() if args.root else []) + args.require))
+# without `packaging` or pip nothing can be checked: the installer gets the whole list and decides
+missing = reqs if packaging is None else [r for r in reqs if not satisfied(packaging.Requirement(r))]
+if not missing:
+    sys.exit(0)
+if args.offline:
+    print("offline, not installed: " + " ".join(missing))
+    sys.exit(0)
+uv = shutil.which("uv")
+if uv:
+    command = [uv, "pip", "install", "--python", sys.executable]
+else:
+    command = [sys.executable, "-m", "pip", "install", "--disable-pip-version-check"]
+print("installing: " + " ".join(missing), flush=True)
+if subprocess.run(command + missing).returncode:
+    fail("could not install: " + " ".join(missing))
+print("connective setup: installed")
+]==])
+
+function(_connective_setup_run python installed)
+    set(${installed} FALSE PARENT_SCOPE)
+    set(_offline)
+    if(CONNECTIVE_DEPS_OFFLINE)
+        set(_offline --offline)
+    endif()
+    execute_process(COMMAND "${python}" -c "${_CONNECTIVE_SETUP_SCRIPT}" ${_offline} ${ARGN}
+        RESULT_VARIABLE _result OUTPUT_VARIABLE _output ERROR_VARIABLE _output OUTPUT_STRIP_TRAILING_WHITESPACE)
+    if(NOT _result EQUAL 0)
+        if(NOT _output MATCHES "could not install:")
+            message(FATAL_ERROR "the Python requirements could not be checked for ${python}\n${_output}")
+        endif()
+        message(FATAL_ERROR "the Python requirements could not be installed into ${python}\n${_output}\n"
+            "An interpreter that the system manages refuses this (PEP 668). Use a virtual environment:\n"
+            "  python3 -m venv .venv && . .venv/bin/activate\n"
+            "then configure again in a new build directory (or pass -DPython3_EXECUTABLE=<.venv>/bin/python).")
+    endif()
+    if(_output STREQUAL "")
+        return()
+    endif()
+    if(CONNECTIVE_DEPS_OFFLINE)
+        message(WARNING "connective: ${_output}")
+        return()
+    endif()
+    message(STATUS "connective: ${_output}")
+    if(_output MATCHES "connective setup: installed")
+        set(${installed} TRUE PARENT_SCOPE)
+    endif()
+endfunction()
+
+macro(_connective_setup_python out given)
+    if(NOT "${given}" STREQUAL "")
+        set(${out} "${given}")
+    elseif(Python_EXECUTABLE)
+        set(${out} "${Python_EXECUTABLE}")
+    else()
+        if(NOT Python3_EXECUTABLE)
+            find_package(Python3 REQUIRED COMPONENTS Interpreter)
+        endif()
+        set(${out} "${Python3_EXECUTABLE}")
+    endif()
+endmacro()
+
+function(connective_python_setup)
+    cmake_parse_arguments(_a "" "ROOT;PYTHON" "EXTRAS;GROUPS;POST_INSTALL" ${ARGN})
+    if(_a_UNPARSED_ARGUMENTS)
+        message(FATAL_ERROR "connective_python_setup: unknown argument(s): ${_a_UNPARSED_ARGUMENTS}")
+    endif()
+    if(SKBUILD)
+        return()
+    endif()
+    if(NOT _a_ROOT)
+        set(_a_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
+    endif()
+    _connective_setup_python(_python "${_a_PYTHON}")
+    set(_args --root "${_a_ROOT}")
+    foreach(_name IN LISTS _a_EXTRAS)
+        list(APPEND _args --extra "${_name}")
+    endforeach()
+    foreach(_name IN LISTS _a_GROUPS)
+        list(APPEND _args --group "${_name}")
+    endforeach()
+    _connective_setup_run("${_python}" _installed ${_args})
+    if(_installed AND _a_POST_INSTALL)
+        execute_process(COMMAND "${_python}" -m ${_a_POST_INSTALL} RESULT_VARIABLE _result)
+        if(NOT _result EQUAL 0)
+            string(REPLACE ";" " " _command "${_a_POST_INSTALL}")
+            message(FATAL_ERROR "connective: POST_INSTALL failed; run it by hand: ${_python} -m ${_command}")
+        endif()
+    endif()
+endfunction()
+
+function(connective_python_requires)
+    cmake_parse_arguments(_a "" "PYTHON" "" ${ARGN})
+    if(SKBUILD OR NOT _a_UNPARSED_ARGUMENTS)
+        return()
+    endif()
+    _connective_setup_python(_python "${_a_PYTHON}")
+    set(_args)
+    foreach(_requirement IN LISTS _a_UNPARSED_ARGUMENTS)
+        list(APPEND _args --require "${_requirement}")
+    endforeach()
+    _connective_setup_run("${_python}" _installed ${_args})
 endfunction()
